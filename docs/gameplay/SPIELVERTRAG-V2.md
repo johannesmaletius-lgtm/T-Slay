@@ -36,4 +36,4 @@ Stand 23.12.2026, Autor: Claude. Ergänzt den [Kampfvertrag V1](KAMPFVERTRAG-V1.
 
 ## Run
 
-Drei Welten mit je einer verzweigten Route aus Kampf, Elite, Lager, Ereignis und Karawane, am Ende ein Boss. **Wasser** ist die einzige Run-Ressource. Nach Kämpfen: eine von drei Verbesserungen oder ablehnen. Jede der 12 Fähigkeiten hat zwei Varianten (A/B), pro Run geht nur eine davon. Elite und Boss geben Fundstücke. Härtegrade 0–5 nach dem ersten Sieg.
+Drei Welten mit je einer verzweigten Route aus Kampf, Elite, Lager, Ereignis und Karawane, am Ende ein Boss. **Wasser** ist die einzige Run-Ressource. Nach Kämpfen: eine von drei Verbesserungen oder ablehnen. Die drei lassen sich gegen Wasser neu auslegen: zuerst 15, danach jedes Mal 10 mehr, bei jeder Beute wieder von vorn. Jede der 12 Fähigkeiten hat zwei Varianten (A/B), pro Run geht nur eine davon. Elite und Boss geben Fundstücke. Härtegrade 0–5 nach dem ersten Sieg.
