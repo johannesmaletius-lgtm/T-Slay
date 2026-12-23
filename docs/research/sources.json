@@ -1,0 +1,86 @@
+{
+  "checked": "2026-12-23",
+  "repositories": [
+    {
+      "repository": "oskarrough/slaytheweb",
+      "url": "https://github.com/oskarrough/slaytheweb/tree/9bf3e782aeb79fb34e1cb13de69d9d0b6296b94c",
+      "commit": "9bf3e782aeb79fb34e1cb13de69d9d0b6296b94c",
+      "license_metadata": "AGPL-3.0",
+      "notes": null
+    },
+    {
+      "repository": "kellernz1/rogue-card",
+      "url": "https://github.com/kellernz1/rogue-card/tree/4dc86216fab77d6ece60bba7ecfa320ce5a51dfd",
+      "commit": "4dc86216fab77d6ece60bba7ecfa320ce5a51dfd",
+      "license_metadata": null,
+      "notes": "README MIT claim, no standalone license"
+    },
+    {
+      "repository": "BigJk/end_of_eden",
+      "url": "https://github.com/BigJk/end_of_eden/tree/bdfd8e319f654ebda836199853fbfbb2afd6558b",
+      "commit": "bdfd8e319f654ebda836199853fbfbb2afd6558b",
+      "license_metadata": "MIT",
+      "notes": null
+    },
+    {
+      "repository": "gdquest-demos/godot-open-rpg",
+      "url": "https://github.com/gdquest-demos/godot-open-rpg/tree/d59f2f71bc046ac53239a4e590861269e7100a36",
+      "commit": "d59f2f71bc046ac53239a4e590861269e7100a36",
+      "license_metadata": "MIT",
+      "notes": null
+    },
+    {
+      "repository": "BennyTheHeal/godot-turn-based-battle-kit",
+      "url": "https://github.com/BennyTheHeal/godot-turn-based-battle-kit/tree/d8814a0be782de48061d03d57ec3e6286f930b2d",
+      "commit": "d8814a0be782de48061d03d57ec3e6286f930b2d",
+      "license_metadata": "NOASSERTION",
+      "notes": "MIT text found; inconsistent addon scope"
+    },
+    {
+      "repository": "guladam/deck_builder_tutorial",
+      "url": "https://github.com/guladam/deck_builder_tutorial/tree/91b408bc660e9b7389892dd4242a4d76e5bc9e77",
+      "commit": "91b408bc660e9b7389892dd4242a4d76e5bc9e77",
+      "license_metadata": "MIT",
+      "notes": null
+    },
+    {
+      "repository": "yurkth/stsmapgen",
+      "url": "https://github.com/yurkth/stsmapgen/tree/5cd77fac11b7a8470f37963e5bd19a146bac8abc",
+      "commit": "5cd77fac11b7a8470f37963e5bd19a146bac8abc",
+      "license_metadata": "MIT",
+      "notes": null
+    },
+    {
+      "repository": "cty41/wooftactics",
+      "url": "https://github.com/cty41/wooftactics/tree/73d673f48fbd993b2db26bb83b0e968dedd981ce",
+      "commit": "73d673f48fbd993b2db26bb83b0e968dedd981ce",
+      "license_metadata": "Apache-2.0",
+      "notes": null
+    },
+    {
+      "repository": "SunnySunMoon/Slay-the-Spire-Map",
+      "url": "https://github.com/SunnySunMoon/Slay-the-Spire-Map/tree/517e98d9ccbac62b2eaa46e52ff5627fc7273e12",
+      "commit": "517e98d9ccbac62b2eaa46e52ff5627fc7273e12",
+      "license_metadata": "MIT",
+      "notes": null
+    },
+    {
+      "repository": "jahabrewer/decapitate-the-spire",
+      "url": "https://github.com/jahabrewer/decapitate-the-spire/tree/7a7b7fff1b10b35aefb30035531a42ce64d77182",
+      "commit": "7a7b7fff1b10b35aefb30035531a42ce64d77182",
+      "license_metadata": "GPL-3.0",
+      "notes": null
+    }
+  ],
+  "official": [
+    "https://www.megacrit.com/press-kits/slay-the-spire/",
+    "https://arstechnica.com/video/watch/war-stories-slay-the-spire-war-stories/",
+    "https://www.gdcvault.com/play/1025731",
+    "https://raidshadowlegends.com/game-overview/",
+    "https://raidshadowlegends.com/champions/kael/",
+    "https://raid-support.plarium.com/hc/de/articles/360017680240-Liste-der-Buffs-und-Debuffs",
+    "https://store.steampowered.com/app/1385380/Across_the_Obelisk/",
+    "https://store.steampowered.com/app/651670/Star_Renegades/",
+    "https://contentiongames.com/_images/STS_KS_Rulebook.pdf"
+  ]
+}
