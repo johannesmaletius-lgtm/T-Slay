@@ -158,6 +158,15 @@ export function openingHint(defs: EnemyDef[]): string {
   return '';
 }
 
+/** Dieselbe Regel in einem Satz, damit man schon auf der Karte planen kann. */
+export function bossRule(defs: EnemyDef[]): string {
+  const tide = defs.find((d) => d.sluice), load = tide?.script.find((m) => m.kind === 'charge'), caller = defs.find((d) => d.summon);
+  if (tide && load?.kind === 'charge') return `Lädt eine Flut: ${load.threshold} LP Schaden brechen sie, ${tide.sluice!.cost} Energie schwächt sie.`;
+  if (defs.some((d) => d.flank)) return 'Greift von zwei Seiten an. Der Blick schützt nur eine.';
+  if (caller) return `Ruft Verstärkung bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP.`;
+  return defs.some((d) => hasPartner(d, defs)) ? 'Fällt einer, wird der andere stärker.' : '';
+}
+
 /** Der erste Gegner, dessen Eigenart noch niemand erklärt hat. */
 export function introduce(defs: EnemyDef[], met: readonly string[]): { id: string; text: string } | null {
   for (const d of defs) {

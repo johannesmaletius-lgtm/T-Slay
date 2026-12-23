@@ -1,4 +1,5 @@
 import type { HazardDef } from '../core/types';
+import { enemyById } from './enemies';
 
 export type Tier = 'easy' | 'normal' | 'elite' | 'boss';
 
@@ -55,3 +56,6 @@ export const worlds: WorldDef[] = [
     },
   },
 ];
+
+/** Name für Karte und Weltentitel. Die zwei Klauen gehören zu einem einzigen Riesen. */
+export const bossTitle = (ids: string[]): string => (ids[0]!.startsWith('wuestenschatten') ? 'Wüstenschatten' : ids.map((id) => enemyById[id]!.name.replace(/^(Der|Die) /, '')).join(' und '));

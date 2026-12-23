@@ -52,18 +52,21 @@ outer: for (let guard = 0; guard < 3000; guard++) {
       if (reloads < 3 && guard % 23 === 7) { reloads++; await p.reload(); await p.waitForTimeout(500); await p.click('text=Weiterspielen'); await p.waitForTimeout(500); }
       const { plan, turn } = bestRound(s, width);
       if (turn) { await p.click(`.gaze [data-to=${turn}]`); s = setFacing(s, turn).state; clicks++; await p.waitForTimeout(60); }
+      if (await p.locator('.sluice:visible').count()) await shot('schleuse-zu');
       for (const a of plan) {
-        const what = 'item' in a ? `[data-item="${a.item}"]` : `[data-skill="${a.skillId}"]`, name_ = 'item' in a ? s.items![a.item]! : a.skillId;
-        await p.click('item' in a ? '[data-key=beutel]' : `[data-key=held-${a.actorId}]`);
+        const gate = 'sluice' in a;
+        const what = gate ? '.sluice' : 'item' in a ? `[data-item="${a.item}"]` : `[data-skill="${a.skillId}"]`, name_ = gate ? 'schleuse' : 'item' in a ? s.items![a.item]! : a.skillId;
+        if (!gate) await p.click('item' in a ? '[data-key=beutel]' : `[data-key=held-${a.actorId}]`);
         await p.click(what);
-        if ('item' in a) { used[name_] = (used[name_] ?? 0) + 1; await shot('beutel-im-kampf'); } else if (/standhalten|sandlaeuferin|vorahnung|kondensat/.test(name_)) used[name_] = (used[name_] ?? 0) + 1;
-        if (a.targetId) await p.click(`[data-uid="${a.targetId}"]`); else await p.click(what);
+        if ('item' in a) { used[name_] = (used[name_] ?? 0) + 1; await shot('beutel-im-kampf'); } else if (!gate && /standhalten|sandlaeuferin|vorahnung|kondensat/.test(name_)) used[name_] = (used[name_] ?? 0) + 1;
+        if (gate) used[name_] = (used[name_] ?? 0) + 1; else if (a.targetId) await p.click(`[data-uid="${a.targetId}"]`); else await p.click(what);
         s = applyStep(s, a); clicks++;
         const now = await read();
         const same = now && (now.screen === 'battle' ? JSON.stringify(now.battle) === JSON.stringify(s) : s.phase !== 'player');
         if (!same) { problems.push(`Abweichung nach ${name_} (${r.battle!.enemies.map((e) => e.defId)}) Runde ${s.round}`); await p.screenshot({ path: `${S}e2e-${name}-abweichung.png` }); break outer; }
         if (clicks % 12) await p.locator('.battle').dispatchEvent('pointerdown').catch(() => {});
         await p.waitForFunction(() => !document.querySelector('.battle.busy'));
+        if (gate) await shot('schleuse-offen');
         if (s.phase !== 'player') break;
       }
       if (s.phase !== 'player') { await p.waitForTimeout(80); break; }
@@ -78,7 +81,24 @@ outer: for (let guard = 0; guard < 3000; guard++) {
     case 'contract': await shot(`vertrag${r.act + 1}`); await p.click('.card >> nth=0'); break;
     case 'learn': await shot('umlernen'); await p.click('.card >> nth=1'); await sure(); break;
     case 'rest': { await shot('lager'); const low = r.team.some((x) => r.hp[x]! / r.maxHp[x]! < 0.6); await p.click(`.card:not([disabled]) >> nth=${low ? 0 : guard % 2 ? 2 : 1}`).catch(() => p.click('.actions .cta')); break; }
-    case 'shop': { await shot('karawane'); const buy = p.locator('.card:not([disabled])'); if (await buy.count()) await buy.first().click(), await sure(); else await p.click('.actions .cta'); break; }
+    case 'shop': {
+      await shot('karawane');
+      // Alle Reiter ansehen und kaufen, was geht. Der gewählte Reiter muss nach dem Kauf offen bleiben.
+      let bought = false;
+      for (const id of ['finds', 'skills', 'supplies']) {
+        await p.click(`[data-shelf=${id}]`); await shot(`karawane-${id}`);
+        const fit = await p.evaluate(() => { const m = document.querySelector('main')!, seen = (q: string) => { const r = document.querySelector(q)!.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }; return { over: m.scrollHeight - m.clientHeight, foot: seen('.foot .cta') && seen('.foot .water') }; });
+        if (!fit.foot) problems.push(`Markt ${id}: Wasser oder Weiterziehen nicht sichtbar`);
+        if (w >= 1440 && h >= 900 && fit.over > 1) problems.push(`Markt ${id}: scrollt um ${fit.over} px`);
+        const buy = p.locator('.card:visible:not([disabled])');
+        if (!(await buy.count())) continue;
+        await buy.first().click(); await sure(); await p.waitForTimeout(350); bought = true;
+        if (await p.locator(`[data-shelf=${id}][aria-selected=true]`).count() !== 1) problems.push(`Reiter ${id} springt nach dem Kauf`);
+        break;
+      }
+      if (!bought) await p.click('.actions .cta');
+      break;
+    }
     case 'event': await shot(r.eventChoice === null ? `ereignis-${r.eventId}` : `ausgang-${r.eventId}`); await p.click(r.eventChoice === null ? '.choice:not([disabled]) >> nth=0' : '.actions .cta'); break;
   }
   await p.waitForTimeout(r.screen === 'battle' && (await read())?.screen === 'battle' ? 40 : 350);

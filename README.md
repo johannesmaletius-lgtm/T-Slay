@@ -16,6 +16,7 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | 1 bis 4 | Held wählen |
 | 5 oder B | Beutel öffnen |
 | Q, W, E | Fähigkeit oder Gegenstand wählen |
+| S | Schleuse öffnen, nur gegen den Gezeitenrichter |
 | Leertaste | Runde beenden |
 | Pfeile links, rechts | Blick drehen, nur gegen den Boss in Sahr |
 | Esc | abbrechen |
@@ -26,6 +27,7 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | `npm test` | alle Tests |
 | `npm run build` | Typprüfung und fertige Version in `dist/` |
 | `npm run sim -- 30 klug` | 30 Runs vom Bot spielen lassen |
+| `npm run sim:boss -- 60` | die beiden Bosse von Maren mit denselben Teams vergleichen |
 | `npm run assets` | Bilder aus `design-assets/` prüfen und übernehmen |
 
 `src/core` enthält die Regeln ohne Oberfläche, `src/content` Gegner, Welten und Texte, `src/ui` die Darstellung. Heldenwerte kommen nur aus [hero-roster-v1.json](docs/gameplay/hero-roster-v1.json).

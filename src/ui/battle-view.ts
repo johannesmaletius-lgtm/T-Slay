@@ -1,5 +1,5 @@
 import {
-  alive, bonusOf, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, itemTargets, legalTargets, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, stormIn, unitById, useItem, useSkill, validateAction,
+  alive, bonusOf, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank } from '../core/types';
@@ -56,6 +56,8 @@ export class BattleView {
   private foes = h('div.side.foes');
   private gaze: HTMLElement | null = null;
   private plane: HTMLElement | null = null;
+  /** Bleibt ein und derselbe Knopf, damit die Tastatur ihn nicht verliert. */
+  private sluice = h('button.sluice', { type: 'button', hidden: true, onclick: () => this.drain() });
   private threads = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private banner = h('div.banner', { 'aria-live': 'polite' });
   private info = h('aside.info');
@@ -79,7 +81,7 @@ export class BattleView {
     [...this.s.heroes].reverse().forEach((u) => team.append(this.buildUnit(u)));
     if (o.arena) this.plane = h('div.plane', h('img', { src: o.arena, alt: '', onerror: () => this.dropArena() }));
     this.s.enemies.forEach((u) => this.addFoe(u));
-    this.stage.append(this.threads, team, this.foes, this.banner, this.info);
+    this.stage.append(this.threads, team, this.foes, this.sluice, this.banner, this.info);
     if (this.s.facing) {
       const side = (to: Flank) => h('button', { type: 'button', 'data-to': to, 'aria-label': `Blick nach ${flankText[to]}`, onclick: () => this.turn(to) }, h('i', { html: icon('arrow') }), h('span', to === 'left' ? 'Links' : 'Rechts'));
       this.gaze = h('div.gaze', { role: 'group', 'aria-label': 'Blickrichtung', title: 'Pfeiltasten links und rechts' }, side('left'), h('small', 'Blick'), side('right'));
@@ -87,7 +89,7 @@ export class BattleView {
       this.stage.append(this.gaze);
     }
     this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
-    this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info')) this.cancel(); });
+    this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info,.sluice')) this.cancel(); });
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skip = true; });
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
     this.observer = new ResizeObserver(() => this.drawThreads());
@@ -159,7 +161,7 @@ export class BattleView {
     const k = e.key.toLowerCase();
     if (this.busy) {
       this.skip = true;
-      if (/^([1-5qweb]|arrowleft|arrowright)$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
+      if (/^([1-5qwebs]|arrowleft|arrowright)$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
       return;
     }
     const row = [...this.s.heroes].reverse();
@@ -167,6 +169,7 @@ export class BattleView {
     else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const i = KEYS.indexOf(k.toUpperCase()), sk = this.bag ? undefined : unitById(this.s, this.hero) && skillsOf(this.s, this.hero)[i]; if (this.bag) { if (this.s.items?.[i]) this.clickItem(i); } else if (sk) this.clickSkill(sk.id); }
     else if (k === 'b' || k === '5') this.openBag();
     else if (k === 'arrowleft' || k === 'arrowright') { if (this.gaze) { e.preventDefault(); this.turn(k === 'arrowleft' ? 'left' : 'right'); } }
+    else if (k === 's') this.drain();
     else if (k === 'escape') this.cancel();
     // Wer mit Tab auf einem Knopf steht, löst mit der Leertaste diesen Knopf aus. Sonst endet die Runde.
     else if (k === ' ' && !document.activeElement?.matches('button:focus-visible')) { e.preventDefault(); void this.finishRound(); }
@@ -283,6 +286,29 @@ export class BattleView {
     this.sync();
   }
 
+  /** Schleuse öffnen: eine Teamaktion, deshalb ohne Held und ohne Ziel. */
+  private drain(): void {
+    if (this.busy) return void this.queue.push(() => this.drain());
+    if (!sluiceInfo(this.s)) return;
+    const r = openSluice(this.s);
+    if (!r.ok) { sfx.deny(); this.say(reasonText[r.reason!]); return; }
+    this.drop();
+    this.inspect = null;
+    void this.commit(r.state, r.events);
+  }
+
+  private renderSluice(): void {
+    const x = this.s.phase === 'player' ? sluiceInfo(this.s) : null, b = this.sluice;
+    b.hidden = !x;
+    if (!x) return;
+    const can = openSluice(this.s).ok;
+    b.classList.toggle('used', x.used);
+    b.setAttribute('aria-disabled', String(!can));
+    b.setAttribute('aria-label', x.used ? `Schleuse offen. Welle ${x.to} statt ${x.from} je Held` : `Schleuse öffnen für ${x.cost} Energie, Taste S. Welle ${x.from} wird ${x.to} je Held`);
+    b.innerHTML = x.used ? `${icon('sluice')}<span><b>Abgeleitet</b><small>Welle ${x.to} statt ${x.from}</small></span>`
+      : `${icon('sluice')}<span><b>Schleuse öffnen</b><small>Welle ${x.from} → ${x.to} je&nbsp;Held</small></span><i>${icon('energy')}${x.cost}</i>`;
+  }
+
   private showFacing(to: Flank | undefined): void {
     this.stage.classList.toggle('face-left', to === 'left');
     this.gaze?.querySelectorAll<HTMLElement>('button').forEach((b) => {
@@ -377,6 +403,7 @@ export class BattleView {
     }
     this.renderTop();
     this.renderHud();
+    this.renderSluice();
     this.renderInfo();
     this.renderHint();
     requestAnimationFrame(() => this.drawThreads());
@@ -605,13 +632,13 @@ export class BattleView {
       const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
       skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
-        h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon('modifier') }, mod.name) : null)),
+        h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null)),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
         lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : h('kbd', KEYS[i]!)));
     });
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
     const over = s.phase !== 'player';
-    const playable = !over && s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)));
+    const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
     this.hud.append(row, skills, h('div.end',
       h('div.energy', { html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
       h('button.cta', { type: 'button', 'data-key': 'ende', class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
@@ -891,6 +918,10 @@ export class BattleView {
           sfx.gain();
           this.say(`${itemById[ev.itemId]!.name} eingesetzt`);
           await this.wait(120);
+          break;
+        case 'sluice':
+          this.float(ev.targetId, `Welle −${ev.less}`, 'soft');
+          await this.wait(140);
           break;
         case 'facing':
           this.showFacing(ev.to);

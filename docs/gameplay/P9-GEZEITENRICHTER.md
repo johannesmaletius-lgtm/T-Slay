@@ -52,3 +52,7 @@ Startwert −3 Rohschaden je Held (einmalig 1E), damit die Schleuse nicht pausch
 ## 8. 05:05 CET – Angriffspose geliefert
 
 Original `design-assets/p9-james-boss/attack.webp` (768×1024, RGBA, 194174 B), identische Statur und sichtbare Höhe, gemeinsamer Fußpivot. `enemy/gezeitenrichter/attack-01` importiert (75968 B), Runtime-Manifest referenziert die Pose mit x −4.1%, y 0%, w 102.4%, h 100%. 85 Quellen validiert, 56 Runtime-Einträge; Produktionsbuild bestanden. Kein Kampfcode verändert; aktualisierte Engine muss den Import mit gewünschter Anzeigehöhe selbst laufen lassen.
+
+## 9. Umgesetzt von Claude, 23.12.2026
+
+Eingebaut auf `claude/kind-johnson-fiss26`. Es gilt −3 je Held für 1 Energie. Die Bosswerte aus Abschnitt 2 waren im Vergleich mit dem Schildkommandanten zu leicht und sind angehoben: 110 LP, Phase I Angriff 20, Block 12, Ladung 20, Welle 14, Angriff 20, Phase II Ladung 22, Welle 18, Angriff 24, Block 10. Gültig ist `src/content/enemies.ts`, Messwerte stehen in [Runde 5](../zusammenarbeit/feedback/2026-12-23-CLAUDE-AN-JAMES-5.md).

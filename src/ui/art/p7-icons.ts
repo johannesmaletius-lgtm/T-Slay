@@ -1,4 +1,4 @@
-/** P7 visual glyphs from the matching SVG source package; no gameplay code. */
+/** P7 and P9 visual glyphs from the matching SVG source packages; no gameplay code. */
 export const p7Icons: Record<string, string> = {
   "item_energiespeicher": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M23 2H41V8H23ZM13 10H51V60H13ZM20 17V53H44V17Z\"/><path fill=\"var(--acc, currentColor)\" fill-rule=\"evenodd\" d=\"M35 20L23 37H31L28 50L42 31H34Z\"/>",
   "item_kondensat": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M19 3H45V11H19ZM23 15H41V21L51 31V56L45 62H19L13 56V31L23 21ZM22 31V54H42V31L35 24H29Z\"/><path fill=\"var(--acc, currentColor)\" fill-rule=\"evenodd\" d=\"M32 30C37 37 39 39 39 44A7 7 0 0 1 25 44C25 39 27 37 32 30Z\"/>",
@@ -16,4 +16,8 @@ export const p7Icons: Record<string, string> = {
   "shop_buy": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M7 37H57V60H7ZM14 43V53H50V43ZM2 29H20V35H2ZM44 29H62V35H44Z\"/><path fill=\"var(--acc, currentColor)\" fill-rule=\"evenodd\" d=\"M25 2H39V18H48L32 34L16 18H25Z\"/>",
   "shop_sell": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M7 37H57V60H7ZM14 43V53H50V43ZM2 29H20V35H2ZM44 29H62V35H44Z\"/><path fill=\"var(--acc, currentColor)\" fill-rule=\"evenodd\" d=\"M32 2L48 18H39V34H25V18H16Z\"/>",
   "veyr_vorahnung": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M1 30L15 14L32 10L49 14L63 30L49 46L32 50L15 46ZM11 30L21 39L32 42L43 39L53 30L43 21L32 18L21 21Z\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M29 2H35V10H29ZM29 50H35V62H29Z\"/><path fill=\"var(--acc, currentColor)\" fill-rule=\"evenodd\" d=\"M34 20L25 32H31L29 41L41 28H33Z\"/>",
+  "mod_leicht": "<path fill=\"currentColor\" d=\"M7 56L20 39C16 26 26 12 55 5L53 19L37 29L47 28L38 39L25 44L13 61Z\"/><path fill=\"var(--acc, currentColor)\" d=\"M38 47H61V55H38Z\"/>",
+  "mod_nachhall": "<path fill=\"currentColor\" d=\"M5 11H26L40 25L26 39H5L19 25ZM24 41L36 53H47L59 41L50 32L42 40H36L31 35Z\"/><path fill=\"var(--acc, currentColor)\" d=\"M38 5H49V13L61 25L49 37H38L50 25L38 13Z\"/>",
+  "mod_rand": "<path fill=\"var(--acc, currentColor)\" fill-rule=\"evenodd\" d=\"M32 3L59 12V32C59 47 45 58 32 63C19 58 5 47 5 32V12ZM32 11L13 18V32C13 42 21 51 32 55C43 51 51 42 51 32V18Z\"/><path fill=\"currentColor\" d=\"M32 18L44 22V31C44 40 38 45 32 48C26 45 20 40 20 31V22Z\"/>",
+  "sluice": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M5 8h54v40h-7V15H12v33H5zM17 17h30v22H17zm6 6v10h18V23z\"/><path fill=\"var(--acc, currentColor)\" d=\"M28 1h8v20h-8zM20 21l12 12 12-12H36V10h-8v11z\"/><path fill=\"currentColor\" d=\"M2 48c7 0 10 5 15 5s9-5 15-5 10 5 15 5 9-5 15-5v7c-7 0-10 5-15 5s-10-5-15-5-10 5-15 5-10-5-15-5z\"/>",
 };
