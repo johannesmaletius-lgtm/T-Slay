@@ -1,8 +1,8 @@
 {
-  "version": "p9-gezeitenrichter-v1",
+  "version": "p9-gezeitenrichter-v2",
   "package": "p9-james-boss",
-  "scope": "Original alternate Maren boss sprite and encounter-specific arena. Sluice SVG separate native icon source; mechanic not yet bound.",
-  "totalWebpBytes": 645822,
+  "scope": "Original alternate Maren boss idle and attack sprites plus encounter-specific arena. Sluice SVG separate native icon source; mechanic not yet bound.",
+  "totalWebpBytes": 839996,
   "assets": [
     {
       "id": "enemy/gezeitenrichter/idle-01",
@@ -29,6 +29,19 @@
       "bytes": 470812,
       "sha256": "117e24dcb9bd876558db9f018468df9b9956f67ccbe6daed60af5f54144de549",
       "notes": "Alternate boss arena only; route via arenaUrl(gezeitenrichter) when this encounter active; not generic Maren arena. Decorative guardian relief; combat sprite separate."
+    },
+    {
+      "id": "enemy/gezeitenrichter/attack-01",
+      "path": "design-assets/p9-james-boss/attack.webp",
+      "file": "attack.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.52,
+      "pivotY": 0.959,
+      "alpha": true,
+      "bytes": 194174,
+      "sha256": "8d922c1f93912936ed1e2d5e000fd699d536a0f3951af1126b94ab7db4abff7c",
+      "notes": "Same Gezeitenrichter character, downward command pose, shared visible height and foot center, no added weapons or effects. Runtime pose aligns relative to idle."
     }
   ]
 }

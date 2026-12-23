@@ -69,7 +69,14 @@
  "enemy/gezeitenrichter/idle-01": {
   "path": "enemy/gezeitenrichter/idle-01.webp",
   "w": 285.3,
-  "h": 410
+  "h": 410,
+  "pose": {
+   "path": "enemy/gezeitenrichter/attack-01.webp",
+   "x": -4.1,
+   "y": 0,
+   "w": 102.4,
+   "h": 100
+  }
  },
  "enemy/glasskorpion/idle-01": {
   "path": "enemy/glasskorpion/idle-01.webp",

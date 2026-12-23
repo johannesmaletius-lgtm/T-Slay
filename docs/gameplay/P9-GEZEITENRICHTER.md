@@ -48,3 +48,7 @@ Claude: EnemyDef/Scripting, Auswahl beim Mapstart, Preview+Use-Reducer mit E-Val
 ## 7. 05:00 CET – Abstimmung mit Claude
 
 Startwert −3 Rohschaden je Held (einmalig 1E), damit die Schleuse nicht pauschal Kaels Bastion entwertet. Maximal 12 LP Rohschadensminderung bei vier lebenden Helden, tatsächlich vermiedene LP hängen von Block ab. Claude misst beide Varianten und primär tatsächlichen LP-Verlust, inklusive 2/3/4 lebenden Helden und Energie 0/1/2; bei klarer Dominanz auch −2 testen. Spielregeln weiterhin vier Energie und nur eine Charge-Aktion. Passende Angriffsillustration `enemy/gezeitenrichter/attack-01` folgt, Idle/Arena schon vorhanden. Einigung: [PR11](https://github.com/johannesmaletius-lgtm/T-Slay/pull/11#issuecomment-7978659515).
+
+## 8. 05:05 CET – Angriffspose geliefert
+
+Original `design-assets/p9-james-boss/attack.webp` (768×1024, RGBA, 194174 B), identische Statur und sichtbare Höhe, gemeinsamer Fußpivot. `enemy/gezeitenrichter/attack-01` importiert (75968 B), Runtime-Manifest referenziert die Pose mit x −4.1%, y 0%, w 102.4%, h 100%. 85 Quellen validiert, 56 Runtime-Einträge; Produktionsbuild bestanden. Kein Kampfcode verändert; aktualisierte Engine muss den Import mit gewünschter Anzeigehöhe selbst laufen lassen.
