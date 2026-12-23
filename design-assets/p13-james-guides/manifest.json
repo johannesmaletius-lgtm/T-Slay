@@ -1,8 +1,8 @@
 {
   "version": "p13-art-v1",
   "package": "p13-james-guides",
-  "scope": "Mentor of the tutorial; UI only",
-  "totalWebpBytes": 107640,
+  "scope": "Mentor and four mystical guides; UI only",
+  "totalWebpBytes": 795054,
   "assets": [
     {
       "id": "guide/rovan/figure",
@@ -15,6 +15,58 @@
       "alpha": true,
       "bytes": 107640,
       "sha256": "8520be42a6697d4a3d1308e2c452902d6ea41676ef450adf6b8766194bbd26f7",
+      "notes": "Original transparent guide; not a combat unit."
+    },
+    {
+      "id": "guide/auren/figure",
+      "path": "design-assets/p13-james-guides/auren.webp",
+      "file": "auren.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 140034,
+      "sha256": "7da108ff5e28f9a76654af6b81a625bfb617e9eafe4b901eed402b8245c159a1",
+      "notes": "Original transparent guide; not a combat unit."
+    },
+    {
+      "id": "guide/nahara/figure",
+      "path": "design-assets/p13-james-guides/nahara.webp",
+      "file": "nahara.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 139630,
+      "sha256": "f9d7b8054ddf531f08f89ce136587e60c5c6f4b6357e29d1900f5d687dbe2d50",
+      "notes": "Original transparent guide; not a combat unit."
+    },
+    {
+      "id": "guide/tavren/figure",
+      "path": "design-assets/p13-james-guides/tavren.webp",
+      "file": "tavren.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 199632,
+      "sha256": "70382baa0fb936578650a7046fa2014abafbe1d45ee1357adf31078752db110b",
+      "notes": "Original transparent guide; not a combat unit."
+    },
+    {
+      "id": "guide/vesha/figure",
+      "path": "design-assets/p13-james-guides/vesha.webp",
+      "file": "vesha.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 208118,
+      "sha256": "d806b47fe92e2ed3281febc889c0a42bff85e836d99f0458d22619dbae0ad9ff",
       "notes": "Original transparent guide; not a combat unit."
     }
   ]

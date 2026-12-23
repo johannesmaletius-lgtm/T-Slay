@@ -109,7 +109,7 @@ describe('Grad 8: schwerere Gruppen in der Festung', () => {
 });
 
 describe('Grad 9: Lager heilen weniger', () => {
-  test('drei Punkte weniger als ab Grad 2, der Ozai-Vertrag zieht weiter fünf ab', () => {
+  test('drei Punkte weniger als ab Grad 2, Aurens Segnung zieht weiter fünf ab', () => {
     const heal = (d: number, contract: string | null = null) => Math.round(100 * R.restPercent({ ...run(d), contract }));
     expect([8, 9, 10].map((d) => heal(d))).toEqual([30, 27, 27]);
     expect(heal(9, 'ozai')).toBe(22);

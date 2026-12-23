@@ -6,7 +6,7 @@ import { items } from '../src/content/items';
 import { bossTitle } from '../src/content/worlds';
 import { enemyById } from '../src/content/enemies';
 import { worlds } from '../src/content/worlds';
-import { bossRule } from '../src/ui/text';
+import { blessingPrice, bossRule } from '../src/ui/text';
 import * as R from '../src/core/run';
 import { firstShelf, shelfOf, shelves } from '../src/ui/shelves';
 
@@ -30,12 +30,13 @@ describe('Markt in Reitern', () => {
 });
 
 describe('Texte stimmen mit den Regeln überein', () => {
-  const heal = (difficulty: number, contract: string | null) => `${Math.round(100 * R.restPercent({ ...R.newRun({ seed: 't', difficulty }), contract }))} %`;
-  test('der Eid nennt die echten Prozentwerte beider Härtegrade', () => {
-    for (const d of [0, 2]) for (const c of [null, 'ozai']) expect(contractById['ozai']!.price).toContain(heal(d, c));
-    expect(contractById['ozai']!.price).toContain('Prozentpunkte');
+  test('Aurens Preis nennt die echten Prozentwerte jedes Härtegrads', () => {
+    for (const mode of ['kurz', 'expedition'] as const) for (let difficulty = 0; difficulty <= R.maxDifficulty[mode]; difficulty++) {
+      const r = R.newRun({ seed: 't', difficulty, mode });
+      for (const contract of [null, 'ozai']) expect(blessingPrice(contractById['ozai']!, r)).toContain(`${Math.round(100 * R.restPercent({ ...r, contract }))} %`);
+    }
   });
-  test('Dürre sagt, dass Bosse gleich bleiben', () => expect(contractById['drakaren']!.price).toContain('Bosse unverändert'));
+  test('Nahara sagt, dass Bosse gleich bleiben', () => expect(contractById['drakaren']!.price).toContain('Bosse unverändert'));
   test('jeder Gegenstand sagt, für wen er gilt', () => expect(items.map((x) => /Held|Runde/.test(x.text))).toEqual([true, true, true]));
   test('Nachhall sagt, dass der zweite Einsatz wieder Energie kostet', () => expect(mods.find((m) => m.id === 'nachhall')!.text).toMatch(/zweite Einsatz kostet/));
 });

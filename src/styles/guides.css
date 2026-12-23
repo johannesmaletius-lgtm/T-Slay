@@ -1,0 +1,63 @@
+/* ---------- Die vier Hüter: Segnung, Dank, kleines Gesicht ---------- */
+.contract .head h1 { font-size: clamp(34px, 5vw, 78px); }
+.contract .head .sub { max-width: none; }
+.contract .content { justify-content: stretch; }
+.deals { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 24px); }
+.deal { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; min-height: 440px; padding: clamp(16px, 2vw, 30px); background: rgb(13 13 14 / 0.9); box-shadow: inset 0 0 0 1px var(--line); transition: transform 0.18s, box-shadow 0.18s; }
+.deal::before { content: ''; position: absolute; inset: 0; z-index: -2; color: var(--stone); background: var(--dots); -webkit-mask: linear-gradient(200deg, #000, transparent 58%); mask: linear-gradient(200deg, #000, transparent 58%); }
+.deal::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(78deg, rgb(11 11 12 / 0.96) 26%, transparent 66%), linear-gradient(transparent 46%, rgb(11 11 12 / 0.94) 82%); }
+.deal-figure { position: absolute; z-index: -2; top: 14px; right: 1%; height: 132%; pointer-events: none; }
+.deal-figure img { display: block; height: 100%; }
+.deal-words { display: grid; justify-items: start; gap: 8px; max-width: 34ch; }
+.deal small { font-size: 12.5px; color: var(--ash); }
+.deal-name { font-weight: 900; font-stretch: 125%; font-size: clamp(40px, 5.4vw, 88px); line-height: 0.84; letter-spacing: -0.04em; margin-left: -0.05em; }
+.deal-line { font-size: 13.5px; line-height: 1.45; color: #c9c3b4; }
+.bargain { display: grid; gap: 4px; font-size: 14.5px; line-height: 1.35; }
+.bargain > span { display: grid; grid-template-columns: 46px 1fr; gap: 0 10px; }
+.bargain b { font-size: 12px; line-height: 1.6; font-weight: 700; color: var(--ash); }
+.deal .bargain { width: 100%; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 650; }
+.deal .price-line { font-weight: 450; }
+@media (hover: hover) { .deal:hover { transform: translate(-4px, -4px); box-shadow: inset 0 0 0 1px var(--bone), 8px 8px 0 var(--acc); } }
+.deal:focus-visible, .deal:active { box-shadow: inset 0 0 0 1px var(--bone), 8px 8px 0 var(--acc); }
+
+/* Ausschnitt um das Gesicht. Jede Figur steht anders im Bild. */
+.guide-face { flex: 0 0 auto; width: 22px; height: 22px; overflow: hidden; background: #1d1d1e; }
+.guide-face img { display: block; width: var(--zoom); margin: var(--up) 0 0 var(--left); }
+.guide-face[data-guide='auren'] { --zoom: 278%; --left: -83%; --up: -53%; }
+.guide-face[data-guide='nahara'] { --zoom: 238%; --left: -69%; --up: -26%; }
+.guide-face[data-guide='tavren'] { --zoom: 333%; --left: -94%; --up: -32%; }
+.guide-face[data-guide='vesha'] { --zoom: 294%; --left: -115%; --up: 0%; }
+.guides .guide-face { width: 56px; height: 56px; }
+.finds.guides div:has(> dt) { grid-template-columns: 56px 1fr; }
+.finds .bargain { margin-top: 3px; }
+.finds .bargain > span { display: grid; }
+.finds .bargain b { font-weight: 700; }
+
+/* Der Dank nach dem Boss teilt sich den Aufbau mit Rovans Begrüßung. */
+.welcome.thanks { min-height: 100%; background: linear-gradient(90deg, rgb(11 11 12 / 0.94) 34%, rgb(11 11 12 / 0.2)); }
+.thanks .story { font-size: clamp(17px, 1.7vw, 24px); }
+
+@media (orientation: portrait) {
+  .deals { grid-template-columns: 1fr; }
+  .deal { min-height: 0; padding: 14px 16px; }
+  .deal::after { background: linear-gradient(90deg, rgb(11 11 12 / 0.95) 46%, transparent 84%); }
+  .deal-figure { top: 8px; right: 0; height: 190%; }
+  .deal-words { max-width: 62%; gap: 5px; }
+  .deal-name { font-size: clamp(32px, 10.5vw, 72px); }
+  .deal .bargain { margin-top: 3px; padding-top: 8px; font-size: 13.5px; }
+  .bargain > span { grid-template-columns: 40px 1fr; gap: 0 6px; }
+  .welcome.thanks { background: linear-gradient(transparent 34%, var(--ink) 66%); }
+}
+@media (orientation: portrait) and (max-width: 560px) { .deal-line { display: none; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .contract .head h1 { font-size: 28px; }
+  .contract .head { gap: 4px; }
+  .deal { min-height: 0; padding: 12px 14px; }
+  .deal-line { display: none; }
+  .deal-figure { top: 6px; height: 210%; }
+  .deal-words { gap: 4px; max-width: 66%; }
+  .deal-name { font-size: 34px; }
+  .deal small { font-size: 11.5px; }
+  .bargain { font-size: 13px; gap: 2px; }
+  .deal .bargain { margin-top: 2px; padding-top: 6px; }
+}

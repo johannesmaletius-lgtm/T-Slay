@@ -1,7 +1,8 @@
 /** Alle Texte zu Regeln entstehen aus den Daten, damit Zahlen nie veralten. */
 import { enemyById } from '../content/enemies';
 import { worlds } from '../content/worlds';
-import { expeditionFoes, type Push } from '../core/run';
+import type { ContractDef } from '../content/contracts';
+import { expeditionFoes, restPercent, type Push, type RunState } from '../core/run';
 import { FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
 import type { BattleState, Bonus, Effect, EnemyDef, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
@@ -23,6 +24,13 @@ function effectText(fx: Effect, group: boolean): string {
     case 'reflectIntent': return 'Lenkt einen Angriff auf einen anderen Gegner. Allein trifft er sich selbst.';
     case 'reduceCooldown': return `Abklingzeiten des Ziels −${fx.amount}.`;
   }
+}
+
+/** Der Preis einer Segnung. Wie viel Auren am Lager kostet, hängt von Länge und Härtegrad ab. */
+export function blessingPrice(c: ContractDef, r: RunState | null): string {
+  if (c.id !== 'ozai' || !r) return c.price;
+  const heal = (contract: string | null) => Math.round(100 * restPercent({ ...r, contract }));
+  return `Ruhen heilt ${heal('ozai')} % statt ${heal(null)} %.`;
 }
 
 export function describeSkill(d: SkillDef): string {

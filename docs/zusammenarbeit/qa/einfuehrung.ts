@@ -95,7 +95,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
   is(!meta.runs && !meta.wins && !meta.unlocked && !(meta.met ?? []).length, 'Fortschritt verändert');
   is((await get(p, 'tslay.run')) === null, 'die Einführung hat einen Spielstand angelegt');
   await press(p, '.welcome [data-start=expedition]'); await p.waitForTimeout(400);
-  is(!!(await p.locator('.interlude').count()) && !!JSON.parse((await get(p, 'tslay.run'))!).offers, 'danach beginnt kein Run mit Vertrag');
+  is(!!(await p.locator('.interlude').count()) && !!JSON.parse((await get(p, 'tslay.run'))!).offers, 'danach beginnt kein Run mit Segnung');
   await p.context().close();
   };
 

@@ -158,8 +158,8 @@ export const steps: Step[] = [
     praise: 'Eine Aktion, ein Lager. Kurz vor dem Boss steht immer eins.',
   },
   {
-    id: 'vertrag', kind: 'run', title: 'Vertrag', screens: ['contract'],
-    text: 'Vor jeder Welt könnt ihr einen Vertrag schließen. Er hilft euch und hat einen Preis. Ablehnen ist erlaubt.',
+    id: 'vertrag', kind: 'run', title: 'Segnung', screens: ['contract'],
+    text: 'Vor jeder Welt bieten euch zwei Hüter ihre Segnung an. Sie hilft euch und hat einen Preis. Ablehnen ist erlaubt.',
     start: () => R.newRun({ seed: 'rovan', mode: 'kurz', contracts: true }),
     solution: [(r) => R.chooseContract(r, null)],
     done: (r) => r.screen !== 'contract',

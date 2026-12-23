@@ -118,7 +118,7 @@ describe('Beutel im Run', () => {
   });
 });
 
-describe('Verträge', () => {
+describe('Segnungen', () => {
   const offer = R.newRun({ seed: 'v', contracts: true });
   test('vor der Welt liegen zwei verschiedene Angebote, neutral geht immer', () => {
     expect(offer.screen).toBe('contract');
@@ -134,28 +134,28 @@ describe('Verträge', () => {
     expect(R.newRun({ seed: 'v' }).screen).toBe('map');
   });
 
-  test('ein neuer Vertrag ersetzt den alten beim Weltwechsel', () => {
+  test('eine neue Segnung ersetzt die alte beim Weltwechsel', () => {
     let r = win(at('boss', { contract: 'ozai' }));
     r = R.leaveInterlude(R.leaveReward(r));
     expect(r.screen).toBe('contract');
     expect(R.chooseContract(r, null).contract).toBeNull();
   });
 
-  test('Ozai: Runde 1 mit 5 Energie, Lager heilen weniger', () => {
+  test('Auren: Runde 1 mit 5 Energie, Lager heilen weniger', () => {
     expect(at('battle', { contract: 'ozai' }).battle!.energy).toBe(5);
     expect(R.restPercent(fresh({ contract: 'ozai' }))).toBeCloseTo(0.3);
   });
-  test('Drakaren: Elite +15 Wasser, normale Kämpfe −5', () => {
+  test('Nahara: Elite +15 Wasser, normale Kämpfe −5', () => {
     const w = (type: string, contract: string | null) => win(at(type, { contract })).reward!.water;
     expect(w('elite', 'drakaren') - w('elite', null)).toBe(15);
     expect(w('battle', 'drakaren') - w('battle', null)).toBe(-5);
   });
-  test('Collas: 4 Block zu Beginn, Markt 10 % teurer', () => {
+  test('Tavren: 4 Block zu Beginn, Markt 10 % teurer', () => {
     expect(at('battle', { contract: 'collas' }).battle!.heroes.every((h) => h.block === 4)).toBe(true);
     const a = at('shop', { contract: null }).shop!, b = at('shop', { contract: 'collas' }).shop!;
     b.forEach((x, i) => expect(Math.abs(x.price - a[i]!.price * 1.1)).toBeLessThanOrEqual(1));
   });
-  test('Varr: Gegner einmalig 8 % zäher, nach Eliten zwei Verbesserungen', () => {
+  test('Vesha: Gegner einmalig 8 % zäher, nach Eliten zwei Verbesserungen', () => {
     const e = at('elite', { contract: 'varr' });
     const x = e.battle!.enemies[0]!;
     expect(x.maxHp).toBe(Math.round(enemyById[x.defId]!.maxHp * 1.08));

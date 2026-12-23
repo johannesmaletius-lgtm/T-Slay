@@ -2,9 +2,9 @@
 import type { RunState } from '../core/run';
 import type { BattleState } from '../core/types';
 import { begin, goTo, report, steps, type Drill, type Signal } from '../content/training';
-import { assetUrl } from './art';
 import { BattleView } from './battle-view';
 import { h } from './dom';
+import { guideEl, portraitScreen } from './guide';
 import { screenFor } from './screens';
 import { sfx } from './sound';
 
@@ -27,7 +27,6 @@ const GREETING = 'Ich bin Rovan. Früher ging ich alleine. Das war mein größte
 const FAREWELL = 'Mehr braucht ihr nicht. Alles andere erklärt euch das Fragezeichen, jederzeit und ohne Folgen.';
 
 const btn = (label: string, cls: string, onclick: () => void) => h('button', { type: 'button', class: cls, onclick }, label);
-const rovan = (cls: string): HTMLElement | null => { const src = assetUrl('guide/rovan/figure'); return src ? h(`div.${cls}`, h('img', { src, alt: '', onerror: (e: Event) => (e.currentTarget as Element).parentElement?.remove() })) : null; };
 
 export class Training {
   readonly el = h('section.training', { 'aria-label': 'Einführung' });
@@ -55,7 +54,7 @@ export class Training {
   private portrait(name: string, sub: string, text: string, ways: HTMLElement[]): void {
     this.destroy();
     this.d = null;
-    const el = h('div.welcome', rovan('figure-large'), h('div.words', h('p.count', sub), h('h1.huge', name), h('p.story', text), h('div.actions', ...ways)));
+    const el = portraitScreen('rovan', name, sub, text, ways);
     this.el.dataset.step = 'rovan';
     this.el.replaceChildren(el);
     this.o.onSwap(el);
@@ -63,7 +62,7 @@ export class Training {
 
   private start(): void {
     this.el.replaceChildren(
-      h('header.coach', rovan('face'), h('div.words', this.count, this.title), this.say,
+      h('header.coach', guideEl('rovan', 'face'), h('div.words', this.count, this.title), this.say,
         h('nav', { 'aria-label': 'Übungen' }, this.prev, this.again, btn('Überspringen', 'skip', () => { sfx.tap(); this.o.onLeave(); }), this.next),
         this.o.tools(), h('div.way', { 'aria-hidden': 'true' }, this.line)),
       this.place);

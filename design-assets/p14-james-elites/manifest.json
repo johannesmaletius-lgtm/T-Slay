@@ -1,0 +1,60 @@
+{
+  "version": "p14-art-v1",
+  "package": "p14-james-elites",
+  "scope": "4 original actual expedition enemy sprites, no gameplay changes",
+  "totalWebpBytes": 993740,
+  "assets": [
+    {
+      "id": "enemy/flutlotsin/idle-01",
+      "path": "design-assets/p14-james-elites/flutlotsin.webp",
+      "file": "flutlotsin.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 210708,
+      "sha256": "be1b5d6d0350fbb4f846a1ca09bfd7f75bff92b20cc9f140b76ca4ceadf1d9a4",
+      "notes": "Original transparent elite art or summoned helper, exact stable engine ID."
+    },
+    {
+      "id": "enemy/vordenker/idle-01",
+      "path": "design-assets/p14-james-elites/vordenker.webp",
+      "file": "vordenker.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 187082,
+      "sha256": "5637446a2685c722956582f772da0d575845aeb897032fe0c758bd15bfd07cd6",
+      "notes": "Original transparent elite art or summoned helper, exact stable engine ID."
+    },
+    {
+      "id": "enemy/wurzelmutter/idle-01",
+      "path": "design-assets/p14-james-elites/wurzelmutter.webp",
+      "file": "wurzelmutter.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 332814,
+      "sha256": "059ac0d34f81cfdd5060387ae4b3cb79106f93b13c30170ce2de143f7c00364c",
+      "notes": "Original transparent elite art or summoned helper, exact stable engine ID."
+    },
+    {
+      "id": "enemy/bluetenmotte/idle-01",
+      "path": "design-assets/p14-james-elites/bluetenmotte.webp",
+      "file": "bluetenmotte.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 263136,
+      "sha256": "cebd02dfc288a1d6a0a61991d450f789be00966942b9045503531d72b20bc76b",
+      "notes": "Original transparent elite art or summoned helper, exact stable engine ID."
+    }
+  ]
+}

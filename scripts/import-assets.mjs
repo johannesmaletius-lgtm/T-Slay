@@ -19,14 +19,20 @@ const HEIGHT = {
   schichtlaeufer: 410, stanzdrohne: 440, lichtschneider: 425, aufseher: 425, arenachampion: 490, klammer: 410, direktor: 520,
   hafenbastion: 435, nebelschleuser: 390, siegelwache: 435, duenenlaeufer: 395, salzsammler: 435, sandglasmotte: 310,
   druckmeister: 425, vollstreckerin: 425, relaiswaechter: 300, musterleser: 435, samenhueterin: 420,
+  flutlotsin: 460, vordenker: 500, wurzelmutter: 505, bluetenmotte: 260,
 };
 /** Flächen, die zum Akzent werden: Farbton von/bis, Mindestsättigung, Mindesthelligkeit, optional nur ein Bildbereich. */
 const YELLOW = { from: 42, to: 56, sat: 0.6, val: 0.6 };
-/** Die Figuren aus P10 tragen mattes Gold, sonst gingen ihre Fraktionszeichen verloren. */
+/** Die Figuren aus P10 und P14 tragen mattes Gold, sonst gingen ihre Fraktionszeichen verloren. */
 const GOLD = { from: 27, to: 58, sat: 0.35, val: 0.42 };
 const ACCENT = {
-  ...Object.fromEntries(['hafenbastion', 'nebelschleuser', 'siegelwache', 'duenenlaeufer', 'salzsammler', 'sandglasmotte', 'druckmeister', 'vollstreckerin', 'relaiswaechter', 'musterleser', 'samenhueterin'].map((id) => [id, GOLD])),
+  ...Object.fromEntries(['hafenbastion', 'nebelschleuser', 'siegelwache', 'duenenlaeufer', 'salzsammler', 'sandglasmotte', 'druckmeister', 'vollstreckerin', 'relaiswaechter', 'musterleser', 'samenhueterin', 'flutlotsin', 'vordenker', 'wurzelmutter', 'bluetenmotte'].map((id) => [id, GOLD])),
   rovan: { from: 28.4, to: 40, sat: 0.5, val: 0.58 },
+  // Hüter: Strahlenkranz, Wasser, Torbogen und Kristalle leuchten, Gesichter bleiben Tinte und Knochen.
+  auren: { from: 28.4, to: 44, sat: 0.6, val: 0.6 },
+  nahara: { from: 165, to: 205, sat: 0.3, val: 0.4 },
+  tavren: { from: 30, to: 44, sat: 0.55, val: 0.55 },
+  vesha: { from: 255, to: 352, sat: 0.2, val: 0.3, y1: 0.42 },
   kael: { from: 28, to: 48, sat: 0.55, val: 0.45, x0: 0.62 },
   nyra: { from: 345, to: 12, sat: 0.5, val: 0.35 },
   veyr: { from: 160, to: 205, sat: 0.22, val: 0.3 },
@@ -60,7 +66,7 @@ function printLook(px, w, h, accent, cell) {
     const dot = 0.18 + 0.64 * ((Math.cos(u) + Math.cos(v)) / 4 + 0.5);
     const [hue, sat, val] = hsv(px[o], px[o + 1], px[o + 2]);
     const t = clamp((lum[i] - lo) / (hi - lo));
-    const hit = [YELLOW, accent].some((a) => a && (a.from <= a.to ? hue >= a.from && hue <= a.to : hue >= a.from || hue <= a.to) && sat >= a.sat && val >= a.val && x / w >= (a.x0 ?? 0));
+    const hit = [YELLOW, accent].some((a) => a && (a.from <= a.to ? hue >= a.from && hue <= a.to : hue >= a.from || hue <= a.to) && sat >= a.sat && val >= a.val && x / w >= (a.x0 ?? 0) && y / h <= (a.y1 ?? 1));
     let from, to, mix;
     if (hit) {
       const p = clamp(t * 1.7, 0, 1.999);

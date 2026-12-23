@@ -9,11 +9,12 @@ import { upgradeById, upgrades } from '../content/upgrades';
 import { relicById, relics } from '../content/relics';
 import { enemies, enemyById } from '../content/enemies';
 import { altById, alternatives } from '../content/alternatives';
-import { contractById, contracts, type ContractDef } from '../content/contracts';
+import { contractById, contracts, thanksFrom, type ContractDef } from '../content/contracts';
 import { BAG_SIZE, itemById, items } from '../content/items';
 import { modById, mods } from '../content/mods';
 import { questById } from '../content/quests';
-import { factionBadge, factionEmblem } from './faction';
+import { factionBadge } from './faction';
+import { bargain, guideEl, portraitScreen } from './guide';
 import { factionId, factions } from '../content/factions';
 import { eventById } from '../content/events';
 import { bossTitle, worlds } from '../content/worlds';
@@ -24,7 +25,7 @@ import { h } from './dom';
 import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
-import { bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, traits } from './text';
+import { blessingPrice, bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, traits } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -254,23 +255,35 @@ function trek(p: R.Progress): HTMLElement {
   }), h('small', where));
 }
 
-/** Eine Zeile: wer am Ende wartet, laufende Nebenaufgabe und Vertrag. */
+/** Eine Zeile: wer am Ende wartet, laufende Nebenaufgabe und Segnung. */
 function aims(r: RunState): HTMLElement {
   const q = questById[r.quest?.id ?? ''], c = contractById[r.contract ?? ''];
   return h('p.aims',
     h('span.aim', { ...help(bossTitle(R.bossOf(r)), bossNote(r), true), role: 'button', tabindex: 0 }, h('i', { html: icon('node_boss'), 'aria-hidden': true }), h('span', h('b', `${bossTitle(R.bossOf(r))}. `), bossNote(r))),
     R.isMaster(r, 8) ? h('span.aim', h('i', { html: icon('node_battle'), 'aria-hidden': true }), h('span', h('b', 'Festung. '), 'Schwerere Gruppen.')) : null,
     q ? h('span.aim', { class: r.quest!.done ? 'done' : '', ...help('Nebenaufgabe', `${q.text}. ${r.quest!.n}/${q.goal}. Optional: Bei Erfüllung kannst du eine ausgerüstete Fähigkeit gravieren.`, true), role: 'button', tabindex: 0, title: 'Nebenaufgabe, optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren.' }, h('i', { html: icon('quest'), 'aria-hidden': true }), h('span', `${q.text}. `, h('b', r.quest!.done ? 'Erledigt' : `${r.quest!.n}/${q.goal}`))) : null,
-    c ? h('span.aim', { ...help(c.name, `${c.gain} ${c.price} Gilt für diese Welt.`, true), role: 'button', tabindex: 0, title: `${c.gain} ${c.price}` }, factionEmblem(c.id), h('span', h('b', `${c.name}. `), `${c.gain} ${c.price}`)) : null);
+    c ? h('span.aim', { ...blessingHelp(c, r, true), role: 'button', tabindex: 0, title: `${c.gain} ${blessingPrice(c, r)}` }, guideEl(c.guide, 'guide-face'), h('span', h('b', `${c.name}. `), `${c.gain} ${blessingPrice(c, r)}`)) : null);
 }
 
-// ---------- Vertrag ----------
+// ---------- Segnung ----------
 
+const blessingHelp = (c: ContractDef, r: RunState, direct = false) => help(`${c.name}, ${c.title}`, `${c.gain}\n\nPreis: ${blessingPrice(c, r)}\n\nDie Segnung ist freiwillig und gilt eine Welt lang.`, direct);
+
+/** Zwei Hüter bieten ihre Segnung an. Die Figur trägt die Karte, darunter stehen Vorteil und Preis. */
 export function contractScreen(r: RunState, go: Go): HTMLElement {
-  const card = (c: ContractDef) => h('button.card.deal', { type: 'button', 'data-contract': c.id, ...help(c.name, `${c.gain}\n\nPreis: ${c.price}\n\nDer Vertrag ist freiwillig und gilt eine Welt lang.`), onclick: () => { sfx.select(); go(R.chooseContract(r, c.id)); } },
-    h('span.owner', factions[c.id].name), h('span.glyph', factionEmblem(c.id)), h('span.name', c.name), h('span.text', c.gain), h('span.lost', c.price));
-  return shell('contract', r, 'Wer hilft euch?', `Wählt freiwillig einen Vertrag für ${worlds[r.act]!.name}. Er hat Vorteil und Nachteil.`, [
-    h('div.cards', ...(r.offers ?? []).map((id) => card(contractById[id]!)))], [btn('Ohne Vertrag weiter', () => { sfx.tap(); go(R.chooseContract(r, null)); }, 'quiet')]);
+  const deal = (c: ContractDef) => h('button.deal', { type: 'button', 'data-contract': c.id, ...blessingHelp(c, r), onclick: () => { sfx.select(); go(R.chooseContract(r, c.id)); } },
+    guideEl(c.guide, 'deal-figure'),
+    h('span.deal-words', h('small', c.title), h('b.deal-name', c.name), h('span.deal-line', `„${c.line}“`), bargain(c, blessingPrice(c, r))));
+  return shell('contract', r, 'Wer geht mit euch?', `Eine Segnung gilt für ganz ${worlds[r.act]!.name}. Sie ist freiwillig und hat ihren Preis.`, [
+    h('div.deals', ...(r.offers ?? []).map((id) => deal(contractById[id]!)))], [btn('Ohne Segnung weiter', () => { sfx.tap(); go(R.chooseContract(r, null)); }, 'quiet')]);
+}
+
+/** Nach dem Weltboss: Dank und Abschied. Ändert nichts am Run, auch nicht beim Neuladen. */
+export function thanksScreen(act: number, contract: string | null | undefined, done: () => void): HTMLElement {
+  const w = worlds[act]!, { guardian, text } = thanksFrom(w, contract);
+  const el = portraitScreen(guardian.guide, guardian.name, `${w.name} ist frei · ${guardian.title}`, `„${text}“`, [btn('Weiter', done, 'main')]);
+  el.classList.add('thanks');
+  return el;
 }
 
 // ---------- Beute ----------
@@ -436,7 +449,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
-      h('p', h('b', 'Verträge '), 'gelten eine Welt lang, sind freiwillig und haben immer einen Preis.'),
+      h('p', h('b', 'Segnungen '), 'geben euch vier Hüter. Vor jeder Welt bieten zwei von ihnen eine an. Sie gilt diese Welt lang, ist freiwillig und hat immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),
       h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
       h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Pfeile links und rechts Blick, B Beutel, S Schleuse, Esc abbrechen.'))],
@@ -450,7 +463,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));
       const rest = relics.filter((x) => !own.includes(x.id));
       const plain = (l: { id: string; name: string; text: string }[], sign = '') => h('dl.finds', ...l.map((x) => h('div', h('dt', { html: icon(sign + x.id) }), h('dd', h('b', x.name), h('span', x.text)))));
-      return h('div', ...(own.length ? [h('h2', 'Eure Fundstücke'), list(own.map((id) => relicById[id]!)), h('h2', 'Noch zu finden')] : []), h('div', { class: own.length ? 'dim' : '' }, list(rest)), h('h2', 'Beutel'), plain(items), h('h2', 'Gravuren'), plain(mods, 'mod_'), h('h2', 'Verträge'), h('dl.finds', ...contracts.map((c) => h('div', h('dt', factionEmblem(c.id)), h('dd', h('b', `${factions[c.id].name}: ${c.name}`), h('span', `${c.gain} ${c.price}`))))));
+      return h('div', ...(own.length ? [h('h2', 'Eure Fundstücke'), list(own.map((id) => relicById[id]!)), h('h2', 'Noch zu finden')] : []), h('div', { class: own.length ? 'dim' : '' }, list(rest)), h('h2', 'Beutel'), plain(items), h('h2', 'Gravuren'), plain(mods, 'mod_'), h('h2', 'Segnungen'), h('dl.finds.guides', ...contracts.map((c) => h('div', h('dt', guideEl(c.guide, 'guide-face')), h('dd', h('b', `${c.name}, ${c.title}`), bargain(c, blessingPrice(c, r)))))));
     }],
   ];
   const body = h('div.book-body');

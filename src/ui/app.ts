@@ -158,7 +158,7 @@ export class App {
   private start(difficulty: number, mode: R.RunMode): void {
     this.close();
     const seed = Math.random().toString(36).slice(2, 8);
-    // Verträge kommen erst dazu, wenn jemand die Grundregeln kennt.
+    // Segnungen kommen erst dazu, wenn jemand die Grundregeln kennt.
     this.run = R.newRun({ seed, difficulty, mode, contracts: this.meta.tutorialDone });
     this.change({ runs: this.meta.runs + 1 });
     saveRun(this.run);
@@ -171,6 +171,12 @@ export class App {
     this.back.setScene(worlds[r.act]!.id);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
+  }
+
+  /** Der Dank eines Hüters nach dem Boss. Er steht nur auf dem Bildschirm, im Run ändert sich nichts. */
+  private thanks(act: number, contract: string | null | undefined, then: () => void): void {
+    this.back.setScene(worlds[act]!.id);
+    this.show(S.thanksScreen(act, contract, () => { sfx.select(); then(); }));
   }
 
   // ---------- Run ----------
@@ -191,7 +197,7 @@ export class App {
     }
     switch (r.screen) {
       case 'battle': return this.playBattle();
-      case 'interlude': return this.enterWorld(false);
+      case 'interlude': return this.thanks(r.act - 1, r.contract, () => this.enterWorld(false));
       case 'won':
       case 'lost': return this.finish();
       default: return this.show(this.withMenu(S.screenFor(r, this.go)), fade);
@@ -228,7 +234,8 @@ export class App {
     } else sfx.lose();
     saveRun(null);
     this.run = null;
-    this.show(S.endScreen(r, unlocked, () => this.start(r.difficulty, r.mode ?? 'kurz'), this.title));
+    const end = () => this.show(S.endScreen(r, unlocked, () => this.start(r.difficulty, r.mode ?? 'kurz'), this.title));
+    if (r.screen === 'won') this.thanks(r.act, r.contract, end); else end();
   }
 
   /** Einzelkampf aus der Testmatrix, ohne Run und ohne Speicherstand. */

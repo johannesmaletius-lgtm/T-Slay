@@ -154,7 +154,7 @@ describe('Gravuren', () => {
   });
 });
 
-describe('Neue Fundstücke und Verträge im Kampf', () => {
+describe('Neue Fundstücke und Segnungen im Kampf', () => {
   test('Schutzfuge: bricht ein Angriff den Block, hat dieser Held nächste Runde 4 Block', () => {
     const s = endRound(act(battle([hits(9)], { relics: ['schutzfuge'] }), 'kael_cover', 'kael')).state;
     expect(hero(s, 'kael').block).toBe(4);
@@ -173,7 +173,7 @@ describe('Neue Fundstücke und Verträge im Kampf', () => {
     expect(endRound(s).state.heroes.map((h) => h.block)).toEqual([0, 0, 0, 0]);
     expect(endRound(act(s, 'sera_pulse', 'e0')).state.heroes.map((h) => h.block)).toEqual([2, 2, 2, 2]);
   });
-  test('Startbonus aus Verträgen gilt nur in Runde 1', () => {
+  test('Startbonus aus Segnungen gilt nur in Runde 1', () => {
     const s = battle([dummy('ruhig', [{ kind: 'rest' }])], { start: { energy: 1, block: 4 } });
     expect(s.energy).toBe(5);
     expect(s.heroes.map((h) => h.block)).toEqual([4, 4, 4, 4]);

@@ -16,8 +16,9 @@ const elites = ['flutlotsin', 'vordenker', 'wurzelmutter'];
 const names = (id: string) => traits(enemyById[id]!).map((t) => t.name);
 const next = (s: BattleState) => { const r = endRound(s).state; r.heroes.forEach((h) => { h.hp = h.maxHp; }); return r; };
 /** Betritt einen Elitekampf direkt, ohne den Weg dorthin zu spielen. */
+const maps = worlds.map((_, a) => R.expeditionMap(`karte-${a}`, a));
 const fight = (seed: string, a: number, layer: number, more: Partial<R.RunState> = {}) => {
-  const r: R.RunState = { ...R.newRun({ seed, mode: 'expedition' }), act: a, map: R.expeditionMap(`karte-${a}`, a), ...more };
+  const r: R.RunState = { ...R.newRun({ seed, mode: 'expedition' }), act: a, map: structuredClone(maps[a]!), ...more };
   const node = r.map.nodes.find((n) => n.layer === layer)!, before = r.map.nodes.find((n) => n.layer === layer - 1)!;
   node.type = 'elite'; before.next = [node.id]; r.pos = before.id; r.path = [before.id];
   return R.enterNode(r, node.id);

@@ -49,6 +49,11 @@
   "w": 167.7,
   "h": 425
  },
+ "enemy/bluetenmotte/idle-01": {
+  "path": "enemy/bluetenmotte/idle-01.webp",
+  "w": 219.2,
+  "h": 260
+ },
  "enemy/direktor/idle-01": {
   "path": "enemy/direktor/idle-01.webp",
   "w": 282.7,
@@ -75,6 +80,11 @@
   "path": "enemy/erntekoloss/idle-01.webp",
   "w": 415.9,
   "h": 540
+ },
+ "enemy/flutlotsin/idle-01": {
+  "path": "enemy/flutlotsin/idle-01.webp",
+  "w": 274.7,
+  "h": 460
  },
  "enemy/gezeitenrichter/idle-01": {
   "path": "enemy/gezeitenrichter/idle-01.webp",
@@ -205,6 +215,11 @@
   "w": 236.8,
   "h": 425
  },
+ "enemy/vordenker/idle-01": {
+  "path": "enemy/vordenker/idle-01.webp",
+  "w": 258.4,
+  "h": 500
+ },
  "enemy/wasserdieb/idle-01": {
   "path": "enemy/wasserdieb/idle-01.webp",
   "w": 300.7,
@@ -221,6 +236,11 @@
    "w": 100.8,
    "h": 91.9
   }
+ },
+ "enemy/wurzelmutter/idle-01": {
+  "path": "enemy/wurzelmutter/idle-01.webp",
+  "w": 353.2,
+  "h": 505
  },
  "event/alter_brunnen/art": {
   "path": "event/alter_brunnen/art.webp",
@@ -282,9 +302,29 @@
   "w": 1280,
   "h": 853
  },
+ "guide/auren/figure": {
+  "path": "guide/auren/figure.webp",
+  "w": 250,
+  "h": 500
+ },
+ "guide/nahara/figure": {
+  "path": "guide/nahara/figure.webp",
+  "w": 202.6,
+  "h": 500
+ },
  "guide/rovan/figure": {
   "path": "guide/rovan/figure.webp",
   "w": 294.1,
+  "h": 500
+ },
+ "guide/tavren/figure": {
+  "path": "guide/tavren/figure.webp",
+  "w": 313.5,
+  "h": 500
+ },
+ "guide/vesha/figure": {
+  "path": "guide/vesha/figure.webp",
+  "w": 305.2,
   "h": 500
  },
  "hero/kael/idle-01": {

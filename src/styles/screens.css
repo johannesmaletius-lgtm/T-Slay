@@ -298,11 +298,8 @@
 @media (max-height: 520px) { .shop.screen { --edge: 12px; } }
 .card .glyph .engraved { position: absolute; right: 16px; bottom: 2px; display: grid; padding: 5px; font-size: 0.36em; background: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 
-/* ---------- P7: Verträge, Beutel, Gravuren ---------- */
+/* ---------- P7: Beutel, Gravuren ---------- */
 .card .lost { font-size: 13px; line-height: 1.35; color: var(--acc); }
-.card.deal .glyph .faction-emblem { width: 84px; height: 84px; }
-.card.deal .glyph .faction-emblem svg { width: 100%; height: 100%; }
-.card.deal .text { font-size: 15px; }
 .aims { display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 12.5px; line-height: 1.4; color: #c9c3b4; text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink); }
 .aim { display: inline-flex; align-items: center; gap: 8px; }
 .aim b { color: var(--bone); font-weight: 750; }
@@ -318,14 +315,11 @@
 .sell.sure { background: var(--acc); color: var(--ink); box-shadow: none; }
 .sell.sure i, .sell.sure b { --acc: #0b0b0c; color: var(--ink); }
 .sk.alt { opacity: 0.72; }
-.finds .faction-emblem { width: 1em; height: 1em; }
 @media (orientation: portrait) and (max-width: 700px) {
   .station-rest { grid-template-columns: 1fr; }
-  .card.deal .glyph .faction-emblem { width: 52px; height: 52px; }
   .aims { gap: 2px 18px; font-size: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .card.deal .glyph .faction-emblem { width: 40px; height: 40px; }
   .station-rest .card { min-height: 0; }
   .station-rest .card .glyph { width: 40px; height: 40px; min-height: 0; font-size: 38px; }
   .aims { font-size: 11.5px; }

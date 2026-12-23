@@ -10,6 +10,8 @@ export interface WorldDef {
   subtitle: string;
   intro: string;
   outro: string;
+  /** Dank nach dem Boss. `by` spricht, wenn die Gruppe ohne Segnung unterwegs war. */
+  thanks: { by: 'ozai' | 'drakaren' | 'collas'; text: string };
   rule: string | null;
   hazard: HazardDef | null;
   /** Ebenen vor dem Boss im kurzen Run. */
@@ -25,6 +27,7 @@ export const worlds: WorldDef[] = [
     id: 'maren', name: 'Mareen', subtitle: 'Küste. Regen seit neun Wochen.',
     intro: 'Das Meer ist salzig, das Trinkwasser gehört Haus Ozai. In der Küstenfestung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.',
     outro: 'Hinter euch schließt sich das Tor. Im Hafen wartet ein Schiff, das in keiner Liste steht. Auf der ersten Seite des Quellbuchs steht: Sahr.',
+    thanks: { by: 'collas', text: 'Die Küste atmet wieder. Was ihr heute getan habt, wird dort noch lange erzählt werden.' },
     rule: null, hazard: null, layers: 6, expedition: {
       sections: [3, 2, 2], fights: [6, 8],
       mid: [['hafenbastion', 'pikenier'], ['nebelschleuser', 'nebellaeufer'], ['siegelwache', 'hofgardist']],
@@ -43,6 +46,7 @@ export const worlds: WorldDef[] = [
     id: 'sahr', name: 'Sahr', subtitle: 'Wüste. Der erste Brunnen ist trocken.',
     intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Sera erkennt die Zeichen einer alten Karawane der Drakaren. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
     outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie endet an einer Verladestation. Veyr vergleicht das Zeichen mit dem Quellbuch: Noctum.',
+    thanks: { by: 'drakaren', text: 'Die Quellen gehören wieder den Reisenden. Geht weiter. Noch ist nicht jede Tür geöffnet.' },
     rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7, expedition: {
       sections: [4, 3, 2], fights: [7, 9],
@@ -62,6 +66,7 @@ export const worlds: WorldDef[] = [
     id: 'noctum', name: 'Noctum', subtitle: 'Werkwelt. Hier endet das Wasser.',
     intro: 'Die Leitungen enden hier. Das Werk trinkt drei Welten leer und schläft nie. Oben sitzt einer, der die Hähne kennt. Ihr kennt jetzt auch seine Liste.',
     outro: 'Sera gibt das Quellbuch denen, die hier arbeiten. Nyra sieht die ersten offenen Tore. Der Takt setzt aus. Zum ersten Mal hört man es: Wasser, das in die andere Richtung läuft.',
+    thanks: { by: 'ozai', text: 'Drei Welten, ein Weg. Ihr habt mehr bewahrt als das Wasser. Die Reise ist vollendet.' },
     rule: 'Takt: In ungeraden Runden erhalten Gegner 3 Block, in geraden machen sie 2 Schaden mehr.',
     hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7, expedition: {
       sections: [4, 4, 3], fights: [8, 10],

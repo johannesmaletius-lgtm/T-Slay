@@ -199,7 +199,7 @@ describe('Einführung: Reise', () => {
     t = go(t, R.takeBoon(run(t), 0));
     expect(go(t, R.leaveReward(run(t))).i).toBe(d.i + 1);
   });
-  test('Vertrag: annehmen und ablehnen sind beide richtig', () => {
+  test('Segnung: annehmen und ablehnen sind beide richtig', () => {
     const d = at('vertrag');
     for (const id of [run(d).offers![0]!, null]) expect(go(d, R.chooseContract(run(d), id))).toMatchObject({ i: d.i, done: true });
   });

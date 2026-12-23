@@ -94,7 +94,7 @@ export interface RunState {
   mods?: Record<string, string>;
   items?: string[];
   contract?: string | null;
-  /** Offene Vertragsangebote vor einer Welt. */
+  /** Angebotene Segnungen vor einer Welt. */
   offers?: string[];
   quest?: { id: string; n: number; done?: boolean };
   /** Boss dieser Welt, bei der Ankunft festgelegt. Fehlt im ersten Run und in älteren Ständen. */
@@ -170,7 +170,7 @@ export function newRun(opts: { seed: string; difficulty?: number; team?: string[
   if (opts.mode) r.mode = opts.mode;
   drawMap(r);
   r.quest = { id: pick(r, quests).id, n: 0 };
-  // Wer die Grundregeln kennt, bekommt Verträge und wechselnde Bosse.
+  // Wer die Grundregeln kennt, bekommt Segnungen und wechselnde Bosse.
   if (opts.contracts) {
     chooseBoss(r);
     offerContracts(r);
@@ -251,7 +251,7 @@ export function enterNode(run: RunState, nodeId: string): RunState {
   return r;
 }
 
-/** `tough` ist ein weiterer LP-Faktor, etwa aus einem Vertrag, `more` zusätzlicher Schaden je Angriff. */
+/** `tough` ist ein weiterer LP-Faktor, etwa aus einer Segnung, `more` zusätzlicher Schaden je Angriff. */
 export const scaleEnemy = (id: string, difficulty: number, tough = 1, more = 0, step = difficultySteps.kurz): EnemyDef => scaleDef(enemyById[id]!, difficulty, tough, more, step);
 
 /** Dieselbe Änderung an jedem Zug, in welchem Muster er auch steht. */
@@ -565,7 +565,7 @@ export function leaveInterlude(run: RunState): RunState {
   return r;
 }
 
-// ---------- Verträge ----------
+// ---------- Segnungen ----------
 
 function offerContracts(r: RunState): void {
   r.contract = null;
@@ -573,7 +573,7 @@ function offerContracts(r: RunState): void {
   r.screen = 'contract';
 }
 
-/** `null` heißt: ohne Vertrag weiter. */
+/** `null` heißt: ohne Segnung weiter. */
 export function chooseContract(run: RunState, id: string | null): RunState {
   if (run.screen !== 'contract' || (id !== null && !run.offers?.includes(id))) return run;
   const { offers: _drop, ...rest } = structuredClone(run);
