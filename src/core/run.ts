@@ -135,14 +135,19 @@ export function enterNode(run: RunState, nodeId: string): RunState {
   return r;
 }
 
-export function scaleEnemy(id: string, difficulty: number): EnemyDef {
-  const d = enemyById[id]!;
+export const scaleEnemy = (id: string, difficulty: number): EnemyDef => scaleDef(enemyById[id]!, difficulty);
+
+function scaleDef(d: EnemyDef, difficulty: number): EnemyDef {
   if (difficulty <= 0) return d;
   const factor = 1.1 * (difficulty >= 5 && d.tier === 'boss' ? 1.2 : 1);
   const extra = difficulty >= 3 ? 1 : 0;
   const up = (script?: Move[]) => script?.map((m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: m.damage + extra } : m));
   const script2 = up(d.script2), scriptAlone = up(d.scriptAlone);
-  return { ...d, maxHp: Math.round(d.maxHp * factor), script: up(d.script)!, ...(script2 && { script2 }), ...(scriptAlone && { scriptAlone }) };
+  return {
+    ...d, maxHp: Math.round(d.maxHp * factor), script: up(d.script)!, ...(script2 && { script2 }), ...(scriptAlone && { scriptAlone }),
+    ...(d.summon && { summon: { ...d.summon, unit: scaleDef(d.summon.unit, difficulty) } }),
+    ...(d.oath?.call && { oath: { ...d.oath, call: scaleDef(d.oath.call, difficulty) } }),
+  };
 }
 
 function startBattle(r: RunState, tier: Tier, fixed?: string[]): void {

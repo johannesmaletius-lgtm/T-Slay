@@ -1,5 +1,6 @@
 /** Bildquelle: zuerst gelieferte Bilder (über logische IDs), sonst die gezeichneten Figuren. */
 import manifest from '../../content/asset-manifest.json';
+import { enemyById } from '../../content/enemies';
 import type { FigureDef } from './figure-types';
 import { heroFigures, heroPortraits } from './figures-heroes';
 import { marenFigures } from './figures-maren';
@@ -15,7 +16,11 @@ export const assetUrl = (id: string): string | null => (assets[id] ? `./assets/$
 /** Illustrierte Figuren (Paket James) oder die gezeichneten Scherenschnitte. */
 let illustrated = true;
 export const setIllustrated = (on: boolean): void => { illustrated = on; };
-const bitmap = (id: string): AssetEntry | undefined => (illustrated ? assets[`hero/${id}/idle-01`] ?? assets[`enemy/${id}/idle-01`] : undefined);
+/** Gegner ohne eigenes Bild leihen sich eins: das eines anderen Gegners oder ein Teil eines Arenabilds. */
+const lookOf = (id: string): string => (assets[`enemy/${id}/idle-01`] ? id : enemyById[id]?.look ?? id);
+const bitmap = (id: string): AssetEntry | undefined => (illustrated ? assets[`hero/${id}/idle-01`] ?? assets[`enemy/${lookOf(id)}/idle-01`] ?? assets[lookOf(id)] : undefined);
+/** Hintergrund eines Bosskampfs, mit oder ohne getrennt bewegliche Teile. */
+export const arenaUrl = (world: string): string | null => (illustrated ? assetUrl(`boss/${world}/body`) ?? assetUrl(`boss/${world}/arena`) : null);
 
 /** Lädt im Voraus, damit im Kampf nichts nachploppt. */
 export function preload(ids: string[]): void {
@@ -26,12 +31,13 @@ export function preload(ids: string[]): void {
 }
 
 const figures: Record<string, FigureDef> = { ...heroFigures, ...marenFigures, ...sahrFigures, ...noctumFigures };
+figures['boss/sahr/claw-left'] = figures['boss/sahr/claw-right'] = figures['wuestenschatten']!;
 const missing: FigureDef = { w: 320, h: 420, svg: '<path d="M160 20c40 0 58 34 52 70l46 60-14 254H76L62 150l46-60c-6-36 12-70 52-70z" fill="#55524C"/>' };
 
 export function figureSize(id: string): { w: number; h: number } {
   const a = bitmap(id);
   if (a) return { w: a.w, h: a.h };
-  const f = figures[id] ?? missing;
+  const f = figures[lookOf(id)] ?? missing;
   return { w: f.w, h: f.h };
 }
 
@@ -59,7 +65,7 @@ function picture(path: string, onFail: () => void): HTMLImageElement {
 export function figureEl(id: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'figure';
-  const f = figures[id] ?? missing, a = bitmap(id);
+  const f = figures[lookOf(id)] ?? missing, a = bitmap(id);
   if (!a) {
     el.innerHTML = svg(f);
     return el;

@@ -68,6 +68,46 @@
 .threads .sweep { opacity: 0.26; }
 .threads .hot { stroke: var(--acc); opacity: 1; stroke-width: 3; }
 
+/* ---------- Bossarena ---------- */
+/* Eine Fläche im Format des Bildes. Alles darauf rechnet in Prozent, deshalb liegen die Klauen immer richtig. */
+.arena { position: absolute; inset: 0; z-index: 0; overflow: hidden; container-type: size; pointer-events: none; background: var(--ink); }
+.plane { position: absolute; top: 0; left: 50%; width: max(100cqw, 177.8cqh); aspect-ratio: 16 / 9; transform: translateX(-50%); filter: brightness(0.84); }
+.plane > img { width: 100%; height: 100%; display: block; animation: arena 1.2s ease-out both; }
+@keyframes arena { from { opacity: 0; filter: brightness(0.2); } }
+.arena::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(11 11 12 / 0.55), transparent 22%, transparent 48%, var(--ink) 88%); }
+.claw { position: absolute; width: 29%; height: auto; bottom: 28%; transition: opacity 0.7s, translate 0.7s; }
+.claw::before { content: ''; position: absolute; inset: 74% 0 -8%; background: radial-gradient(closest-side, rgb(11 11 12 / 0.9), transparent); }
+.claw img { position: relative; height: auto; display: block; }
+.claw[data-flank='left'] { left: -4%; }
+.claw[data-flank='right'] { right: -4%; }
+.claw.down { opacity: 0; translate: 0 12%; }
+.bar .notch { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--acc); }
+.st-oath { color: var(--ash); }
+.st-due { color: var(--acc); }
+
+.flanks { grid-template-columns: minmax(0, 24fr) minmax(0, 52fr) minmax(0, 24fr); column-gap: 0; }
+.flanks .foes { display: contents; }
+.flanks .team { grid-column: 2; grid-row: 1; }
+.flanks .unit.enemy { grid-row: 1; align-self: end; justify-self: center; width: 100%; padding-bottom: 6px; }
+.flanks [data-flank='left'] { grid-column: 1; }
+.flanks .unit[data-flank='right'] { grid-column: 3; }
+.claw-unit .body { width: 100%; height: 40cqh; aspect-ratio: auto; }
+.claw-unit .shadow { display: none; }
+.targeting .claw-unit.legal .body { box-shadow: inset 0 0 0 2px var(--acc); }
+.claw-unit .plate { background: rgb(11 11 12 / 0.72); padding: 4px 9px 5px; }
+/* `scale` liegt außerhalb der Bewegungen und spiegelt sie mit: Die Helden schlagen zu der Seite, zu der sie schauen. */
+.team .figure { transition: scale 0.22s ease-in-out; }
+.face-left .team .figure { scale: -1 1; }
+.faced .main { opacity: 0.86; }
+.gaze { grid-column: 2; grid-row: 1; align-self: start; justify-self: center; display: flex; align-items: center; margin-top: 4px; z-index: 3; background: rgb(11 11 12 / 0.8); box-shadow: inset 0 0 0 1px var(--line); }
+.gaze small { padding: 0 2px; font-size: 12px; color: var(--ash); }
+.gaze button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-weight: 800; font-stretch: 112%; font-size: 14px; color: var(--ash); }
+.gaze i { display: grid; font-size: 18px; }
+.gaze [data-to='left'] i { transform: scaleX(-1); }
+.gaze [data-to='right'] { flex-direction: row-reverse; }
+.gaze [aria-pressed='true'] { color: var(--acc); }
+.gaze [aria-disabled='true'] { opacity: 0.4; }
+
 /* ---------- Auswahl und Vorschau ---------- */
 .unit.selected .shadow { background: radial-gradient(closest-side, transparent 62%, var(--bone) 66%, var(--bone) 72%, transparent 78%), radial-gradient(closest-side, rgb(0 0 0 / 0.8), transparent); }
 .unit.spent:not(.selected) .figure { filter: brightness(0.66); }
@@ -255,6 +295,26 @@
   .round .rule { font-size: 12px; padding: 5px 9px; }
   .relic { width: 28px; height: 28px; font-size: 18px; }
   .info { right: 12px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .gaze { margin-top: -50px; }
+}
+@media (orientation: portrait) {
+  .plane { top: 7cqh; width: 112cqw; }
+  .claw { width: 35%; bottom: 20%; }
+  .plane > img { -webkit-mask: linear-gradient(transparent, #000 16%); mask: linear-gradient(transparent, #000 16%); }
+  .flanks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 54fr 46fr; }
+  .flanks .unit.enemy { grid-row: 1; }
+  .flanks .unit[data-flank='right'] { grid-column: 2; }
+  .flanks .team { grid-column: 1 / -1; grid-row: 2; }
+  .gaze { grid-column: 1 / -1; grid-row: 1; align-self: end; margin-bottom: 74px; }
+  .claw-unit .body { height: calc(54cqh - 132px); }
+}
+@media (orientation: portrait) and (max-width: 620px) {
+  .gaze button { padding: 0 12px; }
+  .gaze span { display: none; }
+  .gaze i { font-size: 22px; }
 }
 
 /* ---------- Kurzes Hochformat (kleines Handy, Browserleisten sichtbar) ---------- */

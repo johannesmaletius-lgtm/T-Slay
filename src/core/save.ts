@@ -37,6 +37,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
   return heroes && enemies && (b['heroes'] as unknown[]).length === team.length && (b['enemies'] as unknown[]).length > 0
     && dict(defs, (d) => isObj(d) && Array.isArray(d['script']) && d['script'].length > 0)
     && dict(b['skills'], (x, k) => Object.hasOwn(skillById, k) && isObj(x) && typeof x['readyRound'] === 'number' && int(x['uses']))
+    && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
     && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isCounter(b['flags']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
 }

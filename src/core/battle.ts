@@ -6,7 +6,7 @@ import { heroById, ownerOf, skillById, teamEnergy } from '../content/heroes';
 import { upgradeById } from '../content/upgrades';
 import { pick, type HasRng } from './rng';
 import type {
-  Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, HazardDef, HeroUnit, Intent, Move, SkillDef, StepResult, TargetPick, Unit,
+  Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, SkillDef, StepResult, TargetPick, Unit,
 } from './types';
 
 export const MARK_BONUS = 4;
@@ -16,6 +16,8 @@ export const WOUND_DAMAGE_SALT = 1;
 export const WOUND_TICKS = 2;
 /** Störsignal gegen Flächenangriffe, falls die Fähigkeit nichts anderes angibt. */
 export const SWEEP_DISRUPT = 3;
+/** So viel weniger Schaden macht ein Angriff von der Seite, zu der die Helden schauen. */
+export const FACING_GUARD = 4;
 
 export interface BattleConfig {
   seed: number;
@@ -120,6 +122,14 @@ export function chargedDamage(s: BattleState, e: EnemyUnit): number {
   return next.kind === 'attack' || next.kind === 'sweep' ? next.damage + e.strength + shiftDamage(s, s.round + 1) : 0;
 }
 
+/** Schaden eines Angriffs auf Helden nach der Blickrichtung. */
+export const facedDamage = (s: BattleState, e: EnemyUnit, damage: number): number =>
+  s.facing && s.defs[e.uid]!.flank === s.facing ? Math.max(0, damage - FACING_GUARD) : damage;
+
+/** Gezielte Fähigkeiten gegen einen einzelnen Gegner drehen die Helden zu dessen Seite, Flächen nicht. */
+const turnsTo = (s: BattleState, def: SkillDef, target: Unit | undefined): Flank | undefined =>
+  target?.side === 'enemy' && !def.effects.some((fx) => 'to' in fx && fx.to === 'all-enemies') ? s.defs[target.uid]!.flank : undefined;
+
 /** Runden bis zum nächsten Sturm, 1 = am Ende dieser Runde. */
 export function stormIn(s: BattleState): number {
   if (s.hazard?.kind !== 'storm') return 0;
@@ -151,8 +161,7 @@ export function createBattle(cfg: BattleConfig): StepResult {
     }),
     enemies: cfg.enemies.map((def, slot) => {
       const n = (count[def.id] = (count[def.id] ?? 0) + 1);
-      const name = total[def.id]! > 1 ? `${def.name} ${'ABCD'[n - 1]}` : def.name;
-      return { uid: `e${slot}`, side: 'enemy', defId: def.id, name, slot, hp: def.maxHp, maxHp: def.maxHp, block: def.startBlock ?? 0, marked: false, strength: 0, intent: null, step: 0, phase: 0, lostThisRound: 0 };
+      return newEnemy(def, slot, total[def.id]! > 1 ? `${def.name} ${'ABCD'[n - 1]}` : def.name);
     }),
     skills: {},
     upgrades: { ...(cfg.upgrades ?? {}) },
@@ -160,6 +169,7 @@ export function createBattle(cfg: BattleConfig): StepResult {
     hazard: cfg.hazard ?? null,
     flags: {},
     acted: [],
+    ...(cfg.enemies.some((e) => e.flank) && { facing: 'right' as const, turned: false }),
     stats: { energyByHero: {}, usesBySkill: {}, damageByHero: {}, hpLost: 0 },
     defs: Object.fromEntries(cfg.enemies.map((def, slot) => [`e${slot}`, def])),
   };
@@ -179,6 +189,17 @@ export function createBattle(cfg: BattleConfig): StepResult {
   return { state: s, events: ev };
 }
 
+const newEnemy = (def: EnemyDef, slot: number, name: string): EnemyUnit =>
+  ({ uid: `e${slot}`, side: 'enemy', defId: def.id, name, slot, hp: def.maxHp, maxHp: def.maxHp, block: def.startBlock ?? 0, marked: false, strength: 0, intent: null, step: 0, phase: 0, lostThisRound: 0 });
+
+/** Neuer Gegner mit nie wiederverwendeter ID. Die geteilten Gegnerdaten werden dabei kopiert, nicht verändert. */
+function spawn(s: BattleState, ev: BattleEvent[], def: EnemyDef, caller: EnemyUnit): void {
+  const e = { ...newEnemy(def, s.enemies.length, def.name), caller: caller.uid };
+  s.defs = { ...s.defs, [e.uid]: def };
+  s.enemies.push(e);
+  ev.push({ type: 'spawned', targetId: e.uid, callerId: caller.uid });
+}
+
 /** Tiefe Kopie; die unveränderlichen Gegnerdaten werden geteilt. */
 function clone(s: BattleState): BattleState {
   const { defs, ...rest } = s;
@@ -190,6 +211,7 @@ function clone(s: BattleState): BattleState {
 function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): void {
   s.round += 1;
   s.acted = [];
+  if (s.facing) s.turned = false;
   s.flags['echo'] = 0;
   if (s.round > 1) {
     const keep = has(s, 'sturmmantel') ? 4 : 0;
@@ -200,6 +222,18 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
   if (s.round % 3 === 0 && has(s, 'resonanzkern')) energy += relicEvent(ev, 'resonanzkern');
   s.energy = energy;
   ev.push({ type: 'roundStarted', round: s.round });
+  for (const e of alive(s.enemies)) {
+    if (e.oath !== 'due') continue;
+    e.oath = 'done';
+    const { hp = 0, strength = 0, call } = s.defs[e.uid]!.oath!;
+    if (call) spawn(s, ev, call, e);
+    if (hp || strength) {
+      e.maxHp += hp;
+      e.hp += hp;
+      e.strength += strength;
+      ev.push({ type: 'empowered', targetId: e.uid, amount: hp, hp: e.hp, maxHp: e.maxHp, strength: e.strength });
+    }
+  }
   if (s.hazard?.kind === 'shift' && !shiftIsFire(s.round)) for (const e of alive(s.enemies)) gainBlock(ev, e, s.hazard.block);
   for (const e of alive(s.enemies)) {
     e.lostThisRound = 0;
@@ -235,6 +269,11 @@ function planIntent(s: BattleState, e: EnemyUnit): void {
     // Ein angekündigter Schlag kommt immer, auch wenn gerade die Phase wechselt.
     move = prev.next;
     e.step += 1;
+  } else if (def.summon && e.hp <= e.maxHp * (def.summon.at[e.calls ?? 0] ?? -1) && !alive(s.enemies).some((o) => o.caller === e.uid)) {
+    // Der Ruf ersetzt einen Zug, das Muster läuft danach dort weiter, wo es war.
+    e.calls = (e.calls ?? 0) + 1;
+    e.intent = { kind: 'summon', name: def.summon.unit.name, hp: def.summon.unit.maxHp };
+    return;
   } else {
     const alone = alive(s.enemies).length === 1;
     if (def.scriptAlone && alone && e.phase !== 2) {
@@ -362,7 +401,18 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
     u.marked = false;
   }
   ev.push({ type: 'defeated', targetId: u.uid });
-  if (u.side === 'enemy') setIntent(ev, u, null, 'defeated');
+  if (u.side === 'enemy') {
+    setIntent(ev, u, null, 'defeated');
+    for (const e of alive(s.enemies)) {
+      if (e.caller === u.uid && s.defs[u.uid]!.summon) {
+        e.hp = 0;
+        e.block = 0;
+        e.marked = false;
+        ev.push({ type: 'retreated', targetId: e.uid });
+        setIntent(ev, e, null, 'defeated');
+      } else if (!e.oath && s.defs[e.uid]!.oath?.when === u.defId) e.oath = 'due';
+    }
+  }
   if (checkEnd(s, ev)) return;
   for (const e of alive(s.enemies)) {
     const it = e.intent;
@@ -544,6 +594,12 @@ export function useSkill(state: BattleState, a: Action): UseResult {
     actor.jam = false;
     ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'jam' });
   }
+  const flank = turnsTo(s, info.def, target);
+  if (s.facing && flank) {
+    if (s.facing !== flank) ev.push({ type: 'facing', to: flank });
+    s.facing = flank;
+    s.turned = true;
+  }
   /** Block vor der Fähigkeit: so zählt auch eine separate Blockentfernung als gebrochener Schild. */
   const shields = new Map(alive(s.enemies).map((e) => [e.uid, e.block]));
   for (const fx of info.def.effects) {
@@ -551,6 +607,13 @@ export function useSkill(state: BattleState, a: Action): UseResult {
     applyEffect(s, ev, actor, fx, target, group, shields);
   }
   return { ok: true, state: s, events: ev };
+}
+
+/** Freies Drehen: beliebig oft, solange in dieser Runde noch keine gezielte Aktion den Blick festgelegt hat. */
+export function setFacing(state: BattleState, to: Flank): StepResult & { ok: boolean } {
+  if (state.phase !== 'player' || !state.facing || state.turned) return { ok: false, state, events: [] };
+  if (state.facing === to) return { ok: true, state, events: [] };
+  return { ok: true, state: { ...clone(state), facing: to }, events: [{ type: 'facing', to }] };
 }
 
 // ---------- Gegnerphase ----------
@@ -603,7 +666,7 @@ export function endRound(state: BattleState): StepResult {
 
 function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent): void {
   const strike = (target: HeroUnit | EnemyUnit, damage: number, rider?: string) => {
-    const lost = hurt(s, ev, e.uid, target, damage, 'attack');
+    const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack');
     if (lost > 0 && target.side === 'hero' && target.hp > 0 && rider) {
       if (rider === 'wound') target.wound = WOUND_TICKS;
       if (rider === 'jam') target.jam = true;
@@ -635,6 +698,8 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
         ev.push({ type: 'statusApplied', targetId: o.uid, statusId: 'strength', value: o.strength });
       }
       return;
+    case 'summon':
+      return spawn(s, ev, s.defs[e.uid]!.summon!.unit, e);
     case 'charge':
     case 'rest':
       return;

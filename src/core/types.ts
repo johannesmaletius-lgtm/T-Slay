@@ -64,6 +64,8 @@ export type Move =
   | { kind: 'charge'; threshold: number }
   | { kind: 'rest' };
 
+export type Flank = 'left' | 'right';
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -76,6 +78,14 @@ export interface EnemyDef {
   script2?: Move[];
   /** Skript, sobald dieser Gegner allein steht. */
   scriptAlone?: Move[];
+  /** Bild einer anderen Figur, solange es kein eigenes gibt. */
+  look?: string;
+  /** Ruft bei jedem dieser LP-Anteile einmal Verstärkung. Höchstens ein Gerufener lebt gleichzeitig. */
+  summon?: { at: number[]; unit: EnemyDef };
+  /** Fällt der Verbündete `when`, geschieht das einmalig zu Beginn der nächsten Runde, falls dieser Gegner dann noch lebt. */
+  oath?: { when: string; hp?: number; strength?: number; call?: EnemyDef };
+  /** Greift immer von dieser Bildschirmseite an. */
+  flank?: Flank;
   line: string;
 }
 
@@ -86,6 +96,7 @@ export type Intent =
   | { kind: 'guard'; amount: number; targetId: string }
   | { kind: 'buff'; amount: number; all?: boolean }
   | { kind: 'charge'; threshold: number; next: Move }
+  | { kind: 'summon'; name: string; hp: number }
   | { kind: 'rest'; broken?: boolean };
 
 // ---------- Kampfzustand ----------
@@ -116,6 +127,11 @@ export interface EnemyUnit extends Unit {
   step: number;
   phase: 0 | 1 | 2;
   lostThisRound: number;
+  /** Bisherige Rufe nach Verstärkung. */
+  calls?: number;
+  /** Gerufen von dieser Einheit. */
+  caller?: string;
+  oath?: 'due' | 'done';
 }
 
 export interface SkillState {
@@ -148,6 +164,10 @@ export interface BattleState {
   /** Einmal-Schalter der Fundstücke und Kampfhelfer. */
   flags: Record<string, number>;
   acted: string[];
+  /** Blickrichtung der Helden, nur in Kämpfen mit Flanken. */
+  facing?: Flank;
+  /** Eine gezielte Aktion hat den Blick in dieser Runde festgelegt. */
+  turned?: boolean;
   stats: BattleStats;
   /** Gegnerdaten je Einheit, damit ein Kampf allein aus seinem Zustand weiterläuft. */
   defs: Record<string, EnemyDef>;
@@ -173,6 +193,10 @@ export type BattleEvent =
   | { type: 'intentChanged'; actorId: string; intent: Intent | null; reason: 'planned' | 'weakened' | 'redirected' | 'retarget' | 'broken' | 'defeated' }
   | { type: 'energy'; amount: number; energy: number }
   | { type: 'storm'; damage: number }
+  | { type: 'spawned'; targetId: string; callerId: string }
+  | { type: 'retreated'; targetId: string }
+  | { type: 'empowered'; targetId: string; amount: number; hp: number; maxHp: number; strength: number }
+  | { type: 'facing'; to: Flank }
   | { type: 'relic'; relicId: string }
   | { type: 'saved'; targetId: string }
   | { type: 'defeated'; targetId: string }

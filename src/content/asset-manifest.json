@@ -14,6 +14,26 @@
   "w": 1536,
   "h": 864
  },
+ "boss/noctum/arena": {
+  "path": "boss/noctum/arena.webp",
+  "w": 1760,
+  "h": 990
+ },
+ "boss/sahr/body": {
+  "path": "boss/sahr/body.webp",
+  "w": 1760,
+  "h": 990
+ },
+ "boss/sahr/claw-left": {
+  "path": "boss/sahr/claw-left.webp",
+  "w": 400,
+  "h": 322
+ },
+ "boss/sahr/claw-right": {
+  "path": "boss/sahr/claw-right.webp",
+  "w": 400,
+  "h": 339
+ },
  "enemy/arenachampion/idle-01": {
   "path": "enemy/arenachampion/idle-01.webp",
   "w": 252.5,
@@ -257,5 +277,15 @@
   "path": "hero/veyr/portrait.webp",
   "w": 240,
   "h": 240
+ },
+ "screen/rest/art": {
+  "path": "screen/rest/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "screen/shop/art": {
+  "path": "screen/shop/art.webp",
+  "w": 1280,
+  "h": 853
  }
 }

@@ -37,7 +37,7 @@ export const worlds: WorldDef[] = [
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
       normal: [['glasskorpion', 'staubreiter'], ['wasserdieb', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
       elite: [['erntekoloss']],
-      boss: [['wuestenschatten']],
+      boss: [['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue']],
     },
   },
   {

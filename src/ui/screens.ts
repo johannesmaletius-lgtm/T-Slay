@@ -13,7 +13,7 @@ import { assetUrl, figureEl, portraitEl } from './art';
 import { icon } from './art/icons';
 import { h } from './dom';
 import { sfx } from './sound';
-import { describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo, statusText } from './text';
+import { describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo, statusText, traits } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -94,6 +94,12 @@ function artEl(id: string): HTMLElement | null {
   return src ? h('img.art', { src, alt: '', onerror: (e: Event) => (e.currentTarget as Element).remove() }) : null;
 }
 
+function withArt(id: string, el: HTMLElement): HTMLElement {
+  const art = artEl(id);
+  if (art) { el.prepend(art); el.classList.add('has-art'); }
+  return el;
+}
+
 // ---------- Weltentitel ----------
 
 export function interludeScreen(r: RunState, first: boolean, done: () => void): HTMLElement {
@@ -161,11 +167,11 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
 export function restScreen(r: RunState, go: Go): HTMLElement {
   const p = R.restPercent(r), used = r.restUsed;
   const heals = r.team.map((id) => [id, Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))] as const).filter(([, n]) => n > 0).map(([id, n]) => `${heroById[id]!.displayName} +${n}`).join(', ') || 'Alle sind bei vollen LP';
-  return shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
+  return withArt('screen/rest/art', shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
     h('div.cards.two',
       h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
       h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.'))),
-    teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]);
+    teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]));
 }
 
 // ---------- Karawane ----------
@@ -179,15 +185,13 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     if (it.kind === 'upgrade') return upgradeCard(it.id, buy, price, off);
     return h('button.card.rel', { type: 'button', onclick: buy, disabled: off }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', 'Warme Mahlzeit'), h('span.text', `Alle heilen ${it.amount} LP.`), price);
   });
-  return shell('shop', r, 'Karawane', 'Hier zahlt man in Wasser.', [h('div.cards.many', ...cards), teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]);
+  return withArt('screen/shop/art', shell('shop', r, 'Karawane', 'Hier zahlt man in Wasser.', [h('div.cards.many', ...cards), teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]));
 }
 
 // ---------- Ereignis ----------
 
 export function eventScreen(r: RunState, go: Go): HTMLElement {
-  const el = eventBody(r, go), art = artEl(`event/${r.eventId}/art`);
-  if (art) { el.prepend(art); el.classList.add('has-art'); }
-  return el;
+  return withArt(`event/${r.eventId}/art`, eventBody(r, go));
 }
 
 function eventBody(r: RunState, go: Go): HTMLElement {
@@ -224,13 +228,14 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Alles liegt offen. '), 'Gegner zeigen, was sie tun und wen es trifft. Nichts wird verdeckt gewürfelt. Die Zahl über euren Helden ist der Verlust, wenn ihr jetzt beendet.'),
       h('p', h('b', 'Block '), 'fängt Schaden ab und verfällt zu Beginn der nächsten Runde. Wunden und Störung wirken nur, wenn der Treffer LP kostet.'),
       h('p', h('b', 'Schwere Schläge '), 'laden eine Runde auf. Verliert der Gegner in dieser Zeit genug LP, bricht der Schlag ab.'),
+      h('p', h('b', 'Blick '), 'zählt nur, wenn ein Boss von zwei Seiten angreift. Von dort, wohin ihr schaut, trifft jeden 4 Schaden weniger. Gezielte Aktionen drehen euch zum Ziel, Schutz und Flächen nicht. Vorher dürft ihr euch frei drehen.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
       h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
-      h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Esc abbrechen.'))],
+      h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Pfeile links und rechts Blick, Esc abbrechen.'))],
     ['Helden', () => h('div.roster', ...heroes.map((x) => h('article', figureEl(x.id), h('div', h('h2', x.displayName), h('p.sub', `${x.role} · ${r?.maxHp[x.id] ?? x.maxHp} LP`), ...x.skills.map((s) => {
       const now = r ? resolveSkill(s.id, r.upgrades)! : s, v = r?.upgrades[s.id];
       return h('div.sk', h('span.glyph', { html: icon(s.id) }), h('div', h('b', now.name), h('span', `${describeSkill(now)} ${skillMeta(now)}`), v ? null : h('small', upgrades.filter((u) => u.skillId === s.id).map((u) => `${u.name}: ${u.text}`).join(' ')))); }))))) ],
-    ['Gegner', () => h('div.roster.foes', ...enemies.map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` })))))))],
+    ['Gegner', () => h('div.roster.foes', ...enemies.map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', t))))))],
     ['Fundstücke', () => {
       const own = r?.relics ?? [];
       const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));

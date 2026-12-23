@@ -1,15 +1,15 @@
 import {
-  alive, chargedDamage, endRound, forecast, has, legalTargets, previewAction, reasonText, shiftIsFire, skillInfo, stormIn, unitById, useSkill, validateAction,
+  alive, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, legalTargets, previewAction, reasonText, setFacing, shiftIsFire, skillInfo, stormIn, unitById, useSkill, validateAction,
   type Forecast,
 } from '../core/battle';
-import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent } from '../core/types';
+import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank } from '../core/types';
 import { heroById, skillById } from '../content/heroes';
 import { worlds } from '../content/worlds';
 import { figureEl, figureSize, portraitEl } from './art';
 import { icon } from './art/icons';
 import { clear, h } from './dom';
 import { sfx } from './sound';
-import { describeSkill, intentSentence, moveText, moveValue, statusInfo, statusText } from './text';
+import { describeSkill, flankText, intentSentence, moveText, moveValue, openingHint, statusInfo, statusText, traits } from './text';
 
 export interface BattleViewOptions {
   state: BattleState;
@@ -21,6 +21,8 @@ export interface BattleViewOptions {
   topRight: HTMLElement;
   onChange(state: BattleState): void;
   onEnd(state: BattleState): void;
+  /** Großes Bild eines Bosskampfs. */
+  arena: string | null;
   onTutorialDone(): void;
 }
 
@@ -45,6 +47,9 @@ export class BattleView {
   private aimed: string | null = null;
   private dead = false;
   private stage = h('div.stage');
+  private foes = h('div.side.foes');
+  private gaze: HTMLElement | null = null;
+  private plane: HTMLElement | null = null;
   private threads = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private banner = h('div.banner', { 'aria-live': 'polite' });
   private info = h('aside.info');
@@ -60,13 +65,19 @@ export class BattleView {
     this.hero = alive(this.s.heroes)[0]?.uid ?? '';
     this.threads.classList.add('threads');
     this.threads.setAttribute('aria-hidden', 'true');
-    const foes = h('div.side.foes', { 'data-count': this.s.enemies.length });
     const team = h('div.side.team');
     // Links nach rechts: hinten bis vorne. Slot 0 steht dem Gegner am nächsten.
     [...this.s.heroes].reverse().forEach((u) => team.append(this.buildUnit(u)));
-    this.s.enemies.forEach((u) => foes.append(this.buildUnit(u)));
-    this.stage.append(this.threads, team, foes, this.banner, this.info);
-    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
+    if (o.arena) this.plane = h('div.plane', h('img', { src: o.arena, alt: '', onerror: () => this.dropArena() }));
+    this.s.enemies.forEach((u) => this.addFoe(u));
+    this.stage.append(this.threads, team, this.foes, this.banner, this.info);
+    if (this.s.facing) {
+      const side = (to: Flank) => h('button', { type: 'button', 'data-to': to, 'aria-label': `Blick nach ${flankText[to]}`, onclick: () => this.turn(to) }, h('i', { html: icon('arrow') }), h('span', to === 'left' ? 'Links' : 'Rechts'));
+      this.gaze = h('div.gaze', { role: 'group', 'aria-label': 'Blickrichtung', title: 'Pfeiltasten links und rechts' }, side('left'), h('small', 'Blick'), side('right'));
+      this.stage.classList.add('flanks');
+      this.stage.append(this.gaze);
+    }
+    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
     this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info')) this.cancel(); });
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skip = true; });
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
@@ -84,6 +95,28 @@ export class BattleView {
 
   // ---------- Aufbau ----------
 
+  /** Gerufene stehen vorne. Wer schon gefallen ist, macht ihnen Platz. */
+  private addFoe(u: EnemyUnit): void {
+    if (u.caller) {
+      if (u.hp <= 0) return void this.buildUnit(u);
+      this.foes.querySelectorAll('.unit.down').forEach((x) => x.remove());
+      this.foes.prepend(this.buildUnit(u));
+    } else this.foes.append(this.buildUnit(u));
+    this.foes.dataset.count = String(this.foes.children.length);
+  }
+
+  /** Ohne Arenabild bekommen die Klauen gewöhnliche Figuren. */
+  private dropArena(): void {
+    this.el.querySelector('.arena')?.remove();
+    this.plane = null;
+    for (const e of this.units.values()) {
+      if (!e.root.classList.contains('claw-unit')) continue;
+      e.fig.classList.remove('claw');
+      e.chip.before(e.fig);
+      e.root.classList.remove('claw-unit');
+    }
+  }
+
   private buildUnit(u: HeroUnit | EnemyUnit): HTMLElement {
     const size = figureSize(u.defId);
     const e: UnitEls = {
@@ -91,7 +124,17 @@ export class BattleView {
       fig: figureEl(u.defId), tag: h('div.tag'), bar: h('div.bar'), fill: h('i.fill'), loss: h('i.loss'), hp: h('span.hp'), block: h('span.block'), status: h('span.status'), chip: h('div.chip'), floats: h('div.floats'),
     };
     e.bar.append(e.fill, e.loss);
-    e.root.append(e.tag, h('div.body', h('i.shadow'), e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name', u.name), e.status), e.bar, h('div.row', e.hp, e.block)));
+    const def = u.side === 'enemy' ? this.s.defs[u.uid]! : null;
+    if (def?.flank) e.root.dataset.flank = def.flank;
+    if (def?.flank && this.plane) {
+      // Die Klauen gehören zum Riesen: Sie liegen auf der Arenafläche und nicht im Raster der Bühne.
+      e.fig.dataset.flank = def.flank;
+      e.fig.classList.add('claw');
+      this.plane.append(e.fig);
+      e.root.classList.add('claw-unit');
+    }
+    if (def?.summon) for (const x of def.summon.at) e.bar.append(h('i.notch', { style: `left:${x * 100}%` }));
+    e.root.append(e.tag, h('div.body', h('i.shadow'), e.root.classList.contains('claw-unit') ? null : e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name', u.name), e.status), e.bar, h('div.row', e.hp, e.block)));
     e.root.addEventListener('click', (ev) => { if (ev.detail > 0) e.root.blur(); this.clickUnit(u.uid); });
     e.root.addEventListener('pointerenter', () => { e.root.classList.add('hot'); this.drawThreads(); });
     e.root.addEventListener('pointerleave', () => { e.root.classList.remove('hot'); this.drawThreads(); });
@@ -106,12 +149,13 @@ export class BattleView {
     const k = e.key.toLowerCase();
     if (this.busy) {
       this.skip = true;
-      if (/^[1-4qwe]$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
+      if (/^([1-4qwe]|arrowleft|arrowright)$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
       return;
     }
     const row = [...this.s.heroes].reverse();
     if ('1234'.includes(k)) { const u = row[Number(k) - 1]; if (u) this.selectHero(u.uid); }
     else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const sk = heroById[this.hero]?.skills[KEYS.indexOf(k.toUpperCase())]; if (sk) this.clickSkill(sk.id); }
+    else if (k === 'arrowleft' || k === 'arrowright') { if (this.gaze) { e.preventDefault(); this.turn(k === 'arrowleft' ? 'left' : 'right'); } }
     else if (k === 'escape') this.cancel();
     // Wer mit Tab auf einem Knopf steht, löst mit der Leertaste diesen Knopf aus. Sonst endet die Runde.
     else if (k === ' ' && !document.activeElement?.matches('button:focus-visible')) { e.preventDefault(); void this.finishRound(); }
@@ -178,6 +222,25 @@ export class BattleView {
     this.sync();
   }
 
+  private turn(to: Flank): void {
+    if (this.busy) return void this.queue.push(() => this.turn(to));
+    const r = setFacing(this.s, to);
+    if (!r.ok) { sfx.deny(); this.say('Der Blick folgt eurer letzten gezielten Aktion'); return; }
+    if (r.state === this.s) return;
+    sfx.tap();
+    this.s = r.state;
+    this.o.onChange(this.s);
+    this.sync();
+  }
+
+  private showFacing(to: Flank | undefined): void {
+    this.stage.classList.toggle('face-left', to === 'left');
+    this.gaze?.querySelectorAll<HTMLElement>('button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.to === to));
+      b.setAttribute('aria-disabled', String(!!this.s.turned && b.dataset.to !== to));
+    });
+  }
+
   private cancel(): void {
     if (this.busy || (!this.skill && !this.inspect)) return;
     this.skill = null;
@@ -238,12 +301,15 @@ export class BattleView {
     const fc = s.phase === 'player' ? forecast(s) : {};
     const targets = this.skill ? legalTargets(s, this.skill) : [];
     this.stage.classList.toggle('targeting', !!this.skill);
+    this.showFacing(s.facing);
+    for (const u of s.enemies) if (!this.units.has(u.uid)) this.addFoe(u);
     for (const u of [...s.heroes, ...s.enemies]) {
       const e = this.units.get(u.uid)!;
       this.setHp(e, u.hp, u.maxHp);
       this.setBlock(e, u.block);
       this.setStatus(e, u);
       e.root.classList.toggle('down', u.hp <= 0);
+      e.fig.classList.toggle('down', u.hp <= 0);
       e.root.classList.toggle('selected', u.uid === this.hero && s.phase === 'player');
       e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id)));
       e.root.classList.toggle('legal', targets.includes(u.uid));
@@ -271,7 +337,7 @@ export class BattleView {
     if (u.side === 'enemy') {
       if (u.marked) parts.push('markiert');
       if (u.strength) parts.push(`verstärkt um ${u.strength}`);
-      if (u.intent) parts.push(intentSentence(this.s, u.intent));
+      if (u.intent) parts.push(intentSentence(this.s, u.intent) + this.flankNote(u, u.intent));
     } else {
       if (u.wound) parts.push(`Wunde für ${u.wound} ${u.wound === 1 ? 'Runde' : 'Runden'}`);
       if (u.jam) parts.push('gestört');
@@ -281,6 +347,12 @@ export class BattleView {
     const preview = [...this.units.get(u.uid)!.chip.children].map((x) => x.textContent).join(', ');
     if (preview) parts.push(`Vorschau: ${preview}`);
     return parts.join(', ');
+  }
+
+  private flankNote(u: EnemyUnit, it: Intent): string {
+    const flank = this.s.defs[u.uid]!.flank;
+    if (!this.s.facing || !flank || (it.kind !== 'attack' && it.kind !== 'sweep')) return '';
+    return this.s.facing === flank ? `. Von ${flankText[flank]}, ihr schaut hin: nur ${facedDamage(this.s, u, it.damage)} Schaden` : `. Von ${flankText[flank]}, in euren Rücken: voller Schaden`;
   }
 
   private setHp(e: UnitEls, hp: number, max: number): void {
@@ -307,11 +379,12 @@ export class BattleView {
     if (u.side === 'enemy') {
       if (u.marked) list.push(['marked', '']);
       if (u.strength > 0) list.push(['strength', `+${u.strength}`]);
+      if (u.hp > 0 && this.s.defs[u.uid]!.oath && u.oath !== 'done') list.push([u.oath === 'due' ? 'oath st-due' : 'oath', '']);
     } else {
       if (u.wound > 0) list.push(['wound', u.wound]);
       if (u.jam) list.push(['jam', '']);
     }
-    e.status.innerHTML = list.map(([id, v]) => `<span class="st st-${id}" title="${statusInfo[id]!.name}: ${statusText(id, this.s.relics)}">${icon(id)}${v}</span>`).join('');
+    e.status.innerHTML = list.map(([cls, v]) => [cls, cls.split(' ')[0]!, v] as const).map(([cls, id, v]) => `<span class="st st-${cls}" title="${statusInfo[id]!.name}: ${statusText(id, this.s.relics)}">${icon(id)}${v}</span>`).join('');
   }
 
   private setIntent(e: UnitEls, u: EnemyUnit, it: Intent | null): void {
@@ -321,14 +394,16 @@ export class BattleView {
     e.tag.classList.add(`k-${it.kind}`);
     const parts: string[] = [];
     let n = '', sub = '';
+    const hits = it.kind === 'attack' || it.kind === 'sweep', own = it.kind === 'attack' && it.targetId.startsWith('e');
+    const faced = hits ? (own ? it.damage : facedDamage(this.s, u, it.damage)) : 0;
     if (it.kind === 'attack') {
-      n = String(it.damage);
+      n = String(faced);
       sub = unitById(this.s, it.targetId)?.name ?? '';
       if (it.targetId === u.uid) sub = 'sich selbst';
       if (it.rider) parts.push(icon(it.rider));
       if (it.heavy) e.tag.classList.add('heavy');
     } else if (it.kind === 'sweep') {
-      n = String(it.damage);
+      n = String(faced);
       sub = 'alle';
       if (it.rider) parts.push(icon(it.rider));
       if (it.heavy) e.tag.classList.add('heavy');
@@ -336,11 +411,15 @@ export class BattleView {
     else if (it.kind === 'guard') { n = String(it.amount); sub = unitById(this.s, it.targetId)?.name ?? ''; }
     else if (it.kind === 'buff') { n = `+${it.amount}`; sub = it.all ? 'alle' : ''; }
     else if (it.kind === 'charge') { n = String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
+    else if (it.kind === 'summon') { n = String(it.hp); sub = `ruft ${it.name}`; }
     else sub = it.broken ? 'aus dem Takt' : 'wartet';
+    const flank = this.s.defs[u.uid]!.flank;
+    if (hits && !own && flank && this.s.facing) sub += this.s.facing === flank ? ` · im Blick −${FACING_GUARD}` : ' · im Rücken';
+    e.tag.classList.toggle('faced', hits && !!flank && this.s.facing === flank);
     e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}</span>${sub ? '<small></small>' : ''}`;
     const small = e.tag.querySelector('small');
     if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' ? `→ ${sub}` : sub;
-    e.tag.title = `${u.name} ${intentSentence(this.s, it)}.`;
+    e.tag.title = `${u.name} ${intentSentence(this.s, it)}${this.flankNote(u, it)}.`;
   }
 
   private threatened(uid: string): boolean {
@@ -384,6 +463,12 @@ export class BattleView {
       }
       const marks = p.events!.some((x) => x.type === 'statusApplied' && x.statusId === 'marked' && x.targetId === u.uid);
       if (marks && after.hp > 0) lines.push('markiert');
+      if (this.s.facing && p.after.phase === 'player') {
+        const sum = (f: Record<string, Forecast>) => this.s.heroes.reduce((a, x) => a + f[x.uid]!.loss, 0);
+        const before = sum(now), then = sum(forecast(p.after));
+        if (p.after.facing !== this.s.facing) lines.push(`Blick nach ${flankText[p.after.facing!]}`);
+        if (before !== then) lines.push(`Team −${before} → −${then}`);
+      }
       this.setLoss(e, u, lost, true);
     } else {
       const a = now[u.uid]!, b = p.after.phase === 'player' ? forecast(p.after)[u.uid]! : a;
@@ -448,14 +533,13 @@ export class BattleView {
     const def = this.s.defs[u.uid]!;
     const script = u.phase === 2 ? def.scriptAlone! : u.phase === 1 ? def.script2! : def.script;
     const cur = (u.step - 1 + script.length) % script.length;
-    const next = u.phase === 0 && def.script2 ? `Ab ${Math.round((def.phaseAt ?? 0.5) * 100)} % LP ändert sich das Muster.` : u.phase !== 2 && def.scriptAlone ? 'Allein kämpft er anders.' : '';
     this.info.append(
       h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: () => this.cancel() }),
       h('h2', u.name), h('p.line', def.line),
-      h('p.now', `${u.intent ? intentSentence(this.s, u.intent) : ''}.`),
+      h('p.now', `${u.intent ? intentSentence(this.s, u.intent) + this.flankNote(u, u.intent) : ''}.`),
       h('ol.pattern', ...script.map((m, i) => h('li', { class: i === cur ? 'cur' : '', html: `${icon(m.kind)}<b>${moveValue(m)}</b>`, title: moveText(m) }, h('span', moveText(m))))),
     );
-    if (next) this.info.append(h('p.small', next));
+    this.info.append(...traits({ ...def, script2: u.phase === 0 ? def.script2 : undefined, scriptAlone: u.phase === 2 ? undefined : def.scriptAlone, oath: u.oath === 'done' ? undefined : def.oath }).map((t) => h('p.small', t)));
   }
 
   private say(text: string): void {
@@ -477,6 +561,7 @@ export class BattleView {
         : this.tutorialStep <= 2 ? (this.s.energy > 0 ? `Noch ${this.s.energy} Energie für das ganze Team. Jeder Held darf handeln, in jeder Reihenfolge.` : 'Energie verbraucht. Beende die Runde.')
           : 'Tippe einen Gegner an, um sein Muster zu sehen.';
     } else if (this.o.tutorial && this.tutorialStep >= 9) this.o.onTutorialDone();
+    if (!text && this.s.round === 1 && !this.s.acted.length && this.s.phase === 'player') text = openingHint(Object.values(this.s.defs));
     this.hint.textContent = text;
     this.hint.classList.toggle('on', !!text);
   }
@@ -501,7 +586,7 @@ export class BattleView {
         const hot = this.units.get(e.uid)!.root.classList.contains('hot') || this.units.get(g)!.root.classList.contains('hot') || this.inspect === e.uid;
         const a = at(e.uid, '.tag'), b = at(g, '.tag');
         const foe = g.startsWith('e');
-        const x1 = portrait || foe ? a.x : a.l - 4, y1 = portrait ? a.b : a.y + (a.b - a.y) / 2, x2 = b.x, y2 = b.y - 6;
+        const x1 = portrait || foe ? a.x : this.s.defs[e.uid]!.flank === 'left' ? a.r + 4 : a.l - 4, y1 = portrait ? a.b : a.y + (a.b - a.y) / 2, x2 = b.x, y2 = b.y - 6;
         const d = portrait ? `M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}` : `M${x1} ${y1} C${x1 - (x1 - x2) * 0.35} ${Math.min(y1, y2) - 34} ${x2} ${Math.min(y1, y2) - 40} ${x2} ${y2}`;
         const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         p.setAttribute('d', d);
@@ -555,7 +640,8 @@ export class BattleView {
     const u = this.units.get(uid);
     if (!u) return;
     const portrait = this.stage.clientHeight > this.stage.clientWidth * 1.05;
-    const dir = u.root.classList.contains('hero') ? 1 : -1;
+    const hero = u.root.classList.contains('hero');
+    const dir = hero || (!portrait && u.root.dataset.flank === 'left') ? 1 : -1;
     const d = heavy ? 74 : 44;
     const back = portrait ? `translate(0, ${dir * 10}px)` : `translate(${-dir * 14}px, 0)`;
     const fwd = portrait ? `translate(0, ${-dir * d}px)` : `translate(${dir * d}px, 0)`;
@@ -601,6 +687,7 @@ export class BattleView {
           if (ev.kind === 'attack' || ev.kind === 'sweep') { this.lunge(ev.actorId, ev.heavy); this.pose(ev.actorId); }
           else this.raise(ev.actorId);
           if (ev.kind === 'charge') sfx.charge();
+          if (ev.kind === 'summon') sfx.round();
           await this.wait(ev.heavy ? 330 : 230);
           window.setTimeout(() => a.root.classList.remove('acting'), 350);
           if (ev.kind === 'rest' || ev.kind === 'charge') await this.wait(260);
@@ -668,9 +755,37 @@ export class BattleView {
         case 'defeated':
           if (u) {
             u.root.classList.add('down');
+            u.fig.classList.add('down');
             sfx.down();
           }
           await this.wait(320);
+          break;
+        case 'retreated':
+          if (u) { this.float(ev.targetId, 'zieht ab', 'soft'); u.root.classList.add('down'); }
+          await this.wait(300);
+          break;
+        case 'spawned': {
+          const e = unitById(this.s, ev.targetId) as EnemyUnit;
+          if (!u) this.addFoe(e);
+          const n = this.units.get(ev.targetId)!;
+          this.setHp(n, e.maxHp, e.maxHp);
+          this.anim(n.root, [{ transform: 'translateX(120px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460);
+          this.float(ev.targetId, 'Verstärkung', 'soft');
+          await this.wait(420);
+          break;
+        }
+        case 'empowered':
+          if (u) {
+            this.setHp(u, ev.hp, ev.maxHp);
+            this.float(ev.targetId, [ev.amount ? `+${ev.amount} LP` : '', ev.strength ? `+${ev.strength} Schaden` : ''].filter(Boolean).join(' · '), 'soft');
+            this.anim(u.fig, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.9)' }, { transform: 'none', filter: 'brightness(1)' }], 560);
+            sfx.charge();
+          }
+          await this.wait(520);
+          break;
+        case 'facing':
+          this.showFacing(ev.to);
+          await this.wait(120);
           break;
         case 'saved':
           this.float(ev.targetId, 'Letzter Atem', 'big');

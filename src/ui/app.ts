@@ -4,7 +4,7 @@ import type { BattleState } from '../core/types';
 import { scenarios } from '../content/scenarios';
 import { worlds } from '../content/worlds';
 import { createBackdrop, type Backdrop } from './art/backdrop';
-import { preload, setIllustrated } from './art';
+import { arenaUrl, preload, setIllustrated } from './art';
 import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
@@ -119,7 +119,7 @@ export class App {
 
   private enterWorld(first: boolean): void {
     const r = this.run!;
-    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2))]);
+    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, 'screen/rest/art', 'screen/shop/art']);
     this.back.setScene(worlds[r.act]!.id);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
@@ -158,7 +158,7 @@ export class App {
     const r = this.run!;
     if (r.battle!.phase !== 'player') return this.afterBattle(r.battle!);
     const view = new BattleView({
-      state: r.battle!, act: r.act, tier: r.battleTier ?? 'normal',
+      state: r.battle!, act: r.act, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id) : null,
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
       tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r), this.menuButton()),
       onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },
@@ -191,7 +191,7 @@ export class App {
     this.run = null;
     this.back.setScene('maren');
     const view = new BattleView({
-      state, act: 0, tier: 'normal', speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tutorial: false,
+      state, act: 0, tier: 'normal', speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tutorial: false, arena: null,
       topRight: h('div.right', this.menuButton()), onChange: () => {}, onTutorialDone: () => {},
       onEnd: (s) => { this.open(S.confirmModal(s.phase === 'won' ? 'Szenario gewonnen.' : 'Szenario verloren.', 'Noch einmal', () => location.reload(), this.title)); },
     });

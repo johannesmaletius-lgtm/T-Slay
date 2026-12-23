@@ -1,8 +1,8 @@
 /** Einfache Spieler für Balance-Läufe. Kein Teil des Spiels. */
-import { alive, endRound, legalTargets, skillInfo, useSkill } from '../src/core/battle';
+import { alive, endRound, legalTargets, setFacing, skillInfo, useSkill } from '../src/core/battle';
 import { heroById } from '../src/content/heroes';
 import * as R from '../src/core/run';
-import type { Action, BattleState } from '../src/core/types';
+import type { Action, BattleState, Flank } from '../src/core/types';
 
 export type BotKind = 'klug' | 'mittel' | 'zufall';
 
@@ -28,20 +28,25 @@ function value(s: BattleState): number {
   return v;
 }
 
-const key = (s: BattleState) => JSON.stringify([s.energy, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent]), s.skills]);
+const key = (s: BattleState) => JSON.stringify([s.facing, s.energy, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent]), s.skills]);
 
-/** Strahlsuche über die Zugfolge einer Runde, bewertet nach der echten Gegnerphase. */
-export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Action[] } {
-  let layer: { s: BattleState; plan: Action[] }[] = [{ s, plan: [] }];
-  let best = { end: endRound(s).state, plan: [] as Action[] }, bestV = value(best.end);
+/** Strahlsuche über die Zugfolge einer Runde, bewertet nach der echten Gegnerphase. `turn` ist der freie Blickwechsel vor dem ersten Zug. */
+export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Action[]; turn?: Flank } {
+  type Line = { s: BattleState; plan: Action[]; turn?: Flank };
+  let layer: Line[] = [{ s, plan: [] }];
+  if (s.facing) {
+    const turn = s.facing === 'left' ? 'right' : 'left', r = setFacing(s, turn);
+    if (r.ok) layer.push({ s: r.state, plan: [], turn });
+  }
+  let best = layer.map((x) => ({ ...x, end: endRound(x.s).state })).sort((a, b) => value(b.end) - value(a.end))[0]!, bestV = value(best.end);
   for (let depth = 0; depth < 8 && layer.length; depth++) {
-    const seen = new Map<string, { s: BattleState; plan: Action[]; end: BattleState; v: number }>();
+    const seen = new Map<string, Line & { end: BattleState; v: number }>();
     for (const cur of layer) for (const a of actions(cur.s)) {
       const n = useSkill(cur.s, a).state;
       const k = key(n);
       if (seen.has(k)) continue;
       const end = n.phase === 'player' ? endRound(n).state : n;
-      seen.set(k, { s: n, plan: [...cur.plan, a], end, v: value(end) });
+      seen.set(k, { ...cur, s: n, plan: [...cur.plan, a], end, v: value(end) });
     }
     const list = [...seen.values()].sort((a, b) => b.v - a.v).slice(0, width);
     if (list[0] && list[0].v > bestV) { best = list[0]; bestV = list[0].v; }

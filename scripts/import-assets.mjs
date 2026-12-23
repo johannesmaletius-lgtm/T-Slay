@@ -132,9 +132,16 @@ const jobs = Object.values(all).map(async (a) => {
   } else if (kind === 'hero' && part === 'portrait') {
     await figure(a, name, { left: 0, top: 0, width: a.width, height: a.height }, 240, 6);
     out[a.id] = { path, w: 240, h: 240 };
-  } else if (kind === 'event') {
+  } else if (kind === 'event' || kind === 'screen') {
     await save(a.id, sharp(join(ROOT, a.path)).resize({ width: 1280 }).webp({ quality: 70, effort: 6 }));
     out[a.id] = { path, w: 1280, h: Math.round((1280 * a.height) / a.width) };
+  } else if (kind === 'boss' && part.startsWith('claw')) {
+    const box = bounds(await sharp(join(ROOT, a.path)).ensureAlpha().raw().toBuffer(), a.width, a.height), w = 520, h = Math.round((w * box.height) / box.width);
+    await save(a.id, sharp(join(ROOT, a.path)).extract(box).resize(w, h).webp({ quality: 80, alphaQuality: 90, effort: 6 }));
+    out[a.id] = { path, w: 400, h: Math.round((400 * h) / w) };
+  } else if (kind === 'boss' && (part === 'body' || (part === 'arena' && !all[`${kind}/${name}/body`]))) {
+    await save(a.id, sharp(join(ROOT, a.path)).resize({ width: 1760 }).webp({ quality: 74, effort: 6 }));
+    out[a.id] = { path, w: 1760, h: Math.round((1760 * a.height) / a.width) };
   } else if (kind === 'biome' && part === 'map-header') {
     await save(a.id, sharp(join(ROOT, a.path)).webp({ quality: 74, effort: 6 }));
     out[a.id] = { path, w: a.width, h: a.height };
