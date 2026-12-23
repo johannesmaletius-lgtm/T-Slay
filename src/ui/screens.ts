@@ -65,14 +65,16 @@ function shell(cls: string, r: RunState, title: string, sub: string, body: (Node
 }
 
 /** Karte mit Vorher und Nachher der Fähigkeit. */
-function upgradeCard(id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
+const GONE = 'Fähigkeit ist nicht mehr dabei';
+
+function upgradeCard(id: string, onclick: () => void, extra?: Node, disabled = false, was?: string): HTMLElement {
   const u = upgradeById[id]!, base = skillById[u.skillId]!, owner = heroById[ownerOf[u.skillId]!]!;
   const next = resolveSkill(u.skillId, { [u.skillId]: u.variant })!;
   return h('button.card', { type: 'button', onclick, disabled, 'data-boon': id },
     h('span.owner', portraitEl(owner.id), h('span', owner.displayName)),
     h('span.glyph', { html: icon(u.skillId) }),
     h('span.name', u.name),
-    h('span.was', `statt ${base.name}`),
+    h('span.was', was ?? `statt ${base.name}`),
     h('span.text', describeSkill(next)),
     h('span.meta', skillMeta(next)),
     extra ?? null);
@@ -110,9 +112,9 @@ function waterCard(amount: number, onclick: () => void): HTMLElement {
   return h('button.card.rel', { type: 'button', onclick, 'data-boon': 'water' }, h('span.owner', h('span', 'Vorrat')), h('span.glyph', { html: icon('water') }), h('span.name', 'Wasser'), h('span.text', `+${amount} Wasser für den nächsten Markt.`));
 }
 
-function modCard(m: R.Engraving, onclick: () => void): HTMLElement {
+function modCard(m: R.Engraving, onclick: () => void, disabled = false): HTMLElement {
   const x = modById[m.mod]!;
-  return h('button.card', { type: 'button', onclick, 'data-mod': m.skillId }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), h('span.was', `auf ${skillById[m.skillId]!.name}`), h('span.text', x.text));
+  return h('button.card', { type: 'button', onclick, disabled, 'data-mod': m.skillId }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), h('span.was', disabled ? GONE : `auf ${skillById[m.skillId]!.name}`), h('span.text', x.text));
 }
 
 function relicCard(id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
@@ -264,7 +266,7 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
   else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('p.sub', 'Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'), h('div.cards', ...w.mods!.map((m, i) => modCard(m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
   else if (step === 'boons') body.push(h('div.group', h('h2', w.boons.some((b) => b.kind === 'item' || b.kind === 'water') ? (w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit') : w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
     const take = () => { sfx.gain(); go(R.takeBoon(r, i)); };
-    return b.kind === 'upgrade' ? upgradeCard(b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `${heroById[b.heroId]!.displayName} hat ${b.amount} LP mehr.`));
+    return b.kind === 'upgrade' ? upgradeCard(b.id, take, undefined, !R.canUpgrade(r, b.id), R.canUpgrade(r, b.id) ? undefined : GONE) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(b, take, !R.equipped(r, b.skillId)) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `${heroById[b.heroId]!.displayName} hat ${b.amount} LP mehr.`));
   }))));
   if (step === 'done' && !w.boons.length && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
   const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: `Ablehnen, +${R.SKIP_WATER} Wasser`, done: 'Weiter' }[step];
@@ -318,7 +320,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     const off = it.sold || r.water < it.price || (it.kind === 'item' && R.bagFull(r));
     const buy = () => { sfx.gain(); go(R.buy(r, i)); };
     if (it.kind === 'relic') return relicCard(it.id, buy, price, off);
-    if (it.kind === 'upgrade') return upgradeCard(it.id, buy, price, off);
+    if (it.kind === 'upgrade') { const gone = !it.sold && !R.canUpgrade(r, it.id); return upgradeCard(it.id, buy, price, off || gone, gone ? GONE : undefined); }
     // Verkauftes bleibt liegen, wie es angeboten war, auch wenn ihr es inzwischen könnt.
     if (it.kind === 'skill') return skillCard(it.sold ? { ...r, learned: [], upgrades: {}, mods: {} } : r, it.id, buy, price, off);
     if (it.kind === 'item') return itemCard(it.id, buy, price, off, !it.sold && R.bagFull(r) ? 'Der Beutel ist voll' : undefined);

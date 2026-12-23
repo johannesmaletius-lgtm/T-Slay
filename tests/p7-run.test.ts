@@ -254,3 +254,25 @@ test('Tropfenfänger zahlt nur, wenn alle stehen', () => {
   const w = (hp: number) => win(at('battle', { relics: ['tropfenfaenger'] }), (b) => { b.heroes[2]!.hp = hp; }).reward!.water;
   expect(w(5) - w(0)).toBe(6);
 });
+
+describe('Verbesserungen für abgelegte Fähigkeiten', () => {
+  const skill = alternatives[0]!.replaces;
+  const swapFor = (skill: string) => alternatives.find((a) => a.replaces === skill)!.id;
+  test('der Markt verkauft keine Verbesserung mehr, deren Fähigkeit gerade ersetzt wurde', () => {
+    const base = R.newRun({ seed: 'ablage' });
+    let r: R.RunState = { ...base, screen: 'shop', water: 200, shop: [{ kind: 'upgrade', id: `${skill}_a`, price: 45, sold: false }, { kind: 'skill', id: swapFor(skill), price: 50, sold: false }] };
+    expect(R.canUpgrade(r, `${skill}_a`)).toBe(true);
+    r = R.buy(r, 1);
+    expect(R.canUpgrade(r, `${skill}_a`)).toBe(false);
+    expect(R.buy(r, 0)).toBe(r);
+    expect(r.water).toBe(150);
+  });
+  test('auch als zweite Karte der Beute ist sie nicht mehr wählbar', () => {
+    const base = R.newRun({ seed: 'ablage' });
+    let r: R.RunState = { ...base, screen: 'reward', reward: { title: 'Sieg', water: 0, boons: [{ kind: 'upgrade', id: `${skill}_a` }, { kind: 'mod', skillId: skill, mod: 'rand' }, { kind: 'skill', id: swapFor(skill) }], relics: [], boonTaken: false, relicTaken: false, boss: false, extra: 1 } };
+    r = R.takeBoon(r, 2);
+    expect(r.reward!.boons).toHaveLength(2);
+    expect([R.takeBoon(r, 0), R.takeBoon(r, 1)]).toEqual([r, r]);
+    expect(R.leaveReward(r).screen).toBe('map');
+  });
+});

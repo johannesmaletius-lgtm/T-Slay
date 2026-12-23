@@ -429,9 +429,14 @@ function raiseMax(r: RunState, amount: number): void {
   }
 }
 
+/** Ist diese Fähigkeit gerade dabei? Nach einem Tausch hätten Verbesserung und Gravur der abgelegten keine Wirkung. */
+export const equipped = (r: RunState, skillId: string): boolean => r.team.some((h) => skillsOfHero(r, h).some((s) => s.id === skillId));
+export const canUpgrade = (r: RunState, upgradeId: string): boolean => equipped(r, upgradeById[upgradeId]!.skillId);
+
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
   if (run.screen !== 'reward' || !b || run.reward!.boonTaken || (b.kind === 'item' && bagFull(run))) return run;
+  if ((b.kind === 'upgrade' && !canUpgrade(run, b.id)) || (b.kind === 'mod' && !equipped(run, b.skillId))) return run;
   const r = structuredClone(run);
   applyBoon(r, b);
   const w = r.reward!;
@@ -599,7 +604,7 @@ function stockShop(r: RunState): ShopItem[] {
 
 export function buy(run: RunState, i: number): RunState {
   const item = run.shop?.[i];
-  if (run.screen !== 'shop' || !item || item.sold || run.water < item.price || (item.kind === 'item' && bagFull(run))) return run;
+  if (run.screen !== 'shop' || !item || item.sold || run.water < item.price || (item.kind === 'item' && bagFull(run)) || (item.kind === 'upgrade' && !canUpgrade(run, item.id))) return run;
   const r = structuredClone(run);
   const it = r.shop![i]!;
   r.water -= it.price;
