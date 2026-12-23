@@ -61,13 +61,14 @@ function isBattle(b: unknown, team: unknown[]): boolean {
 
 const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean' && isOpt(w['rerolls'], (x) => int(x)) && isOpt(w['extra'], (x) => int(x)) && isOpt(w['item'], known(itemById))
   && isOpt(w['mods'], (l) => list(l, (x) => isObj(x) && known(skillById)(x['skillId']) && known(modById)(x['mod'])))
-  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
+  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'mod' ? known(skillById)(x['skillId']) && known(modById)(x['mod']) : x['kind'] === 'water' ? int(x['amount']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
 const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price']) && typeof x['sold'] === 'boolean' && (x['kind'] === 'relic' ? isRelic(x['id']) : x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'heal' && int(x['amount'])));
 
 function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
   const team = r['team'], map = r['map'], maxHp = r['maxHp'], hp = r['hp'];
   if (!list(team, known(heroById)) || team.length === 0 || !isMap(map)) return false;
+  if (!isOpt(r['wins'], (x) => int(x))) return false;
   if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
   if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;

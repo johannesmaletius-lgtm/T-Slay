@@ -109,7 +109,11 @@ export function playRun(seed: string, kind: BotKind, difficulty: number, onBattl
         if (r.reward!.relics.length) r = R.takeRelic(r, pick(r.reward!.relics.length));
         if (r.reward!.item) r = R.takeItem(r, 0);
         if (r.reward!.mods) r = R.takeMod(r, pick(r.reward!.mods.length));
-        while (r.reward!.boons.length && !r.reward!.boonTaken) r = R.takeBoon(r, pick(r.reward!.boons.length));
+        while (r.reward!.boons.length && !r.reward!.boonTaken) {
+          const n = R.takeBoon(r, pick(r.reward!.boons.length));
+          if (n === r && r.reward!.boons.length === 1) break;
+          r = n;
+        }
         r = R.leaveReward(r);
         break;
       case 'rest': {

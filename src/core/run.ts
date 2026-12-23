@@ -20,8 +20,18 @@ export const SKIP_WATER = 10;
 export const MAX_DIFFICULTY = 5;
 export const SELL_ITEM = 12;
 export const SELL_RELIC = 35;
+/** Beute in der Expedition. Sie hat fast doppelt so viele Kämpfe, deshalb ist jeder einzelne sparsamer. */
+export const expeditionLoot = {
+  /** Nur jeder wievielte normale Kampf bringt eine Verbesserung? */
+  every: 2,
+  /** Wasser als Karte, wenn nichts mehr zu verbessern ist. */
+  spareWater: 25,
+  /** Anteil am Wasser aus Kämpfen. */
+  water: 0.6,
+};
 
-export type Boon = { kind: 'upgrade'; id: string } | { kind: 'skill'; id: string } | { kind: 'vigor'; heroId: string; amount: number };
+export type Boon = { kind: 'upgrade'; id: string } | { kind: 'skill'; id: string } | { kind: 'vigor'; heroId: string; amount: number }
+  | { kind: 'item'; id: string } | ({ kind: 'mod' } & Engraving) | { kind: 'water'; amount: number };
 export interface Engraving { skillId: string; mod: string }
 
 export interface Reward {
@@ -92,6 +102,8 @@ export interface RunState {
   /** Noch offene Zusagen eines Ereignisses. */
   pending: Outcome | null;
   seenEvents: string[];
+  /** Nur Expedition: gewonnene normale Kämpfe. Daran hängt, wann es Verbesserungen gibt. */
+  wins?: number;
   stats: { battles: number; rounds: number; waterEarned: number; hpLost: number; energyByHero: Record<string, number>; usesBySkill: Record<string, number>; damageByHero: Record<string, number> };
 }
 
@@ -262,22 +274,28 @@ export function finishBattle(run: RunState): RunState {
     return r;
   }
   const base = tier === 'boss' ? 60 : tier === 'elite' ? 38 : 18 + randInt(r, 8);
-  const water = Math.round(base * (r.relics.includes('karawanenmarke') ? 4 / 3 : 1)) + (b.loot ?? 0)
+  const long = r.mode === 'expedition';
+  const water = Math.round(base * (long ? expeditionLoot.water : 1) * (r.relics.includes('karawanenmarke') ? 4 / 3 : 1)) + (b.loot ?? 0)
     + (r.relics.includes('tropfenfaenger') && b.heroes.every((h) => h.hp > 0) ? 6 : 0) + (r.contract !== 'drakaren' ? 0 : tier === 'elite' ? 15 : tier === 'boss' ? 0 : -5);
   r.water += water;
   r.stats.waterEarned += water;
   const promised = r.pending;
   r.pending = null;
   const relicCount = tier === 'boss' ? 3 : tier === 'elite' ? 2 : promised?.relic ? 1 : 0;
-  r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons: offerBoons(r, 3, tier === 'elite'), relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
+  const normal = tier !== 'elite' && tier !== 'boss', boons = !normal || upgradeNext(r) ? offerBoons(r, 3, tier === 'elite') : [];
+  if (long && normal) r.wins = (r.wins ?? 0) + 1;
+  r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons, relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
   if (tier === 'elite') {
     r.reward.item = pick(r, allItems.filter((x) => !r.items?.includes(x.id))).id;
     if (r.contract === 'varr') r.reward.extra = 1;
   }
-  if (advanceQuest(r, b, tier)) r.reward.mods = offerMods(r, 3);
+  if (advanceQuest(r, b, tier)) r.reward.mods = offerMods(r, 3, boons.flatMap((x) => (x.kind === 'mod' ? [x.skillId] : [])));
   r.screen = 'reward';
   return r;
 }
+
+/** Bringt der nächste normale Kampf eine Verbesserung? */
+export const upgradeNext = (r: RunState): boolean => r.mode !== 'expedition' || (r.wins ?? 0) % expeditionLoot.every === 0;
 
 function healAll(r: RunState, amount: number): void {
   for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + amount);
@@ -296,8 +314,9 @@ function advanceQuest(r: RunState, b: BattleState, tier: Tier): boolean {
 /** Die ausgerüsteten Fähigkeiten eines Helden im Run. */
 export const skillsOfHero = (r: RunState, heroId: string) => loadout(heroId, r.learned);
 
-function offerMods(r: RunState, n: number): Engraving[] {
-  const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h)).filter((s) => !r.mods?.[s.id]));
+/** `taken` liegt schon als Karte aus. */
+function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {
+  const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h)).filter((s) => !r.mods?.[s.id] && !taken.includes(s.id)));
   return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => m.id !== 'nachhall' || (s.maxUsesPerBattle ?? 2) > 1)).id }));
 }
 
@@ -321,8 +340,15 @@ function offerBoons(r: RunState, count: number, skill = false): Boon[] {
   for (const x of open) if (picked.length < n && !picked.some((p) => p.hero === x.hero)) picked.push(x);
   for (const x of open) if (picked.length < n && !picked.includes(x)) picked.push(x);
   const boons: Boon[] = picked.map((x) => ({ kind: 'upgrade', id: pick(r, allUpgrades.filter((u) => u.skillId === x.skill)).id }));
-  for (const heroId of shuffle(r, r.team)) if (boons.length < n) boons.push({ kind: 'vigor', heroId, amount: 5 });
+  if (r.mode === 'expedition') boons.push(...spareBoons(r, skill).slice(0, n - boons.length));
+  else for (const heroId of shuffle(r, r.team)) if (boons.length < n) boons.push({ kind: 'vigor', heroId, amount: 5 });
   return [...boons, ...fresh.map((id): Boon => ({ kind: 'skill', id }))];
+}
+
+/** Füllt in der Expedition leere Plätze, wenn kaum noch etwas zu verbessern ist. Eliten haben schon einen Gegenstand dabei. */
+function spareBoons(r: RunState, elite: boolean): Boon[] {
+  const item = !elite && !bagFull(r) ? [pick(r, allItems.filter((x) => !r.items?.includes(x.id)))] : [];
+  return shuffle<Boon>(r, [...item.map((x): Boon => ({ kind: 'item', id: x.id })), ...offerMods(r, 1).map((m): Boon => ({ kind: 'mod', ...m })), { kind: 'water', amount: expeditionLoot.spareWater }]);
 }
 
 function offerRelics(r: RunState, n: number): string[] {
@@ -334,6 +360,9 @@ function applyBoon(r: RunState, b: Boon): void {
     const u = upgradeById[b.id]!;
     r.upgrades[u.skillId] = u.variant;
   } else if (b.kind === 'skill') swapSkill(r, b.id);
+  else if (b.kind === 'item') (r.items ??= []).push(b.id);
+  else if (b.kind === 'mod') (r.mods ??= {})[b.skillId] = b.mod;
+  else if (b.kind === 'water') r.water += b.amount;
   else {
     r.maxHp[b.heroId]! += b.amount;
     r.hp[b.heroId]! += b.amount;
@@ -361,7 +390,7 @@ function raiseMax(r: RunState, amount: number): void {
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
-  if (run.screen !== 'reward' || !b || run.reward!.boonTaken) return run;
+  if (run.screen !== 'reward' || !b || run.reward!.boonTaken || (b.kind === 'item' && bagFull(run))) return run;
   const r = structuredClone(run);
   applyBoon(r, b);
   const w = r.reward!;

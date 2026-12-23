@@ -232,7 +232,7 @@ describe('Neu auslegen', () => {
     expect(a.reward!.boons).not.toEqual(r.reward!.boons);
   });
   test('verkauft nie dieselben Karten in anderer Reihenfolge, auch wenn fast alles verbessert ist', () => {
-    const ids = (r: R.RunState) => r.reward!.boons.map((b) => (b.kind === 'vigor' ? b.heroId : b.id)).sort().join();
+    const ids = (r: R.RunState) => r.reward!.boons.map((b) => JSON.stringify(b)).sort().join();
     const done = Object.fromEntries(['kael_breach', 'kael_cover', 'kael_bastion', 'nyra_cut', 'nyra_trail', 'nyra_flurry', 'veyr_fragment', 'veyr_disrupt', 'veyr_redirect'].map((k) => [k, 'a' as const]));
     let same = 0;
     for (let i = 0; i < 60; i++) {

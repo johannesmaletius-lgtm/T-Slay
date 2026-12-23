@@ -106,6 +106,10 @@ function itemCard(id: string, onclick: () => void, extra?: Node, disabled = fals
   return h('button.card.rel', { type: 'button', onclick, disabled, 'data-item-card': id }, h('span.owner', h('span', 'Beutel')), h('span.glyph', { html: icon(id) }), h('span.name', x.name), was ? h('span.was', was) : null, h('span.text', x.text), extra ?? null);
 }
 
+function waterCard(amount: number, onclick: () => void): HTMLElement {
+  return h('button.card.rel', { type: 'button', onclick, 'data-boon': 'water' }, h('span.owner', h('span', 'Vorrat')), h('span.glyph', { html: icon('water') }), h('span.name', 'Wasser'), h('span.text', `+${amount} Wasser für den nächsten Markt.`));
+}
+
 function modCard(m: R.Engraving, onclick: () => void): HTMLElement {
   const x = modById[m.mod]!;
   return h('button.card', { type: 'button', onclick, 'data-mod': m.skillId }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), h('span.was', `auf ${skillById[m.skillId]!.name}`), h('span.text', x.text));
@@ -254,10 +258,11 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
     ? r.items!.map((id, i) => itemCard(id, () => { sfx.gain(); go(R.takeItem(r, i)); }, undefined, false, `gebt ihr für ${itemById[w.item!]!.name}`))
     : [itemCard(w.item!, () => { sfx.gain(); go(R.takeItem(r)); })]))));
   else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('p.sub', 'Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'), h('div.cards', ...w.mods!.map((m, i) => modCard(m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
-  else if (step === 'boons') body.push(h('div.group', h('h2', w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
+  else if (step === 'boons') body.push(h('div.group', h('h2', w.boons.some((b) => b.kind === 'item' || b.kind === 'water') ? (w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit') : w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
     const take = () => { sfx.gain(); go(R.takeBoon(r, i)); };
-    return b.kind === 'upgrade' ? upgradeCard(b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `${heroById[b.heroId]!.displayName} hat ${b.amount} LP mehr.`));
+    return b.kind === 'upgrade' ? upgradeCard(b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `${heroById[b.heroId]!.displayName} hat ${b.amount} LP mehr.`));
   }))));
+  if (step === 'done' && !w.boons.length && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
   const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: `Ablehnen, +${R.SKIP_WATER} Wasser`, done: 'Weiter' }[step];
   const more = boonOpen || !!w.item || !!w.mods;
   const leave = () => go(step === 'relic' && more ? { ...r, reward: { ...w, relicTaken: true } } : step === 'item' && (boonOpen || w.mods) ? R.skipItem(r) : step === 'mods' && boonOpen ? R.takeMod(r) : R.leaveReward(r));
@@ -399,7 +404,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Blick '), 'zählt nur, wenn ein Boss von zwei Seiten angreift. Von dort, wohin ihr schaut, trifft jeden 4 Schaden weniger. Gezielte Aktionen drehen euch zum Ziel, Schutz und Flächen nicht. Vorher dürft ihr euch frei drehen.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
-      h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen.'),
+      h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Verträge '), 'gelten eine Welt lang, sind freiwillig und haben immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),

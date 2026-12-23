@@ -78,7 +78,7 @@ outer: for (let guard = 0; guard < 3000; guard++) {
       if (now && now.screen === 'battle' && JSON.stringify(now.battle) !== JSON.stringify(s)) { problems.push('Abweichung nach Rundenende'); break outer; }
       break;
     }
-    case 'reward': { const w = r.reward!; await shot(w.relics.length && !w.relicTaken ? 'beute-fund' : w.item ? 'beute-beutel' : w.mods ? 'beute-gravur' : 'beute'); const learn = p.locator('[data-skill-card]'); if (await learn.count()) await learn.first().click(), await sure(); else await p.click(await p.locator('.card').count() ? '.card >> nth=0' : '.actions .cta'); break; }
+    case 'reward': { const w = r.reward!; await shot(w.relics.length && !w.relicTaken ? 'beute-fund' : w.item ? 'beute-beutel' : w.mods ? 'beute-gravur' : 'beute'); const learn = p.locator('[data-skill-card]'); if (await learn.count()) await learn.first().click(), await sure(); else await p.click(await p.locator('.card:not([disabled])').count() ? '.card:not([disabled]) >> nth=0' : '.actions .cta'); break; }
     case 'contract': await shot(`vertrag${r.act + 1}`); await p.click('.card >> nth=0'); break;
     case 'learn': await shot('umlernen'); await p.click('.card >> nth=1'); await sure(); break;
     case 'rest': { await shot('lager'); const low = r.team.some((x) => r.hp[x]! / r.maxHp[x]! < 0.6); await p.click(`.card:not([disabled]) >> nth=${low ? 0 : guard % 2 ? 2 : 1}`).catch(() => p.click('.actions .cta')); break; }
