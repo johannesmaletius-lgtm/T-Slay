@@ -1,0 +1,34 @@
+{
+  "version": "p9-gezeitenrichter-v1",
+  "package": "p9-james-boss",
+  "scope": "Original alternate Maren boss sprite and encounter-specific arena. Sluice SVG separate native icon source; mechanic not yet bound.",
+  "totalWebpBytes": 645822,
+  "assets": [
+    {
+      "id": "enemy/gezeitenrichter/idle-01",
+      "path": "design-assets/p9-james-boss/body.webp",
+      "file": "body.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.52,
+      "pivotY": 0.959,
+      "alpha": true,
+      "bytes": 175010,
+      "sha256": "44d6e20f1cae5a30c85da7a19f8fb36134ac197c373a3a72884fbdfd009de9f3",
+      "notes": "Collas tidekeeper, original monochromatic sprite, left-facing, grounded. HEIGHT.gezeitenrichter=520 suggested when engine integrates, current importer default 410 used only for preproduction."
+    },
+    {
+      "id": "boss/gezeitenrichter/arena",
+      "path": "design-assets/p9-james-boss/arena.webp",
+      "file": "arena.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 470812,
+      "sha256": "117e24dcb9bd876558db9f018468df9b9956f67ccbe6daed60af5f54144de549",
+      "notes": "Alternate boss arena only; route via arenaUrl(gezeitenrichter) when this encounter active; not generic Maren arena. Decorative guardian relief; combat sprite separate."
+    }
+  ]
+}
