@@ -11,3 +11,7 @@ Aktueller Stand: Recherche. Noch kein Spielcode und kein Deployment.
 ## Art Direction
 
 [Erster illustrierter Kampfentwurf und Designoptionen](docs/design/01-ART-DIRECTION.md).
+
+## Welt und Kampagne
+
+[Neue Dune-inspirierte Graphic-Novel-Richtung](docs/world/README.md): Planeten-Lore, Kampagnenroute, Fraktionen und Science-Fiction-Art-Direction.
