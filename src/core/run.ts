@@ -231,7 +231,7 @@ export function finishBattle(run: RunState): RunState {
   const relicCount = tier === 'boss' ? 3 : tier === 'elite' ? 2 : promised?.relic ? 1 : 0;
   r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons: offerBoons(r, 3, tier === 'elite'), relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
   if (tier === 'elite') {
-    r.reward.item = pick(r, allItems).id;
+    r.reward.item = pick(r, allItems.filter((x) => !r.items?.includes(x.id))).id;
     if (r.contract === 'varr') r.reward.extra = 1;
   }
   if (advanceQuest(r, b, tier)) r.reward.mods = offerMods(r, 3);

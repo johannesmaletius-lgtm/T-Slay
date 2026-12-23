@@ -11,8 +11,8 @@ function effectText(fx: Effect, group: boolean): string {
     case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}.${fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
     case 'heal': return `Heilt ${fx.amount} LP${fx.afflicted ? `, bei Wunde oder Störung ${fx.amount + fx.afflicted}` : ''}.`;
-    case 'brace': return `Bricht ein Angriff den Block, macht Kaels nächster Treffer +${fx.amount} Schaden.`;
-    case 'foresee': return 'Fällt es oder bricht seine Aufladung, gibt es nächste Runde +1 Energie.';
+    case 'brace': return `Bricht ein Angriff ihn, trifft Kael danach einmal mit +${fx.amount}.`;
+    case 'foresee': return 'Fällt es oder bricht seine Aufladung: nächste Runde +1 Energie.';
     case 'energy': return `+${fx.amount} Energie.`;
     case 'status': return fx.to === 'all-enemies' ? 'Markiert alle Gegner.' : 'Markiert das Ziel.';
     case 'cleanse': return fx.count > 1 ? 'Entfernt Wunde und Störung.' : 'Entfernt Wunde oder Störung.';

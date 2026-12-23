@@ -265,7 +265,7 @@
 .card.deal .glyph .faction-emblem { width: 84px; height: 84px; }
 .card.deal .glyph .faction-emblem svg { width: 100%; height: 100%; }
 .card.deal .text { font-size: 15px; }
-.aims { display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 12.5px; line-height: 1.4; color: var(--ash); }
+.aims { display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 12.5px; line-height: 1.4; color: #c9c3b4; text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink); }
 .aim { display: inline-flex; align-items: center; gap: 8px; }
 .aim b { color: var(--bone); font-weight: 750; }
 .aim > i { display: inline-grid; place-items: center; flex: 0 0 auto; width: 16px; height: 16px; font-size: 16px; font-style: normal; color: var(--bone); }
@@ -287,5 +287,7 @@
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .card.deal .glyph .faction-emblem { width: 40px; height: 40px; }
+  .station-rest .card { min-height: 0; }
+  .station-rest .card .glyph { width: 40px; height: 40px; min-height: 0; font-size: 38px; }
   .aims { font-size: 11.5px; }
 }

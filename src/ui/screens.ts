@@ -206,7 +206,7 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
   const full = R.bagFull(r);
   if (step === 'relic') body.push(h('div.group', h('h2', w.relics.length > 1 ? 'Nehmt ein Fundstück mit' : 'Ihr findet etwas'), h('div.cards', ...w.relics.map((id, i) => relicCard(id, () => { sfx.gain(); go(R.takeRelic(r, i)); })))));
   else if (step === 'item') body.push(h('div.group', h('h2', full ? `Der Beutel ist voll. Gegen ${itemById[w.item!]!.name} tauschen?` : 'Für den Beutel'), h('div.cards', ...(full
-    ? r.items!.map((id, i) => itemCard(id, () => { sfx.gain(); go(R.takeItem(r, i)); }, undefined, false, `gibst du für ${itemById[w.item!]!.name}`))
+    ? r.items!.map((id, i) => itemCard(id, () => { sfx.gain(); go(R.takeItem(r, i)); }, undefined, false, `gebt ihr für ${itemById[w.item!]!.name}`))
     : [itemCard(w.item!, () => { sfx.gain(); go(R.takeItem(r)); })]))));
   else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('div.cards', ...w.mods!.map((m, i) => modCard(m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
   else if (step === 'boons') body.push(h('div.group', h('h2', w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {

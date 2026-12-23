@@ -28,7 +28,7 @@ for (let i = 0; i < runs; i++) {
     const e = (enc[k] ??= { n: 0, lost: 0, rounds: 0, hp: 0 });
     e.n++; e.rounds += end.round; e.hp += end.stats.hpLost;
     if (end.phase === 'lost') { e.lost++; deaths[k] = (deaths[k] ?? 0) + 1; }
-  });
+  }, undefined, true);
   for (let a = 0; a <= r.act; a++) reached[a]!++;
   if (r.screen === 'won') won++;
   for (const [k, v] of Object.entries(r.stats.energyByHero)) energy[k] = (energy[k] ?? 0) + v;

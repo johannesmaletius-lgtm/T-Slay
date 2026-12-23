@@ -558,7 +558,7 @@ export class BattleView {
       const h0 = u as HeroUnit, h1 = after as HeroUnit;
       if (h0.wound && !h1.wound) lines.push('ohne Wunde');
       if (h0.jam && !h1.jam) lines.push('ohne Störung');
-      if (h1.brace && !h0.brace && p.after.phase === 'player') lines.push((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter ? `dann Konter +${h1.brace.amount}` : 'kein Konter: Block hält');
+      if (h1.brace && !h0.brace && p.after.phase === 'player') { if ((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter) lines.push(`Konter +${h1.brace.amount}`); }
       if (p.after.energy > this.s.energy) lines.push(`<b>+${p.after.energy - this.s.energy} Energie</b>`);
       if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
       this.setLoss(e, u, b.loss);

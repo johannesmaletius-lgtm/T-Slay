@@ -23,7 +23,7 @@ export const worlds: WorldDef[] = [
     encounters: {
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
       normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier']],
-      elite: [['klippenwaechter']],
+      elite: [['klippenwaechter'], ['hofgardist', 'hofgardist', 'pikenier']],
       boss: [['schildkommandant']],
     },
   },
@@ -36,7 +36,7 @@ export const worlds: WorldDef[] = [
     encounters: {
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
       normal: [['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
-      elite: [['erntekoloss']],
+      elite: [['erntekoloss'], ['glasskorpion', 'glasskorpion', 'konvoidrohne']],
       boss: [['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue']],
     },
   },
@@ -49,7 +49,7 @@ export const worlds: WorldDef[] = [
     encounters: {
       easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
       normal: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher'], ['lichtschneider', 'lichtschneider']],
-      elite: [['arenachampion']],
+      elite: [['arenachampion'], ['stanzdrohne', 'lichtschneider', 'aufseher']],
       boss: [['klammer', 'direktor']],
     },
   },
