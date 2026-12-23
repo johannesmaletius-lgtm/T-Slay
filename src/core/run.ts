@@ -275,7 +275,11 @@ function laterSets(r: RunState): string[][] | null {
 }
 
 /** Gruppen für einen normalen Kampf, bei dem der Abschnitt nichts Eigenes vorgibt. */
-const normalSets = (r: RunState, tier: Tier): string[][] => (tier === 'normal' && r.mode === 'expedition' ? world(r).expedition.early : undefined) ?? world(r).encounters[tier];
+const normalSets = (r: RunState, tier: Tier): string[][] => {
+  const { expedition, encounters } = world(r);
+  if (tier === 'elite' && laterSets(r)) return [...encounters.elite, ...expedition.elite];
+  return (tier === 'normal' && r.mode === 'expedition' ? expedition.early : undefined) ?? encounters[tier];
+};
 
 /** Eigener Würfel je Abschnitt: jede Ebene bekommt eine andere Gruppe, so wiederholt sich keine. */
 function sectionSet(r: RunState): string[] | undefined {

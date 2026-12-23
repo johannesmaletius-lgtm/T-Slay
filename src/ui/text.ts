@@ -154,7 +154,7 @@ export interface Trait { name: string; text: string }
 const bonusTrait: Record<Bonus['when'], (n: number) => Trait> = {
   open: (n) => ({ name: 'Sperrspitze', text: `+${n} Schaden, wenn das Ziel am Rundenende weniger als ${OPEN_BLOCK} Block hat.` }),
   wounded: (n) => ({ name: 'Blut im Nebel', text: `+${n} Schaden, wenn das Ziel am Rundenende noch verwundet ist.` }),
-  tempo: (n) => ({ name: 'Staubresonanz', text: `Jeder eurer Angriffe gibt seinem Schlag +${n} Schaden, höchstens +${n * MAX_TEMPO}. Reiner Schutz nimmt ${n} zurück.` }),
+  tempo: (n) => ({ name: 'Staubresonanz', text: `Jeder eurer Angriffe gibt dem Schlag +${n} Schaden, höchstens +${n * MAX_TEMPO}. Reiner Schutz nimmt ${n} zurück.` }),
   loud: (n) => ({ name: 'Linsenladung', text: `+${n} Schaden, sobald ihr in der Runde eine Fähigkeit für ${LOUD_COST} oder mehr Energie einsetzt.` }),
 };
 
@@ -212,7 +212,7 @@ export function traits(d: EnemyDef): Trait[] {
 export function openingHint(defs: EnemyDef[]): string {
   if (defs.some((d) => d.flank)) return `Wohin ihr schaut, trifft euch ${FACING_GUARD} Schaden weniger. Gezielte Aktionen drehen euch zum Ziel.`;
   const caller = defs.find((d) => d.summon), sworn = defs.find((d) => d.tier === 'boss' && hasPartner(d, defs));
-  if (caller) return `Bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP ruft er Verstärkung. In dieser Runde greift er nicht an.`;
+  if (caller) return `Bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP kommt Verstärkung. Der Ruf kostet einen Angriff.`;
   const tide = defs.find((d) => d.sluice), load = tide?.script.find((m) => m.kind === 'charge');
   if (tide && load?.kind === 'charge') return `Lädt er die Flut, brechen ${load.threshold} LP Schaden sie ganz. Oder ihr öffnet für ${tide.sluice!.cost} Energie die Schleuse: Welle −${tide.sluice!.less} für jeden.`;
   if (sworn) return `Fällt einer, bekommt der andere einmalig ${both(sworn.oath!.hp, sworn.oath!.strength)}.`;

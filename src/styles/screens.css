@@ -117,7 +117,7 @@
 .trek b { font-weight: 600; }
 .trek .on b { color: var(--bone); font-weight: 850; }
 .trek small { flex: none; margin: 10px 0 0 10px; font-size: inherit; color: var(--bone); }
-.map.long .content { display: block; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-inline: 24px; margin-inline: -24px; -webkit-mask: linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); }
+.map.long .content { display: block; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; --out: min(24px, var(--pad)); padding-inline: var(--out); margin-inline: calc(var(--out) * -1); -webkit-mask: linear-gradient(90deg, transparent, #000 var(--out) calc(100% - var(--out)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--out) calc(100% - var(--out)), transparent); }
 .map.long .plot { position: relative; inset: auto; height: 100%; min-width: calc(var(--steps) * 72px); }
 @media (orientation: portrait) {
   .map.long .content { padding: 24px 0; margin: 0; -webkit-mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent); mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent); }

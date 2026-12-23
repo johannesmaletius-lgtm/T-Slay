@@ -34,15 +34,15 @@ const figures: Record<string, FigureDef> = { ...heroFigures, ...marenFigures, ..
 // Ohne eigenen Scherenschnitt steht für den Gezeitenrichter der andere Collas-Kommandant.
 figures['gezeitenrichter'] = figures['schildkommandant']!;
 figures['boss/sahr/claw-left'] = figures['boss/sahr/claw-right'] = figures['wuestenschatten']!;
-/** Der Scherenschnitt einer Figur. Wer nur ein illustriertes Bild hat, leiht sich weiter den Umriss aus `look`. */
-export const silhouetteId = (id: string): string | null => [id, enemyById[id]?.look].find((x) => x && figures[x]) ?? null;
+/** Der Scherenschnitt einer Figur. Wer nur ein illustriertes Bild hat, leiht sich weiter den Umriss aus `look`, auch über mehrere Ecken. */
+export const silhouetteId = (id: string): string | null => { const look = enemyById[id]?.look; return figures[id] ? id : look ? silhouetteId(look) : null; };
 const missing: FigureDef = { w: 320, h: 420, svg: '<path d="M160 20c40 0 58 34 52 70l46 60-14 254H76L62 150l46-60c-6-36 12-70 52-70z" fill="#55524C"/>' };
 
 export function figureSize(id: string): { w: number; h: number } {
-  const a = bitmap(id);
-  if (a) return { w: a.w, h: a.h };
-  const f = figures[silhouetteId(id) ?? ''] ?? missing;
-  return { w: f.w, h: f.h };
+  const { w, h } = bitmap(id) ?? figures[silhouetteId(id) ?? ''] ?? missing, d = enemyById[id];
+  // Eine Elite mit geliehener Figur steht größer da, sonst hielte man sie für ihr Vorbild.
+  const k = d?.tier === 'elite' && d.look && lookOf(id) !== id ? 1.14 : 1;
+  return { w: Math.round(w * k), h: Math.round(h * k) };
 }
 
 /** Muster-IDs je Instanz eindeutig machen, sonst zeigen Kopien auf die (evtl. versteckte) erste Figur. */

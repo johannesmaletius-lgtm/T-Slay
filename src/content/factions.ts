@@ -19,6 +19,7 @@ export const factionByEnemy: Readonly<Record<string, FactionId>> = {
   hafenbastion: 'collas', nebelschleuser: 'drakaren', siegelwache: 'ozai', samenhueterin: 'kraeuterfrauen',
   duenenlaeufer: 'drakaren', salzsammler: 'varr', sandglasmotte: 'wildnis', musterleser: 'mutanten',
   druckmeister: 'varr', vollstreckerin: 'ozai', relaiswaechter: 'wildnis',
+  flutlotsin: 'drakaren', vordenker: 'mutanten', wurzelmutter: 'kraeuterfrauen', bluetenmotte: 'kraeuterfrauen',
 };
 export const factionId = (enemyId: string): FactionId | undefined => factionByEnemy[enemyId];
 export const factionFor = (enemyId: string) => {

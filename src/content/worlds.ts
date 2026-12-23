@@ -14,8 +14,8 @@ export interface WorldDef {
   hazard: HazardDef | null;
   /** Ebenen vor dem Boss im kurzen Run. */
   layers: number;
-  /** Bauplan derselben Welt in der Expedition, dazu die Gruppen je Abschnitt. Ohne `early` gelten im ersten dieselben wie im kurzen Run. `hard` ersetzt `late` ab Härtegrad 8. */
-  expedition: ExpeditionPlan & { early?: string[][]; mid: string[][]; late: string[][]; hard: string[][] };
+  /** Bauplan derselben Welt in der Expedition, dazu die Gruppen je Abschnitt. Ohne `early` gelten im ersten dieselben wie im kurzen Run. `hard` ersetzt `late` ab Härtegrad 8, `elite` kommt ab dem zweiten Abschnitt zu den Eliten dazu. */
+  expedition: ExpeditionPlan & { early?: string[][]; mid: string[][]; late: string[][]; hard: string[][]; elite: string[][] };
   /** Mehrere Bosse sind Alternativen: Einer davon steht schon bei der Ankunft fest. Der erste gilt für den ersten Run und alte Stände. */
   encounters: Record<Tier, string[][]>;
 }
@@ -30,6 +30,7 @@ export const worlds: WorldDef[] = [
       mid: [['hafenbastion', 'pikenier'], ['nebelschleuser', 'nebellaeufer'], ['siegelwache', 'hofgardist']],
       late: [['hafenbastion', 'nebelschleuser', 'pikenier'], ['siegelwache', 'pikenier', 'nebellaeufer'], ['hafenbastion', 'signaltraeger', 'nebellaeufer'], ['samenhueterin', 'pikenier', 'pikenier']],
       hard: [['hafenbastion', 'siegelwache', 'pikenier'], ['musterleser', 'hafenbastion', 'pikenier'], ['siegelwache', 'hofgardist', 'nebellaeufer']],
+      elite: [['flutlotsin']],
     },
     encounters: {
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
@@ -48,6 +49,7 @@ export const worlds: WorldDef[] = [
       mid: [['salzsammler', 'wasserdieb'], ['duenenlaeufer', 'konvoidrohne'], ['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne']],
       late: [['duenenlaeufer', 'sandglasmotte', 'wasserdieb'], ['salzsammler', 'glasskorpion'], ['sandglasmotte', 'staubreiter', 'nachruecker'], ['salzsammler', 'duenenlaeufer', 'konvoidrohne'], ['musterleser', 'staubreiter', 'wasserdieb']],
       hard: [['salzsammler', 'sandglasmotte', 'wasserdieb'], ['musterleser', 'salzsammler', 'staubreiter'], ['duenenlaeufer', 'glasskorpion', 'wasserdieb']],
+      elite: [['vordenker']],
     },
     encounters: {
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
@@ -67,6 +69,7 @@ export const worlds: WorldDef[] = [
       mid: [['druckmeister', 'schichtlaeufer', 'schichtlaeufer'], ['relaiswaechter', 'lichtschneider'], ['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer']],
       late: [['vollstreckerin', 'relaiswaechter', 'schichtlaeufer'], ['druckmeister', 'stanzdrohne'], ['vollstreckerin', 'schichtlaeufer', 'schichtlaeufer'], ['druckmeister', 'relaiswaechter', 'schichtlaeufer'], ['musterleser', 'samenhueterin', 'schichtlaeufer'], ['lichtschneider', 'lichtschneider']],
       hard: [['vollstreckerin', 'druckmeister', 'schichtlaeufer'], ['musterleser', 'druckmeister', 'stanzdrohne'], ['druckmeister', 'relaiswaechter', 'stanzdrohne'], ['musterleser', 'lichtschneider', 'schichtlaeufer']],
+      elite: [['wurzelmutter']],
     },
     encounters: {
       easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
@@ -76,6 +79,13 @@ export const worlds: WorldDef[] = [
     },
   },
 ];
+
+/** Jeder, der in dieser Welt auftreten kann, auch Gerufene. */
+export function worldFoes(act: number, mode: 'kurz' | 'expedition'): string[] {
+  const { encounters, expedition: x } = worlds[act]!;
+  const ids = [...Object.values(encounters), ...(mode === 'expedition' ? [x.early ?? [], x.mid, x.late, x.hard, x.elite] : [])].flat(2);
+  return [...new Set(ids.flatMap((id) => { const d = enemyById[id]!; return [id, ...[d.summon?.unit.id, d.oath?.call?.id].filter((c) => c !== undefined)]; }))];
+}
 
 /** Namen der drei Abschnitte einer Expedition. */
 export const sectionNames = ['Einlass', 'Hinterland', 'Festung'];

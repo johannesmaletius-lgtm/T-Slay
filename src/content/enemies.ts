@@ -10,6 +10,11 @@ const nachruecker: EnemyDef = {
   script: [{ kind: 'attack', damage: 7 }, { kind: 'attack', damage: 6, rider: 'jam' }],
 };
 
+const bluetenmotte: EnemyDef = {
+  id: 'bluetenmotte', name: 'Blütenmotte', maxHp: 22, tier: 'normal', look: 'sandglasmotte', line: 'Trägt nur weiter, was die Mutter ihr gibt.',
+  script: [{ kind: 'charge', threshold: 8 }, { kind: 'mend', amount: 14 }, { kind: 'attack', damage: 9 }, { kind: 'guard', amount: 8 }],
+};
+
 export const enemies: EnemyDef[] = [
   // ---------- Mareen: die Wache lernt man lesen ----------
   {
@@ -185,5 +190,21 @@ export const enemies: EnemyDef[] = [
     script: [{ kind: 'attack', damage: 18, pick: 'busiest' }, { kind: 'guard', amount: 10 }, { kind: 'attack', damage: 19 }, { kind: 'rest' }],
     scriptAlone: [{ kind: 'attack', damage: 18, pick: 'busiest' }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 19 }],
   },
+
+  // ---------- Expedition, Eliten: je Welt eine eigene Frage ----------
+  {
+    id: 'flutlotsin', name: 'Flutlotsin', maxHp: 82, startBlock: 6, tier: 'elite', look: 'nebelschleuser', line: 'Kennt jede Strömung. Eure auch.',
+    script: [{ kind: 'attack', damage: 21, bonus: { when: 'tempo', amount: 2 } }, { kind: 'attack', damage: 18, pick: 'lowest', rider: 'jam' }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 19, heavy: true }, { kind: 'block', amount: 10 }],
+  },
+  {
+    id: 'vordenker', name: 'Vordenker', maxHp: 102, startBlock: 8, tier: 'elite', look: 'musterleser', line: 'Er hat diesen Kampf schon gesehen. Zweimal.',
+    script: [{ kind: 'sweep', damage: 11 }, { kind: 'charge', threshold: 20 }, { kind: 'attack', damage: 34, pick: 'busiest', heavy: true }, { kind: 'attack', damage: 19, pick: 'lowest' }, { kind: 'block', amount: 12 }],
+  },
+  {
+    id: 'wurzelmutter', name: 'Wurzelmutter', maxHp: 140, startBlock: 8, tier: 'elite', look: 'samenhueterin', line: 'Man fällt sie nicht. Sie treibt neu aus.',
+    script: [{ kind: 'attack', damage: 25, rider: 'wound' }, { kind: 'sweep', damage: 14 }, { kind: 'charge', threshold: 25 }, { kind: 'attack', damage: 38, pick: 'highest', heavy: true }, { kind: 'block', amount: 12 }],
+    summon: { at: [0.7, 0.4], unit: bluetenmotte },
+  },
+  bluetenmotte,
 ];
 export const enemyById: Record<string, EnemyDef> = Object.fromEntries(enemies.map((e) => [e.id, e]));
