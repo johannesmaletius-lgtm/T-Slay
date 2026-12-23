@@ -35,7 +35,7 @@ export const worlds: WorldDef[] = [
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7,
     encounters: {
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
-      normal: [['glasskorpion', 'staubreiter'], ['wasserdieb', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
+      normal: [['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
       elite: [['erntekoloss']],
       boss: [['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue']],
     },

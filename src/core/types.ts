@@ -51,17 +51,32 @@ export interface UpgradeDef {
 
 // ---------- Gegner ----------
 
-export type TargetPick = 'random' | 'lowest' | 'highest' | 'wounded' | 'front';
+export type TargetPick = 'random' | 'lowest' | 'highest' | 'wounded' | 'front' | 'busiest';
 export type Rider = 'wound' | 'jam';
 
+/**
+ * Zuschlag eines Angriffs auf Helden, festgelegt am Ende der Spielerphase:
+ * `open` Ziel hat kaum Block, `wounded` Ziel ist verwundet, `tempo` je Kerbe durch eure Angriffe,
+ * `loud` ihr habt eine Fähigkeit für mindestens 2 Energie eingesetzt.
+ */
+export interface Bonus { when: 'open' | 'wounded' | 'tempo' | 'loud'; amount: number }
+
+/** Antwort auf Treffer durch Fähigkeiten, höchstens einmal je Runde. */
+export type Reaction =
+  | { kind: 'phase'; block: number }
+  | { kind: 'plate'; from: number; less: number }
+  | { kind: 'parry'; less: number };
+
 export type Move =
-  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean }
+  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean }
   | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean }
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number }
   | { kind: 'buff'; amount: number; all?: boolean }
   /** Lädt den unmittelbar folgenden Zug im Skript; genug LP-Verlust in dieser Runde bricht ihn ab. */
   | { kind: 'charge'; threshold: number }
+  /** Verlässt das Feld und nimmt seine Beute mit. */
+  | { kind: 'flee' }
   | { kind: 'rest' };
 
 export type Flank = 'left' | 'right';
@@ -86,17 +101,23 @@ export interface EnemyDef {
   oath?: { when: string; hp?: number; strength?: number; call?: EnemyDef };
   /** Greift immer von dieser Bildschirmseite an. */
   flank?: Flank;
+  reacts?: Reaction;
+  /** Wasser zusätzlich zur Beute, wenn er vor seinem Rückzug besiegt wird. */
+  bounty?: number;
+  /** Mehrere davon beginnen versetzt im Muster. */
+  shifts?: boolean;
   line: string;
 }
 
 export type Intent =
-  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string }
+  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; bonus?: Bonus; tracks?: boolean; order?: string }
   | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean }
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number; targetId: string }
   | { kind: 'buff'; amount: number; all?: boolean }
   | { kind: 'charge'; threshold: number; next: Move }
   | { kind: 'summon'; name: string; hp: number }
+  | { kind: 'flee' }
   | { kind: 'rest'; broken?: boolean };
 
 // ---------- Kampfzustand ----------
@@ -132,6 +153,11 @@ export interface EnemyUnit extends Unit {
   /** Gerufen von dieser Einheit. */
   caller?: string;
   oath?: 'due' | 'done';
+  /** Der letzte Held, der ihm in dieser Runde LP genommen hat. Nur bei Gegnern mit `reacts`. */
+  lastHitBy?: string;
+  reacted?: boolean;
+  /** Hat seinen einen Befehl schon gegeben. */
+  ordered?: boolean;
 }
 
 export interface SkillState {
@@ -147,6 +173,13 @@ export interface BattleStats {
   usesBySkill: Record<string, number>;
   damageByHero: Record<string, number>;
   hpLost: number;
+}
+
+/** Was die Helden in dieser Runde getan haben, soweit Gegner darauf achten. */
+export interface TurnLog {
+  tempo: number;
+  loud: boolean;
+  spent: Record<string, number>;
 }
 
 export interface BattleState {
@@ -168,6 +201,9 @@ export interface BattleState {
   facing?: Flank;
   /** Eine gezielte Aktion hat den Blick in dieser Runde festgelegt. */
   turned?: boolean;
+  turn?: TurnLog;
+  /** Gesichertes Wasser aus Kopfgeldern. */
+  loot?: number;
   stats: BattleStats;
   /** Gegnerdaten je Einheit, damit ein Kampf allein aus seinem Zustand weiterläuft. */
   defs: Record<string, EnemyDef>;
@@ -197,6 +233,9 @@ export type BattleEvent =
   | { type: 'retreated'; targetId: string }
   | { type: 'empowered'; targetId: string; amount: number; hp: number; maxHp: number; strength: number }
   | { type: 'facing'; to: Flank }
+  | { type: 'reaction'; actorId: string; kind: Reaction['kind']; amount: number }
+  | { type: 'ordered'; actorId: string; skillId: string }
+  | { type: 'loot'; targetId: string; amount: number }
   | { type: 'relic'; relicId: string }
   | { type: 'saved'; targetId: string }
   | { type: 'defeated'; targetId: string }

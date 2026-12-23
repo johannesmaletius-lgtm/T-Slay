@@ -6,7 +6,7 @@ import { heroById, ownerOf, skillById, teamEnergy } from '../content/heroes';
 import { upgradeById } from '../content/upgrades';
 import { pick, type HasRng } from './rng';
 import type {
-  Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, SkillDef, StepResult, TargetPick, Unit,
+  Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, Reaction, SkillDef, StepResult, TargetPick, Unit,
 } from './types';
 
 export const MARK_BONUS = 4;
@@ -18,6 +18,10 @@ export const WOUND_TICKS = 2;
 export const SWEEP_DISRUPT = 3;
 /** So viel weniger Schaden macht ein Angriff von der Seite, zu der die Helden schauen. */
 export const FACING_GUARD = 4;
+/** Ab so viel Block gilt ein Ziel nicht mehr als offen. */
+export const OPEN_BLOCK = 4;
+export const MAX_TEMPO = 2;
+export const LOUD_COST = 2;
 
 export interface BattleConfig {
   seed: number;
@@ -126,6 +130,20 @@ export function chargedDamage(s: BattleState, e: EnemyUnit): number {
 export const facedDamage = (s: BattleState, e: EnemyUnit, damage: number): number =>
   s.facing && s.defs[e.uid]!.flank === s.facing ? Math.max(0, damage - FACING_GUARD) : damage;
 
+/** Zuschlag des angekündigten Angriffs nach jetzigem Stand. */
+export function bonusOf(s: BattleState, e: EnemyUnit): number {
+  const it = e.intent;
+  const target = it?.kind === 'attack' && it.bonus ? s.heroes.find((h) => h.uid === it.targetId) : undefined;
+  if (it?.kind !== 'attack' || !it.bonus || !target) return 0;
+  const { when, amount } = it.bonus;
+  switch (when) {
+    case 'open': return target.block < OPEN_BLOCK ? amount : 0;
+    case 'wounded': return target.wound > 0 ? amount : 0;
+    case 'tempo': return amount * (s.turn?.tempo ?? 0);
+    case 'loud': return s.turn?.loud ? amount : 0;
+  }
+}
+
 /** Gezielte Fähigkeiten gegen einen einzelnen Gegner drehen die Helden zu dessen Seite, Flächen nicht. */
 const turnsTo = (s: BattleState, def: SkillDef, target: Unit | undefined): Flank | undefined =>
   target?.side === 'enemy' && !def.effects.some((fx) => 'to' in fx && fx.to === 'all-enemies') ? s.defs[target.uid]!.flank : undefined;
@@ -161,7 +179,7 @@ export function createBattle(cfg: BattleConfig): StepResult {
     }),
     enemies: cfg.enemies.map((def, slot) => {
       const n = (count[def.id] = (count[def.id] ?? 0) + 1);
-      return newEnemy(def, slot, total[def.id]! > 1 ? `${def.name} ${'ABCD'[n - 1]}` : def.name);
+      return { ...newEnemy(def, slot, total[def.id]! > 1 ? `${def.name} ${'ABCD'[n - 1]}` : def.name), step: def.shifts ? n - 1 : 0 };
     }),
     skills: {},
     upgrades: { ...(cfg.upgrades ?? {}) },
@@ -212,6 +230,7 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
   s.round += 1;
   s.acted = [];
   if (s.facing) s.turned = false;
+  s.turn = { tempo: 0, loud: false, spent: {} };
   s.flags['echo'] = 0;
   if (s.round > 1) {
     const keep = has(s, 'sturmmantel') ? 4 : 0;
@@ -237,6 +256,8 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
   if (s.hazard?.kind === 'shift' && !shiftIsFire(s.round)) for (const e of alive(s.enemies)) gainBlock(ev, e, s.hazard.block);
   for (const e of alive(s.enemies)) {
     e.lostThisRound = 0;
+    delete e.reacted;
+    delete e.lastHitBy;
     planIntent(s, e);
     ev.push({ type: 'intentChanged', actorId: e.uid, intent: e.intent, reason: 'planned' });
   }
@@ -296,7 +317,12 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
   switch (m.kind) {
     case 'attack': {
       const target = pickHero(s, m.pick ?? 'random');
-      return { kind: 'attack', targetId: target.uid, damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }) };
+      const order = m.order && !e.ordered ? favourite(s) : undefined;
+      if (order) e.ordered = true;
+      return {
+        kind: 'attack', targetId: target.uid, damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }),
+        ...(m.bonus && { bonus: m.bonus }), ...(m.pick === 'busiest' && { tracks: true }), ...(order && { order }),
+      };
     }
     case 'sweep':
       return { kind: 'sweep', damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }) };
@@ -313,9 +339,23 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       return { kind: 'buff', amount: m.amount, ...(m.all && { all: true }) };
     case 'block':
       return { kind: 'block', amount: m.amount };
+    case 'flee':
+      return { kind: 'flee' };
     case 'rest':
       return { kind: 'rest' };
   }
+}
+
+/** Die im Kampf bisher meistgenutzte Fähigkeit, die gerade bereit ist. */
+function favourite(s: BattleState): string | undefined {
+  const uses = (id: string) => s.stats.usesBySkill[id] ?? 0;
+  return alive(s.heroes).flatMap((h) => heroById[h.defId]!.skills.map((k) => k.id)).filter((id) => skillInfo(s, id).ready).sort((a, b) => uses(b) - uses(a))[0];
+}
+
+/** Der Held mit der meisten in dieser Runde eingesetzten Energie. */
+function busiest(s: BattleState): HeroUnit | undefined {
+  const spent = (h: HeroUnit) => s.turn?.spent[h.uid] ?? 0;
+  return alive(s.heroes).filter((h) => spent(h) > 0).sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
 }
 
 function lowestHero(s: BattleState): HeroUnit | undefined {
@@ -329,6 +369,7 @@ function pickHero(s: BattleState & HasRng, how: TargetPick): HeroUnit {
       return list[0]!;
     case 'lowest':
       return lowestHero(s)!;
+    case 'busiest':
     case 'highest':
       return [...list].sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0]!;
     case 'wounded': {
@@ -392,6 +433,15 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
   return amount;
 }
 
+/** Verlässt das Feld. Das zählt nicht als Sieg über ihn und löst nichts aus. */
+function retreat(ev: BattleEvent[], e: EnemyUnit): void {
+  e.hp = 0;
+  e.block = 0;
+  e.marked = false;
+  ev.push({ type: 'retreated', targetId: e.uid });
+  setIntent(ev, e, null, 'defeated');
+}
+
 function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): void {
   u.block = 0;
   if (u.side === 'hero') {
@@ -403,13 +453,14 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
   ev.push({ type: 'defeated', targetId: u.uid });
   if (u.side === 'enemy') {
     setIntent(ev, u, null, 'defeated');
+    const { bounty } = s.defs[u.uid]!;
+    if (bounty) {
+      s.loot = (s.loot ?? 0) + bounty;
+      ev.push({ type: 'loot', targetId: u.uid, amount: bounty });
+    }
     for (const e of alive(s.enemies)) {
       if (e.caller === u.uid && s.defs[u.uid]!.summon) {
-        e.hp = 0;
-        e.block = 0;
-        e.marked = false;
-        ev.push({ type: 'retreated', targetId: e.uid });
-        setIntent(ev, e, null, 'defeated');
+        retreat(ev, e);
       } else if (!e.oath && s.defs[e.uid]!.oath?.when === u.defId) e.oath = 'due';
     }
   }
@@ -470,6 +521,13 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           s.flags['korall'] = 1;
           relicEvent(ev, 'korallfaden');
           raw += 5;
+        }
+        const r = s.defs[e.uid]!.reacts;
+        if (r && !e.reacted && (r.kind === 'plate' ? raw >= r.from : r.kind === 'parry' && e.lastHitBy === actor.uid)) {
+          const { less } = r as Extract<Reaction, { less: number }>;
+          e.reacted = true;
+          raw = Math.max(0, raw - less);
+          ev.push({ type: 'reaction', actorId: e.uid, kind: r.kind, amount: less });
         }
         const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked);
         s.stats.damageByHero[actor.uid] = (s.stats.damageByHero[actor.uid] ?? 0) + lost;
@@ -534,13 +592,15 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       const by = it.kind === 'sweep' ? (fx.sweepAmount ?? SWEEP_DISRUPT) : fx.amount;
       const next = { ...it, damage: Math.max(0, it.damage - by) };
       if (fx.stripRider) delete next.rider;
+      if (next.kind === 'attack') delete next.order;
       setIntent(ev, target, next, 'weakened');
       return;
     }
     case 'redirectIntent': {
       if (target?.side !== 'enemy' || target.intent?.kind !== 'attack') return;
       const to = alive(s.heroes).sort((a, b) => b.block - a.block || a.slot - b.slot)[0]!;
-      const { origTargetId: _drop, ...rest } = target.intent;
+      // Eine ausdrückliche Umlenkung gilt, auch wenn der Angriff sonst sein Ziel nachführt.
+      const { origTargetId: _drop, tracks: _tracks, ...rest } = target.intent;
       setIntent(ev, target, { ...rest, targetId: to.uid }, 'redirected');
       gainBlock(ev, to, fx.blockBonus);
       return;
@@ -548,7 +608,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     case 'reflectIntent': {
       if (target?.side !== 'enemy' || target.intent?.kind !== 'attack') return;
       const others = alive(s.enemies).filter((e) => e.uid !== target.uid).sort((a, b) => a.hp - b.hp || a.slot - b.slot);
-      const it = target.intent;
+      const { tracks: _tracks, ...it } = target.intent;
       const wasHero = s.heroes.some((h) => h.uid === it.targetId);
       setIntent(ev, target, { ...it, targetId: (others[0] ?? target).uid, origTargetId: wasHero ? it.targetId : it.origTargetId }, 'redirected');
       return;
@@ -590,6 +650,11 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   s.stats.usesBySkill[a.skillId] = (s.stats.usesBySkill[a.skillId] ?? 0) + 1;
   if (!s.acted.includes(actor.uid)) s.acted.push(actor.uid);
   ev.push({ type: 'skillUsed', actorId: actor.uid, skillId: a.skillId, targetId: target?.uid, cost: info.cost });
+  const turn = (s.turn ??= { tempo: 0, loud: false, spent: {} });
+  turn.spent[actor.uid] = (turn.spent[actor.uid] ?? 0) + info.cost;
+  if (info.cost >= LOUD_COST) turn.loud = true;
+  if (info.def.effects.some((fx) => fx.type === 'damage')) turn.tempo = Math.min(MAX_TEMPO, turn.tempo + 1);
+  else if (group || target?.side === 'hero') turn.tempo = Math.max(0, turn.tempo - 1);
   if (actor.jam) {
     actor.jam = false;
     ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'jam' });
@@ -606,7 +671,34 @@ export function useSkill(state: BattleState, a: Action): UseResult {
     if (s.phase !== 'player') break;
     applyEffect(s, ev, actor, fx, target, group, shields);
   }
+  if (s.phase === 'player') enemiesNotice(s, ev, actor, a.skillId);
   return { ok: true, state: s, events: ev };
+}
+
+/** Was die Gegner nach einer vollständig ausgeführten Fähigkeit daraus machen. */
+function enemiesNotice(s: BattleState, ev: BattleEvent[], actor: HeroUnit, skillId: string): void {
+  const struck = new Set(ev.map((x) => (x.type === 'damage' && x.cause === 'skill' && x.amount > 0 ? x.targetId : '')));
+  for (const e of alive(s.enemies)) {
+    const r = s.defs[e.uid]!.reacts;
+    if (r && struck.has(e.uid)) {
+      if (r.kind === 'phase' && !e.reacted && e.lastHitBy === actor.uid) {
+        e.reacted = true;
+        ev.push({ type: 'reaction', actorId: e.uid, kind: 'phase', amount: r.block });
+        gainBlock(ev, e, r.block);
+      }
+      e.lastHitBy = actor.uid;
+    }
+    const it = e.intent;
+    if (it?.kind !== 'attack') continue;
+    if (it.order === skillId) {
+      s.skills[skillId]!.readyRound += 1;
+      const { order: _drop, ...rest } = it;
+      e.intent = rest;
+      ev.push({ type: 'ordered', actorId: e.uid, skillId });
+    }
+    const to = it.tracks ? busiest(s) : undefined;
+    if (to && to.uid !== it.targetId) setIntent(ev, e, { ...(e.intent as typeof it), targetId: to.uid }, 'retarget');
+  }
 }
 
 /** Freies Drehen: beliebig oft, solange in dieser Runde noch keine gezielte Aktion den Blick festgelegt hat. */
@@ -626,6 +718,12 @@ export function endRound(state: BattleState): StepResult {
   if (has(s, 'taktgeber') && s.energy > 0) bonus += relicEvent(ev, 'taktgeber');
   if (has(s, 'doppelschluessel') && s.acted.length >= 4) bonus += relicEvent(ev, 'doppelschluessel');
   s.energy = 0;
+  // Ab hier steht der Zuschlag fest: Was früher Zuschlagende am Ziel ändern, zählt nicht mehr.
+  for (const e of alive(s.enemies)) {
+    if (e.intent?.kind !== 'attack' || !e.intent.bonus) continue;
+    const { bonus: _drop, ...rest } = e.intent;
+    e.intent = { ...rest, damage: rest.damage + bonusOf(s, e) };
+  }
 
   for (const h of s.heroes) {
     if (h.hp <= 0) continue;
@@ -700,6 +798,10 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
       return;
     case 'summon':
       return spawn(s, ev, s.defs[e.uid]!.summon!.unit, e);
+    case 'flee':
+      retreat(ev, e);
+      checkEnd(s, ev);
+      return;
     case 'charge':
     case 'rest':
       return;

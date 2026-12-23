@@ -1,20 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { alive, createBattle, endRound, forecast, previewAction, setFacing, useSkill } from '../src/core/battle';
+import { alive, endRound, forecast, previewAction, setFacing, useSkill } from '../src/core/battle';
 import type { BattleConfig } from '../src/core/battle';
-import type { BattleEvent, BattleState, EnemyDef, Intent } from '../src/core/types';
+import type { BattleEvent, BattleState, Intent } from '../src/core/types';
 import { enemyById } from '../src/content/enemies';
 import { worlds } from '../src/content/worlds';
 import * as R from '../src/core/run';
 import { loadRun, serializeRun } from '../src/core/save';
 import { bestRound } from '../scripts/bot';
+import { act, battle, dummy } from './util';
 
-const dummy = (over: Partial<EnemyDef> = {}): EnemyDef => ({ id: 'dummy', name: 'Attrappe', maxHp: 40, tier: 'normal', script: [{ kind: 'rest' }], line: '', ...over });
-const battle = (enemies: EnemyDef[], over: Partial<BattleConfig> = {}): BattleState => createBattle({ seed: 7, team: ['kael', 'nyra', 'veyr', 'sera'], enemies, ...over }).state;
-const act = (s: BattleState, skillId: string, targetId?: string) => {
-  const r = useSkill(s, { actorId: skillId.split('_')[0]!, skillId, targetId });
-  if (!r.ok) throw new Error(`${skillId}: ${r.reason}`);
-  return r;
-};
 const next = (s: BattleState) => endRound(s).state;
 const kinds = (s: BattleState) => s.enemies.map((e) => e.intent?.kind ?? null);
 const count = (ev: BattleEvent[], type: BattleEvent['type']) => ev.filter((e) => e.type === type).length;
@@ -215,5 +209,14 @@ describe('Die drei Bosskämpfe', () => {
       }
       expect(r.battle!.phase).not.toBe('player');
     }
+  });
+
+  test('ein Eid im Spielstand gilt nur, wenn der Gegner ihn auch hat', () => {
+    let r = R.newRun({ seed: 'eid' });
+    r = R.enterNode(r, R.availableNodes(r)[0]!);
+    const text = (oath: unknown) => { const x = structuredClone(r); Object.assign(x.battle!.enemies[0]!, { defId: 'nebellaeufer', oath }); x.battle!.defs['e0'] = structuredClone(enemyById['nebellaeufer']!); return serializeRun(x); };
+    expect(loadRun(text(undefined))).not.toBeNull();
+    expect(loadRun(text('due'))).toBeNull();
+    expect(loadRun(text('quatsch'))).toBeNull();
   });
 });

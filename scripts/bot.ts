@@ -19,16 +19,16 @@ export function actions(s: BattleState): Action[] {
 }
 
 function value(s: BattleState): number {
-  if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5;
+  if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5 + (s.loot ?? 0) * 0.5;
   if (s.phase === 'lost') return -10_000;
-  let v = 0;
+  let v = (s.loot ?? 0) * 0.5;
   for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) : -30;
   for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0);
   if (s.skills['sera_reserve']?.uses) v -= 5 * s.skills['sera_reserve'].uses;
   return v;
 }
 
-const key = (s: BattleState) => JSON.stringify([s.facing, s.energy, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent]), s.skills]);
+const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted]), s.skills]);
 
 /** Strahlsuche über die Zugfolge einer Runde, bewertet nach der echten Gegnerphase. `turn` ist der freie Blickwechsel vor dem ersten Zug. */
 export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Action[]; turn?: Flank } {

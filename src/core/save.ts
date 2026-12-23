@@ -28,16 +28,19 @@ function isMap(m: unknown): boolean {
   return m['nodes'].every((n: unknown) => isObj(n) && typeof n['id'] === 'string' && int(n['layer']) && Number.isFinite(n['col']) && ['battle', 'elite', 'rest', 'event', 'shop', 'boss'].includes(String(n['type'])) && list(n['next'], (x) => ids.has(x)));
 }
 
+/** `wuestenschatten` hieß der zweite Boss vor der Aufteilung in zwei Klauen; laufende Kämpfe damit gehen weiter. */
 function isBattle(b: unknown, team: unknown[]): boolean {
   if (!isObj(b) || !isObj(b['defs']) || !['player', 'won', 'lost'].includes(String(b['phase']))) return false;
   const defs = b['defs'];
   const unit = (u: unknown): u is Obj => isObj(u) && typeof u['uid'] === 'string' && typeof u['name'] === 'string' && int(u['slot']) && int(u['maxHp'], 1) && int(u['hp'], 0, u['maxHp']) && int(u['block']);
   const heroes = list(b['heroes'], (u) => unit(u) && team.includes(u['defId']) && int(u['wound']) && typeof u['jam'] === 'boolean');
-  const enemies = list(b['enemies'], (u) => unit(u) && known(enemyById)(u['defId']) && Object.hasOwn(defs, u['uid'] as string) && int(u['step']) && (u['intent'] === null || (isObj(u['intent']) && typeof u['intent']['kind'] === 'string')));
+  const enemies = list(b['enemies'], (u) => unit(u) && (known(enemyById)(u['defId']) || u['defId'] === 'wuestenschatten') && Object.hasOwn(defs, u['uid'] as string) && (u['oath'] === undefined || (['due', 'done'].includes(String(u['oath'])) && isObj((defs[u['uid'] as string] as Obj)['oath']))) && int(u['step']) && (u['intent'] === null || (isObj(u['intent']) && typeof u['intent']['kind'] === 'string')));
   return heroes && enemies && (b['heroes'] as unknown[]).length === team.length && (b['enemies'] as unknown[]).length > 0
     && dict(defs, (d) => isObj(d) && Array.isArray(d['script']) && d['script'].length > 0)
     && dict(b['skills'], (x, k) => Object.hasOwn(skillById, k) && isObj(x) && typeof x['readyRound'] === 'number' && int(x['uses']))
     && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
+    && (b['loot'] === undefined || int(b['loot']))
+    && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
     && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isCounter(b['flags']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
 }

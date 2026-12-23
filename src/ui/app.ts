@@ -8,6 +8,7 @@ import { arenaUrl, preload, setIllustrated } from './art';
 import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
+import { introduce } from './text';
 import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
 import { setMood, setSound, sfx, unlockSound } from './sound';
@@ -157,8 +158,10 @@ export class App {
   private playBattle(): void {
     const r = this.run!;
     if (r.battle!.phase !== 'player') return this.afterBattle(r.battle!);
+    const news = this.meta.tutorialDone && r.battle!.round === 1 ? introduce(Object.values(r.battle!.defs), this.meta.met) : null;
+    if (news) this.change({ met: [...this.meta.met, news.id] });
     const view = new BattleView({
-      state: r.battle!, act: r.act, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id) : null,
+      state: r.battle!, act: r.act, intro: news?.text, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id) : null,
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
       tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r), this.menuButton()),
       onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },

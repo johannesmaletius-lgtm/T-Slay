@@ -21,6 +21,11 @@ const turn = (deg: number, s: string, x = 32, y = 32): string => `<g transform="
 /** Kreis als Teilpfad, zum Stanzen. */
 const hole = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
 
+/** Zeichnung aus dem 24er-Raster von James (Paket P5), Linien kräftiger für kleine Größen. */
+const line24 = (bone: string, sun: string): string =>
+  `<g transform="scale(2.667)" fill="none" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><g stroke="currentColor">${bone}</g><g stroke="${ACC}">${sun}</g></g>`;
+const d = (path: string): string => `<path d="${path}"/>`;
+
 const speaker = p('M5 23H16L32 9V55L16 41H5Z');
 
 const drawings: Record<string, string> = {
@@ -104,6 +109,13 @@ const drawings: Record<string, string> = {
     c(32.5, 49.5, 4, ACC),
 
   summon: c(23, 17, 11) + p('M4 57C4 41 11 33 23 33S42 41 42 57Z') + p('M46 13H53V22H62V29H53V38H46V29H37V22H46Z', ACC),
+  phase: line24(d('M12 2.5 20 6v6c0 4.5-3 7.7-8 9.5C7 19.7 4 16.5 4 12V6z'), d('M7.5 9.5h9M7.5 14.5h9')),
+  tracks: line24(d('M2.5 12s3.7-6 9.5-6 9.5 6 9.5 6-3.7 6-9.5 6-9.5-6-9.5-6z'), d('m12 9.5 2.5 2.5-2.5 2.5L9.500 12z')),
+  tempo: line24(d('M2.5 19h19M4 14.500c1.700-1.600 3.400-1.600 5 0s3.400 1.600 5 0 3.400-1.600 6 0'), d('M5 8.500 7 6l2 2.500m2 0L13 5l2 3.500m2 0 2-2.500 2 2.500')),
+  bounty: line24(d('M12 2.800c-2.700 4-6.500 7.700-6.500 11.600a6.500 6.500 0 0 0 13 0C18.500 10.500 14.700 6.800 12 2.800z'), d('M9 15h6')),
+  order: line24(d('M3 5h18v14H3zM7 10h4M7 14h4'), d('M16 8.500v4M16 16h.01')),
+  plate: p('M18 5H46L60 30L46 59H18L4 30ZM23 13L13 30L23 51H29L35 35L27 29L33 13ZM41 13L36 26L44 32L38 51H41L51 30Z'),
+  flee: p('M4 26H34V13L60 32L34 51V38H4Z') + p('M4 46H20V53H4ZM4 11H20V18H4Z', ACC),
   oath: ring(22, 32, 14, 7) + ring(43, 32, 14, 7, ACC),
 
   // ------------------------------------------------------------ Kartenpunkte

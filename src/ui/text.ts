@@ -1,7 +1,7 @@
 /** Alle Texte zu Regeln entstehen aus den Daten, damit Zahlen nie veralten. */
 import { enemyById } from '../content/enemies';
-import { FACING_GUARD, MARK_BONUS, MARK_BONUS_OIL, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
-import type { BattleState, Effect, EnemyDef, Flank, Intent, Move, SkillDef } from '../core/types';
+import { FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
+import type { BattleState, Bonus, Effect, EnemyDef, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
 
@@ -42,12 +42,13 @@ export function moveText(m: Move): string {
     case 'guard': return `Schützt Verbündeten ${m.amount}`;
     case 'buff': return `${m.all ? 'Alle' : 'Selbst'} +${m.amount} Schaden`;
     case 'charge': return `Lädt auf, Abbruch ab ${m.threshold} LP`;
+    case 'flee': return 'Zieht ab';
     case 'rest': return 'Wartet';
   }
 }
 
 export function moveValue(m: Move): string {
-  return m.kind === 'attack' || m.kind === 'sweep' ? String(m.damage) : m.kind === 'charge' || m.kind === 'rest' ? '' : String(m.amount);
+  return m.kind === 'attack' || m.kind === 'sweep' ? String(m.damage) : m.kind === 'charge' || m.kind === 'rest' || m.kind === 'flee' ? '' : String(m.amount);
 }
 
 export function intentSentence(s: BattleState, it: Intent): string {
@@ -58,7 +59,8 @@ export function intentSentence(s: BattleState, it: Intent): string {
     case 'block': return `erhält ${it.amount} Block`;
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;
     case 'buff': return `gibt ${it.all ? 'allen Gegnern' : 'sich selbst'} dauerhaft +${it.amount} Schaden`;
-    case 'charge': return `lädt einen schweren Schlag auf. ${it.threshold} LP-Verlust in dieser Runde brechen ihn ab`;
+    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
+    case 'flee': return 'zieht sich zurück. Danach ist er weg, ohne Schaden zu machen';
     case 'summon': return `ruft Verstärkung: ${it.name} mit ${it.hp} LP. In dieser Runde greift er nicht an`;
     case 'rest': return it.broken ? 'ist aus dem Takt und setzt aus' : 'wartet ab';
   }
@@ -83,28 +85,77 @@ export function statusText(id: string, relics: readonly string[]): string {
 export const flankText: Record<Flank, string> = { left: 'links', right: 'rechts' };
 const both = (hp = 0, strength = 0) => [hp ? `+${hp} LP` : '', strength ? `+${strength} Schaden` : ''].filter(Boolean).join(' und ');
 
-/** Besonderheiten eines Gegners in ganzen Sätzen, für Infofeld und Handbuch. */
-export function traits(d: EnemyDef): string[] {
-  const out: string[] = [];
-  if (d.flank) out.push(`Greift immer von ${flankText[d.flank]} an. Schaut ihr nach ${flankText[d.flank]}, trifft jeden ${FACING_GUARD} Schaden weniger.`);
-  if (d.summon) out.push(`Ruft bei ${d.summon.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP je einmal: ${d.summon.unit.name}, ${d.summon.unit.maxHp} LP. Der Ruf kostet einen Angriff.`);
-  if (d.oath) {
-    const who = enemyById[d.oath.when]?.name ?? 'der Partner';
-    out.push(d.oath.call ? `Fällt ${who}, kommt in der nächsten Runde einmal Ersatz: ${d.oath.call.name}, ${d.oath.call.maxHp} LP.` : `Fällt ${who}, gibt es in der nächsten Runde einmalig ${both(d.oath.hp, d.oath.strength)}.`);
+export interface Trait { name: string; text: string }
+
+const bonusTrait: Record<Bonus['when'], (n: number) => Trait> = {
+  open: (n) => ({ name: 'Sperrspitze', text: `+${n} Schaden, wenn das Ziel am Rundenende weniger als ${OPEN_BLOCK} Block hat.` }),
+  wounded: (n) => ({ name: 'Blut im Nebel', text: `+${n} Schaden, wenn das Ziel am Rundenende noch verwundet ist.` }),
+  tempo: (n) => ({ name: 'Staubresonanz', text: `Jeder eurer Angriffe gibt seinem Schlag +${n} Schaden, höchstens +${n * MAX_TEMPO}. Reiner Schutz nimmt ${n} zurück.` }),
+  loud: (n) => ({ name: 'Linsenladung', text: `+${n} Schaden, sobald ihr in der Runde eine Fähigkeit für ${LOUD_COST} oder mehr Energie einsetzt.` }),
+};
+
+/** Stand des Zuschlags in wenigen Worten, für die Absicht über dem Gegner. */
+export function bonusNote(b: Bonus, now: number): string {
+  switch (b.when) {
+    case 'open': return now ? `+${now}, kaum Block` : `+${b.amount} abgewehrt`;
+    case 'wounded': return now ? `+${now} auf die Wunde` : `+${b.amount} nur bei Wunde`;
+    case 'tempo': return now ? `+${now} durch Beben` : `+${b.amount} je Angriff`;
+    case 'loud': return now ? `+${now} Licht` : `+${b.amount} ab ${LOUD_COST} Energie`;
   }
-  if (d.script2) out.push(`Ab ${Math.round((d.phaseAt ?? 0.5) * 100)} % LP ändert sich das Muster.`);
-  if (d.scriptAlone) out.push('Allein gilt ein anderes Muster.');
+}
+
+/** Reagiert ein Gegner auf Treffer, dann so. */
+export function reactionTrait(r: Reaction): Trait {
+  switch (r.kind) {
+    case 'phase': return { name: 'Phasenpanzer', text: `Nimmt ihm derselbe Held zweimal nacheinander LP, erhält er ${r.block} Block. Einmal je Runde.` };
+    case 'plate': return { name: 'Spröde Platte', text: `Der erste Treffer ab ${r.from} Schaden verliert ${r.less}. Dann ist sie bis zur nächsten Runde gebrochen.` };
+    case 'parry': return { name: 'Parade', text: `Trifft derselbe Held zweimal nacheinander, verliert der zweite Treffer ${r.less} Schaden. Einmal je Runde.` };
+  }
+}
+
+/** Steht der Partner aus dem Eid überhaupt mit im Feld? */
+export const hasPartner = (d: EnemyDef, defs: EnemyDef[]): boolean => !!d.oath && defs.filter((o) => o.id === d.oath!.when).length > (d.id === d.oath.when ? 1 : 0);
+
+/** Besonderheiten eines Gegners in ganzen Sätzen, für Infofeld und Handbuch. */
+export function traits(d: EnemyDef): Trait[] {
+  const out: Trait[] = [];
+  const attacks = d.script.filter((m) => m.kind === 'attack');
+  if (d.flank) out.push({ name: 'Flanke', text: `Greift immer von ${flankText[d.flank]} an. Schaut ihr nach ${flankText[d.flank]}, trifft jeden ${FACING_GUARD} Schaden weniger.` });
+  if (d.reacts) out.push(reactionTrait(d.reacts));
+  const bonus = attacks.find((m) => m.bonus)?.bonus;
+  if (bonus) out.push(bonusTrait[bonus.when](bonus.amount));
+  if (attacks.some((m) => m.pick === 'busiest')) out.push({ name: 'Messwerk', text: 'Der schwere Schlag trifft den Helden, der in der Runde am meisten Energie eingesetzt hat.' });
+  if (attacks.some((m) => m.order)) out.push({ name: 'Taktbefehl', text: 'Verbietet einmal eure meistgenutzte Fähigkeit. Setzt ihr sie trotzdem ein, braucht sie 1 Runde länger.' });
+  const call = d.script.find((m, i) => m.kind === 'charge' && d.script[i + 1]?.kind === 'buff');
+  if (call?.kind === 'charge') out.push({ name: 'Rufcode', text: `Kündigt eine Verstärkung für alle an. ${call.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
+  if (d.bounty) out.push({ name: 'Wasserpfand', text: `Zieht nach zwei Angriffen ab. Besiegt ihr ihn vorher, gibt es ${d.bounty} Wasser extra.` });
+  if (d.shifts) out.push({ name: 'Wechselschicht', text: 'Mehrere arbeiten versetzt: Einer schlägt, einer stört, einer ruht.' });
+  if (d.summon) out.push({ name: 'Verstärkung', text: `Ruft bei ${d.summon.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP je einmal: ${d.summon.unit.name}, ${d.summon.unit.maxHp} LP. Der Ruf kostet einen Angriff.` });
+  if (d.oath) {
+    const who = d.oath.when === d.id ? 'der andere' : enemyById[d.oath.when]?.name ?? 'der Partner';
+    out.push(d.oath.call ? { name: 'Ersatz', text: `Fällt ${who}, kommt in der nächsten Runde einmal ${d.oath.call.name}, ${d.oath.call.maxHp} LP.` } : { name: 'Letzte Pflicht', text: `Fällt ${who}, gibt es in der nächsten Runde einmalig ${both(d.oath.hp, d.oath.strength)}.` });
+  }
+  if (d.script2) out.push({ name: 'Zweite Haltung', text: `Ab ${Math.round((d.phaseAt ?? 0.5) * 100)} % LP ändert sich das Muster.` });
+  if (d.scriptAlone) out.push({ name: 'Allein', text: 'Steht niemand mehr neben ihm, gilt ein anderes Muster.' });
   return out;
 }
 
-/** Kurze Erklärung der neuen Regel zu Beginn eines Kampfes. */
+/** Kurze Erklärung der wichtigsten Regel zu Beginn eines Bosskampfs. */
 export function openingHint(defs: EnemyDef[]): string {
   if (defs.some((d) => d.flank)) return `Wohin ihr schaut, trifft euch ${FACING_GUARD} Schaden weniger. Gezielte Aktionen drehen euch zum Ziel.`;
-  const caller = defs.find((d) => d.summon), sworn = defs.find((d) => d.oath);
+  const caller = defs.find((d) => d.summon), sworn = defs.find((d) => d.tier === 'boss' && hasPartner(d, defs));
   if (caller) return `Bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP ruft er Verstärkung. In dieser Runde greift er nicht an.`;
-  if (sworn?.oath?.call) return `Fällt ${enemyById[sworn.oath.when]!.name} zuerst, kommt einmal Ersatz.`;
   if (sworn) return `Fällt einer, bekommt der andere einmalig ${both(sworn.oath!.hp, sworn.oath!.strength)}.`;
   return '';
+}
+
+/** Der erste Gegner, dessen Eigenart noch niemand erklärt hat. */
+export function introduce(defs: EnemyDef[], met: readonly string[]): { id: string; text: string } | null {
+  for (const d of defs) {
+    const own = met.includes(d.id) ? undefined : traits({ ...d, oath: hasPartner(d, defs) ? d.oath : undefined, scriptAlone: undefined })[0];
+    if (own) return { id: d.id, text: `${d.name}, ${own.name}: ${own.text}` };
+  }
+  return null;
 }
 
 export const nodeText: Record<NodeType, string> = { battle: 'Kampf', elite: 'Elite', rest: 'Lager', event: 'Ereignis', shop: 'Karawane', boss: 'Boss' };

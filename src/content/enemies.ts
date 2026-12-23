@@ -5,27 +5,37 @@ const wachposten: EnemyDef = {
   script: [{ kind: 'guard', amount: 5 }, { kind: 'attack', damage: 6 }],
 };
 
+const nachruecker: EnemyDef = {
+  id: 'nachruecker', name: 'Nachrücker', maxHp: 12, tier: 'normal', look: 'wasserdieb', line: 'Die Drohne hat noch einen im Laderaum.',
+  script: [{ kind: 'attack', damage: 7 }, { kind: 'attack', damage: 6, rider: 'jam' }],
+};
+
 export const enemies: EnemyDef[] = [
   // ---------- Maren: die Wache lernt man lesen ----------
   {
-    id: 'hofgardist', name: 'Hofgardist', maxHp: 24, tier: 'normal', line: 'Schlägt zu, duckt sich, schlägt härter.',
-    script: [{ kind: 'attack', damage: 12 }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 16, pick: 'front' }],
+    id: 'hofgardist', name: 'Hofgardist', maxHp: 22, tier: 'normal', line: 'Schlägt zu, duckt sich, schlägt härter.',
+    script: [{ kind: 'attack', damage: 12 }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 14, pick: 'front' }],
+    reacts: { kind: 'phase', block: 4 },
   },
   {
-    id: 'pikenier', name: 'Pikenier', maxHp: 20, tier: 'normal', line: 'Sucht sich immer die schwächste Stelle.',
-    script: [{ kind: 'attack', damage: 15, pick: 'lowest' }, { kind: 'attack', damage: 11 }, { kind: 'block', amount: 5 }],
+    id: 'pikenier', name: 'Pikenier', maxHp: 18, tier: 'normal', line: 'Sucht sich immer die schwächste Stelle.',
+    script: [{ kind: 'attack', damage: 11, pick: 'lowest', bonus: { when: 'open', amount: 4 } }, { kind: 'attack', damage: 11 }, { kind: 'block', amount: 5 }],
+    oath: { when: 'pikenier', strength: 2 },
   },
   {
     id: 'nebellaeufer', name: 'Nebelläufer', maxHp: 17, tier: 'normal', line: 'Seine Haken hinterlassen Wunden.',
-    script: [{ kind: 'attack', damage: 8, rider: 'wound' }, { kind: 'attack', damage: 12 }],
+    script: [{ kind: 'attack', damage: 8, rider: 'wound' }, { kind: 'attack', damage: 10, pick: 'wounded', bonus: { when: 'wounded', amount: 4 } }],
   },
   {
     id: 'signaltraeger', name: 'Signalträger', maxHp: 19, tier: 'normal', line: 'Allein harmlos. Er ist nur nie allein.',
-    script: [{ kind: 'guard', amount: 7 }, { kind: 'buff', amount: 2, all: true }, { kind: 'attack', damage: 9 }],
+    script: [{ kind: 'guard', amount: 7 }, { kind: 'charge', threshold: 8 }, { kind: 'buff', amount: 2, all: true }, { kind: 'attack', damage: 9 }],
+    scriptAlone: [{ kind: 'attack', damage: 9 }, { kind: 'block', amount: 7 }],
   },
   {
-    id: 'klippenwaechter', name: 'Klippenwächter', maxHp: 72, startBlock: 8, tier: 'elite', line: 'Holt weit aus. Wer ihn dabei trifft, bricht den Schlag.',
-    script: [{ kind: 'attack', damage: 18 }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 32, pick: 'highest', heavy: true }, { kind: 'sweep', damage: 9 }, { kind: 'block', amount: 14 }],
+    id: 'klippenwaechter', name: 'Klippenwächter', maxHp: 70, startBlock: 8, tier: 'elite', line: 'Holt weit aus. Wer ihn dabei trifft, bricht den Schlag.',
+    script: [{ kind: 'attack', damage: 18 }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 30, pick: 'highest', heavy: true }, { kind: 'block', amount: 14 }],
+    phaseAt: 0.5,
+    script2: [{ kind: 'charge', threshold: 14 }, { kind: 'sweep', damage: 18, heavy: true }, { kind: 'rest' }, { kind: 'attack', damage: 18 }],
   },
   wachposten,
   {
@@ -38,24 +48,28 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Sahr: der Sturm trifft alle ----------
   {
-    id: 'staubreiter', name: 'Staubreiter', maxHp: 30, tier: 'normal', line: 'Schnell, und schnell bei den Verwundeten.',
-    script: [{ kind: 'attack', damage: 14, pick: 'lowest' }, { kind: 'attack', damage: 10, rider: 'wound' }, { kind: 'attack', damage: 16 }],
+    id: 'staubreiter', name: 'Staubreiter', maxHp: 28, tier: 'normal', line: 'Schnell, und schnell bei den Verwundeten.',
+    script: [{ kind: 'attack', damage: 10, pick: 'lowest', bonus: { when: 'tempo', amount: 2 } }, { kind: 'attack', damage: 10, rider: 'wound' }, { kind: 'attack', damage: 14 }],
   },
   {
-    id: 'glasskorpion', name: 'Glasskorpion', maxHp: 34, startBlock: 10, tier: 'normal', line: 'Der Panzer zuerst. Dann der Rest.',
-    script: [{ kind: 'attack', damage: 15, rider: 'wound' }, { kind: 'block', amount: 12 }, { kind: 'attack', damage: 20 }],
+    id: 'glasskorpion', name: 'Glasskorpion', maxHp: 30, startBlock: 6, tier: 'normal', line: 'Der Panzer zuerst. Dann der Rest.',
+    script: [{ kind: 'attack', damage: 14, rider: 'wound' }, { kind: 'block', amount: 10 }, { kind: 'attack', damage: 18 }],
+    reacts: { kind: 'plate', from: 9, less: 3 },
   },
   {
-    id: 'wasserdieb', name: 'Wasserdieb', maxHp: 27, tier: 'normal', line: 'Kappt Schläuche. Wer getroffen wird, zahlt drauf.',
-    script: [{ kind: 'attack', damage: 10, rider: 'jam' }, { kind: 'attack', damage: 10, rider: 'jam', pick: 'highest' }, { kind: 'block', amount: 8 }],
+    id: 'wasserdieb', name: 'Wasserdieb', maxHp: 25, tier: 'normal', line: 'Kappt Schläuche. Wer getroffen wird, zahlt drauf.',
+    script: [{ kind: 'attack', damage: 9, rider: 'jam' }, { kind: 'attack', damage: 10, rider: 'jam', pick: 'highest' }, { kind: 'flee' }],
+    bounty: 8,
+  },
+  nachruecker,
+  {
+    id: 'konvoidrohne', name: 'Konvoidrohne', maxHp: 21, tier: 'normal', line: 'Hält ihren Schirm über den Schwächsten.',
+    script: [{ kind: 'guard', amount: 9 }, { kind: 'sweep', damage: 6 }, { kind: 'guard', amount: 8 }, { kind: 'buff', amount: 2, all: true }],
+    oath: { when: 'wasserdieb', call: nachruecker },
   },
   {
-    id: 'konvoidrohne', name: 'Konvoidrohne', maxHp: 26, tier: 'normal', line: 'Hält ihren Schirm über den Schwächsten.',
-    script: [{ kind: 'guard', amount: 11 }, { kind: 'sweep', damage: 7 }, { kind: 'guard', amount: 9 }, { kind: 'buff', amount: 2, all: true }],
-  },
-  {
-    id: 'erntekoloss', name: 'Erntekoloss', maxHp: 112, tier: 'elite', line: 'Er mahlt nicht euch. Ihr steht nur im Weg.',
-    script: [{ kind: 'sweep', damage: 10 }, { kind: 'charge', threshold: 22 }, { kind: 'sweep', damage: 23, heavy: true }, { kind: 'block', amount: 18 }, { kind: 'attack', damage: 22 }],
+    id: 'erntekoloss', name: 'Erntekoloss', maxHp: 105, tier: 'elite', line: 'Er mahlt nicht euch. Ihr steht nur im Weg.',
+    script: [{ kind: 'sweep', damage: 9 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 21, heavy: true }, { kind: 'rest' }, { kind: 'attack', damage: 20 }],
   },
   {
     id: 'wuestenschatten_linke_klaue', name: 'Linke Klaue', maxHp: 85, tier: 'boss', look: 'boss/sahr/claw-left', flank: 'left', line: 'Der Wüstenschatten fegt mit links. Es trifft immer alle.',
@@ -74,24 +88,26 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Noctum: im Takt der Presse ----------
   {
-    id: 'schichtlaeufer', name: 'Schichtläufer', maxHp: 26, tier: 'normal', line: 'Kämpft, weil die Schicht es verlangt.',
+    id: 'schichtlaeufer', name: 'Schichtläufer', maxHp: 23, tier: 'normal', line: 'Kämpft, weil die Schicht es verlangt.',
     script: [{ kind: 'attack', damage: 12 }, { kind: 'attack', damage: 10, rider: 'jam' }, { kind: 'rest' }],
+    shifts: true,
   },
   {
-    id: 'stanzdrohne', name: 'Stanzdrohne', maxHp: 44, startBlock: 8, tier: 'normal', line: 'Presst im Takt. Zählt mit.',
-    script: [{ kind: 'attack', damage: 14 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 30, heavy: true }, { kind: 'block', amount: 12 }],
+    id: 'stanzdrohne', name: 'Stanzdrohne', maxHp: 40, startBlock: 6, tier: 'normal', line: 'Presst im Takt. Zählt mit.',
+    script: [{ kind: 'attack', damage: 13 }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 26, pick: 'busiest', heavy: true }, { kind: 'block', amount: 10 }],
   },
   {
-    id: 'lichtschneider', name: 'Lichtschneider', maxHp: 37, tier: 'normal', line: 'Ein Strich Licht, dann ist es vorbei.',
-    script: [{ kind: 'attack', damage: 20, pick: 'lowest' }, { kind: 'attack', damage: 16, rider: 'wound' }, { kind: 'sweep', damage: 10 }],
+    id: 'lichtschneider', name: 'Lichtschneider', maxHp: 34, tier: 'normal', line: 'Ein Strich Licht, dann ist es vorbei.',
+    script: [{ kind: 'attack', damage: 16, pick: 'lowest', bonus: { when: 'loud', amount: 3 } }, { kind: 'attack', damage: 14, rider: 'wound', bonus: { when: 'loud', amount: 3 } }, { kind: 'sweep', damage: 9 }],
   },
   {
-    id: 'aufseher', name: 'Aufseherin', maxHp: 36, tier: 'normal', line: 'Ihre Stimme gibt den anderen den Takt.',
-    script: [{ kind: 'buff', amount: 3, all: true }, { kind: 'attack', damage: 12, rider: 'jam' }, { kind: 'guard', amount: 12 }, { kind: 'attack', damage: 14 }],
+    id: 'aufseher', name: 'Aufseherin', maxHp: 32, tier: 'normal', line: 'Ihre Stimme gibt den anderen den Takt.',
+    script: [{ kind: 'buff', amount: 2, all: true }, { kind: 'attack', damage: 10, rider: 'jam', order: true }, { kind: 'guard', amount: 10 }, { kind: 'attack', damage: 13 }],
   },
   {
-    id: 'arenachampion', name: 'Championin', maxHp: 155, startBlock: 12, tier: 'elite', line: 'Drei Haltungen. Jede hat eine Lücke.',
-    script: [{ kind: 'block', amount: 20 }, { kind: 'attack', damage: 24, rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'attack', damage: 46, pick: 'highest', heavy: true }, { kind: 'sweep', damage: 14 }],
+    id: 'arenachampion', name: 'Championin', maxHp: 140, startBlock: 10, tier: 'elite', line: 'Drei Haltungen. Jede hat eine Lücke.',
+    script: [{ kind: 'block', amount: 18 }, { kind: 'attack', damage: 22, rider: 'wound' }, { kind: 'charge', threshold: 22 }, { kind: 'attack', damage: 40, pick: 'highest', heavy: true }, { kind: 'sweep', damage: 12 }],
+    reacts: { kind: 'parry', less: 3 },
   },
   {
     id: 'klammer', name: 'Die Klammer', maxHp: 85, startBlock: 12, tier: 'boss', line: 'Steht vor ihm. Immer.',

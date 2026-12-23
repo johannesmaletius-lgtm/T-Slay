@@ -192,7 +192,7 @@ export function finishBattle(run: RunState): RunState {
     return r;
   }
   const base = tier === 'boss' ? 60 : tier === 'elite' ? 38 : 18 + randInt(r, 8);
-  const water = Math.round(base * (r.relics.includes('karawanenmarke') ? 4 / 3 : 1));
+  const water = Math.round(base * (r.relics.includes('karawanenmarke') ? 4 / 3 : 1)) + (b.loot ?? 0);
   r.water += water;
   r.stats.waterEarned += water;
   const promised = r.pending;

@@ -84,6 +84,10 @@
 .bar .notch { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--acc); }
 .st-oath { color: var(--ash); }
 .st-due { color: var(--acc); }
+.st-off { opacity: 0.35; }
+.tag .note { color: var(--ash); }
+.tag.charged .note { color: var(--acc); }
+.skill .lock.order { color: var(--ink); background: var(--acc); }
 
 .flanks { grid-template-columns: minmax(0, 24fr) minmax(0, 52fr) minmax(0, 24fr); column-gap: 0; }
 .flanks .foes { display: contents; }
