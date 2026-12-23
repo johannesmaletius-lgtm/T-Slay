@@ -40,7 +40,7 @@ export function teamScreen(o: { wins: number; team: readonly string[] | undefine
     if (focus) el.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   };
   const el = h('section.screen.team-screen',
-    h('div.head', h('h1', 'Wer geht mit?'), h('p.sub', 'Platz antippen, dann einen Helden. Manche Gegner greifen immer den Vordersten an.')),
+    h('div.head', h('h1', 'Wer bricht auf?'), h('p.sub', 'Platz antippen, dann einen Helden. Manche Gegner greifen immer den Vordersten an.')),
     h('div.content', h('div.stage-side', line, bench), info),
     h('footer.foot', h('span.tiny', o.trip), h('div.actions', reset, h('button.cta.quiet', { type: 'button', onclick: o.onBack }, 'Zurück'), h('button.cta.main', { type: 'button', onclick: () => o.onGo([...team]) }, 'Aufbrechen'))));
   draw();

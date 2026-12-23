@@ -7,7 +7,7 @@
 .face-tab.on .portrait { border-color: var(--acc); }
 
 /* ---------- Teamwahl ---------- */
-.team-screen { min-height: 100%; background: linear-gradient(90deg, rgb(11 11 12 / 0.6), rgb(11 11 12 / 0.9) 58%); }
+.team-screen { min-height: 100%; overflow-x: clip; background: linear-gradient(90deg, rgb(11 11 12 / 0.6), rgb(11 11 12 / 0.9) 58%); }
 .team-screen .head h1 { font-size: clamp(36px, 6vw, 92px); }
 .team-screen .content { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(280px, 1fr); gap: clamp(24px, 4vw, 72px); align-items: end; }
 .stage-side { display: grid; gap: clamp(16px, 2.6vh, 28px); }
@@ -95,7 +95,9 @@
   .team-screen .content { gap: 22px; align-items: start; }
   .stage-side { gap: 10px; }
   .stand { height: 150px; }
-  .bench { gap: 6px; }
+  /* Die Lücke gehört zum Knopf: So bleibt er auch auf 667 px mindestens 40 px breit. */
+  .bench { gap: 0; }
+  .bench .face-tab { padding-inline: 3px; }
   .hero-info { min-height: 0; }
   .hero-info h2 { font-size: 24px; }
   .lesson .cards { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }

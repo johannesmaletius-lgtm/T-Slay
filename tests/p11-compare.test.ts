@@ -100,7 +100,8 @@ describe('Neu auslegen kostet nur bei wirklich neuer Beute', () => {
       expect(a.water).toBe(100);
     }
     expect(same).toBeGreaterThan(0);
-  });
+    // 30.000 Versuche brauchen auf einem beschäftigten Rechner länger als die üblichen fünf Sekunden.
+  }, 20_000);
 });
 
 describe('Bilder der elf neuen Gegner', () => {

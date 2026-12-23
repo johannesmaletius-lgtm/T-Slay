@@ -169,11 +169,13 @@ describe('Begegnungen der Expedition', () => {
 
   const maps = new Map<string, R.RunState['map']>();
   const longMap = (seed: string, a: number) => { const k = `${seed}/${a}`; if (!maps.has(k)) maps.set(k, R.expeditionMap(seed, a)); return structuredClone(maps.get(k)!); };
+  const starts: Record<string, R.RunState> = {};
   /** Betritt einen Kampfknoten direkt, ohne den Weg dorthin zu spielen. */
   const fight = (seed: string, actNo: number, layer: number, mode: R.RunMode = 'expedition') => {
-    const r = R.newRun({ seed, mode });
+    // Der Anfang hängt nur am Seed. Einmal gebaut reicht, sonst dauert das Zeichnen der ersten Karte länger als alles andere.
+    const r = structuredClone((starts[`${seed}/${mode}`] ??= R.newRun({ seed, mode })));
     r.act = actNo;
-    r.map = mode === 'expedition' ? longMap(seed, actNo) : r.map;
+    if (mode === 'expedition') r.map = longMap(seed, actNo);
     const node = r.map.nodes.find((n) => n.layer === layer)!, before = r.map.nodes.find((n) => n.layer === layer - 1);
     node.type = 'battle';
     if (before) { before.next = [node.id]; r.pos = before.id; }
