@@ -1,0 +1,32 @@
+/** Fortschritt und Einstellungen über Runs hinweg. Funktioniert auch ohne Speicher. */
+import { loadRun, serializeRun } from '../core/save';
+import type { RunState } from '../core/run';
+
+export interface Meta {
+  runs: number;
+  wins: number;
+  /** Höchster freigeschalteter Härtegrad. */
+  unlocked: number;
+  tutorialDone: boolean;
+  sound: boolean;
+  fast: boolean;
+  motion: boolean;
+  best: number;
+}
+
+const RUN = 'tslay.run', META = 'tslay.meta';
+const fresh = (): Meta => ({ runs: 0, wins: 0, unlocked: 0, tutorialDone: false, sound: true, fast: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, best: 0 });
+
+const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* Ohne Speicher läuft das Spiel weiter. */ } };
+
+export function loadMeta(): Meta {
+  try {
+    return { ...fresh(), ...(JSON.parse(read(META) ?? '{}') as Partial<Meta>) };
+  } catch {
+    return fresh();
+  }
+}
+export const saveMeta = (m: Meta): void => write(META, JSON.stringify(m));
+export const loadSavedRun = (): RunState | null => loadRun(read(RUN));
+export const saveRun = (r: RunState | null): void => write(RUN, r ? serializeRun(r) : null);

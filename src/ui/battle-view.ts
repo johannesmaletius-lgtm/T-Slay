@@ -1,0 +1,662 @@
+import {
+  alive, chargedDamage, endRound, forecast, has, legalTargets, previewAction, reasonText, shiftIsFire, skillInfo, stormIn, unitById, useSkill, validateAction,
+  type Forecast,
+} from '../core/battle';
+import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent } from '../core/types';
+import { heroById, skillById } from '../content/heroes';
+import { worlds } from '../content/worlds';
+import { figureEl, figureSize, portraitEl } from './art';
+import { icon } from './art/icons';
+import { clear, h } from './dom';
+import { sfx } from './sound';
+import { describeSkill, intentSentence, moveText, moveValue, statusInfo } from './text';
+
+export interface BattleViewOptions {
+  state: BattleState;
+  act: number;
+  tier: string;
+  speed: () => number;
+  motion: () => boolean;
+  tutorial: boolean;
+  topRight: HTMLElement;
+  onChange(state: BattleState): void;
+  onEnd(state: BattleState): void;
+  onTutorialDone(): void;
+}
+
+interface UnitEls {
+  root: HTMLButtonElement; fig: HTMLElement; tag: HTMLElement; bar: HTMLElement; fill: HTMLElement; loss: HTMLElement; hp: HTMLElement; block: HTMLElement; status: HTMLElement; chip: HTMLElement; floats: HTMLElement;
+}
+
+const KEYS = ['Q', 'W', 'E'];
+
+export class BattleView {
+  readonly el: HTMLElement;
+  private s: BattleState;
+  private units = new Map<string, UnitEls>();
+  private hero: string;
+  private skill: string | null = null;
+  private inspect: string | null = null;
+  private busy = false;
+  private skip = false;
+  private dead = false;
+  private stage = h('div.stage');
+  private threads = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  private banner = h('div.banner', { 'aria-live': 'polite' });
+  private info = h('aside.info');
+  private hud = h('footer.hud');
+  private roundEl = h('div.round');
+  private hint = h('div.hint', { role: 'status' });
+  private tutorialStep = 0;
+  private abort = new AbortController();
+  private observer: ResizeObserver;
+
+  constructor(private o: BattleViewOptions) {
+    this.s = o.state;
+    this.hero = alive(this.s.heroes)[0]?.uid ?? '';
+    this.threads.classList.add('threads');
+    this.threads.setAttribute('aria-hidden', 'true');
+    const foes = h('div.side.foes', { 'data-count': this.s.enemies.length });
+    const team = h('div.side.team');
+    // Links nach rechts: hinten bis vorne. Slot 0 steht dem Gegner am nächsten.
+    [...this.s.heroes].reverse().forEach((u) => team.append(this.buildUnit(u)));
+    this.s.enemies.forEach((u) => foes.append(this.buildUnit(u)));
+    this.stage.append(this.threads, team, foes, this.banner, this.info);
+    this.el = h('section.battle', { class: `tier-${o.tier}` }, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
+    this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info')) this.cancel(); });
+    this.el.addEventListener('pointerdown', () => { if (this.busy) this.skip = true; });
+    window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
+    this.observer = new ResizeObserver(() => this.drawThreads());
+    this.observer.observe(this.stage);
+    this.sync();
+    if (this.s.round === 1 && this.s.acted.length === 0) void this.showBanner('Runde 1');
+  }
+
+  destroy(): void {
+    this.dead = true;
+    this.abort.abort();
+    this.observer.disconnect();
+  }
+
+  // ---------- Aufbau ----------
+
+  private buildUnit(u: HeroUnit | EnemyUnit): HTMLElement {
+    const size = figureSize(u.defId);
+    const e: UnitEls = {
+      root: h('button.unit', { class: u.side, type: 'button', 'data-uid': u.uid, 'data-def': u.defId, style: `--w:${size.w};--h:${size.h}` }) as HTMLButtonElement,
+      fig: figureEl(u.defId), tag: h('div.tag'), bar: h('div.bar'), fill: h('i.fill'), loss: h('i.loss'), hp: h('span.hp'), block: h('span.block'), status: h('span.status'), chip: h('div.chip'), floats: h('div.floats'),
+    };
+    e.bar.append(e.fill, e.loss);
+    e.root.append(e.tag, h('div.body', h('i.shadow'), e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name', u.name), e.status), e.bar, h('div.row', e.hp, e.block)));
+    e.root.addEventListener('click', () => this.clickUnit(u.uid));
+    e.root.addEventListener('pointerenter', () => { e.root.classList.add('hot'); this.drawThreads(); });
+    e.root.addEventListener('pointerleave', () => { e.root.classList.remove('hot'); this.drawThreads(); });
+    this.units.set(u.uid, e);
+    return e.root;
+  }
+
+  // ---------- Eingabe ----------
+
+  private onKey(e: KeyboardEvent): void {
+    if (document.querySelector('.modal') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (this.busy) { this.skip = true; return; }
+    const k = e.key.toLowerCase();
+    const row = [...this.s.heroes].reverse();
+    if ('1234'.includes(k)) { const u = row[Number(k) - 1]; if (u) this.selectHero(u.uid); }
+    else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const sk = heroById[this.hero]?.skills[KEYS.indexOf(k.toUpperCase())]; if (sk) this.clickSkill(sk.id); }
+    else if (k === 'escape') this.cancel();
+    else if (k === ' ' && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.closest('.unit,.skill'))) { e.preventDefault(); void this.finishRound(); }
+    else return;
+  }
+
+  private selectHero(uid: string): void {
+    const u = unitById(this.s, uid);
+    if (this.busy || !u || u.side !== 'hero' || u.hp <= 0) return;
+    if (this.hero !== uid) sfx.tap();
+    this.hero = uid;
+    this.skill = null;
+    this.inspect = null;
+    this.sync();
+  }
+
+  private clickSkill(skillId: string): void {
+    if (this.busy) return;
+    const v = this.whyNot(skillId);
+    if (v) {
+      sfx.deny();
+      this.say(v);
+      return;
+    }
+    if (this.skill === skillId) {
+      const info = skillInfo(this.s, skillId);
+      const t = legalTargets(this.s, skillId);
+      // Nochmal tippen führt aus, wenn es nichts zu wählen gibt.
+      if (info.def.target === 'all-living-allies') return void this.act(skillId);
+      if (t.length === 1) return void this.act(skillId, t[0]);
+      return this.cancel();
+    }
+    sfx.select();
+    this.skill = skillId;
+    this.inspect = null;
+    if (this.tutorialStep === 0) this.tutorialStep = 1;
+    this.sync();
+  }
+
+  /** Grund für eine Sperre oder null. */
+  private whyNot(skillId: string): string | null {
+    const info = skillInfo(this.s, skillId);
+    const targets = legalTargets(this.s, skillId);
+    const v = validateAction(this.s, { actorId: info.owner, skillId, targetId: targets[0] });
+    if (v.ok) return null;
+    if (v.reason === 'cooldown') return info.usedNow ? 'In dieser Runde schon eingesetzt' : `Wieder bereit in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}`;
+    if (v.reason === 'target') return 'Gerade gibt es dafür kein Ziel';
+    return reasonText[v.reason!];
+  }
+
+  private clickUnit(uid: string): void {
+    if (this.busy) return;
+    const u = unitById(this.s, uid);
+    if (!u || u.hp <= 0) return;
+    if (this.skill) {
+      const group = skillInfo(this.s, this.skill).def.target === 'all-living-allies';
+      if (legalTargets(this.s, this.skill).includes(uid)) return void this.act(this.skill, group ? undefined : uid);
+    }
+    if (u.side === 'hero') return this.selectHero(uid);
+    this.skill = null;
+    this.inspect = this.inspect === uid ? null : uid;
+    sfx.tap();
+    this.sync();
+  }
+
+  private cancel(): void {
+    if (this.busy || (!this.skill && !this.inspect)) return;
+    this.skill = null;
+    this.inspect = null;
+    this.sync();
+  }
+
+  private async act(skillId: string, targetId?: string): Promise<void> {
+    if (this.busy) return;
+    const r = useSkill(this.s, { actorId: skillInfo(this.s, skillId).owner, skillId, targetId });
+    if (!r.ok) { sfx.deny(); this.say(reasonText[r.reason!]); return; }
+    this.skill = null;
+    if (this.tutorialStep === 1) this.tutorialStep = 2;
+    await this.commit(r.state, r.events);
+  }
+
+  private async finishRound(): Promise<void> {
+    if (this.busy || this.s.phase !== 'player') return;
+    this.skill = null;
+    this.inspect = null;
+    if (this.tutorialStep >= 2) this.tutorialStep = this.s.round >= 2 ? 9 : 3;
+    const r = endRound(this.s);
+    await this.commit(r.state, r.events);
+  }
+
+  /** Der neue Zustand gilt sofort und wird gespeichert, erst danach läuft die Darstellung. */
+  private async commit(next: BattleState, events: BattleEvent[]): Promise<void> {
+    this.busy = true;
+    this.skip = false;
+    this.s = next;
+    this.o.onChange(next);
+    this.el.classList.add('busy');
+    clear(this.threads);
+    this.stage.classList.remove('targeting');
+    this.units.forEach((u) => { u.root.classList.remove('legal', 'illegal'); clear(u.chip); u.loss.style.width = '0'; if (u.root.classList.contains('hero')) clear(u.tag); });
+    try {
+      await this.play(events);
+    } finally {
+      if (!this.dead) {
+        this.busy = false;
+        this.el.classList.remove('busy');
+        if ((unitById(this.s, this.hero)?.hp ?? 0) <= 0) this.hero = alive(this.s.heroes)[0]?.uid ?? '';
+        this.sync();
+        if (this.s.phase !== 'player') this.o.onEnd(this.s);
+      }
+    }
+  }
+
+  // ---------- Darstellung ----------
+
+  private sync(): void {
+    const s = this.s;
+    const fc = s.phase === 'player' ? forecast(s) : {};
+    const targets = this.skill ? legalTargets(s, this.skill) : [];
+    this.stage.classList.toggle('targeting', !!this.skill);
+    for (const u of [...s.heroes, ...s.enemies]) {
+      const e = this.units.get(u.uid)!;
+      this.setHp(e, u.hp, u.maxHp);
+      this.setBlock(e, u.block);
+      this.setStatus(e, u);
+      e.root.classList.toggle('down', u.hp <= 0);
+      e.root.classList.toggle('selected', u.uid === this.hero && s.phase === 'player');
+      e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id)));
+      e.root.classList.toggle('legal', targets.includes(u.uid));
+      e.root.classList.toggle('illegal', !!this.skill && !targets.includes(u.uid));
+      e.root.disabled = u.hp <= 0;
+      const f = fc[u.uid];
+      clear(e.chip);
+      if (u.side === 'enemy') this.setIntent(e, u, u.intent);
+      else this.setIncoming(e, u, f);
+      this.setLoss(e, u, f?.loss ?? 0);
+      if (targets.includes(u.uid)) this.setPreview(e, u, fc);
+      e.root.setAttribute('aria-label', this.describeUnit(u, f));
+    }
+    this.renderTop();
+    this.renderHud();
+    this.renderInfo();
+    this.renderHint();
+    requestAnimationFrame(() => this.drawThreads());
+  }
+
+  private describeUnit(u: HeroUnit | EnemyUnit, f?: Forecast): string {
+    if (u.hp <= 0) return `${u.name}, ausgefallen`;
+    const base = `${u.name}, ${u.hp} von ${u.maxHp} LP${u.block ? `, ${u.block} Block` : ''}`;
+    if (u.side === 'enemy') return `${base}, ${u.intent ? intentSentence(this.s, u.intent) : ''}`;
+    return f?.loss ? `${base}, verliert am Rundenende ${f.loss} LP` : base;
+  }
+
+  private setHp(e: UnitEls, hp: number, max: number): void {
+    e.fill.style.width = `${(100 * hp) / max}%`;
+    e.hp.textContent = `${hp}/${max}`;
+    e.root.dataset.hp = String(hp);
+    e.root.dataset.max = String(max);
+  }
+
+  private setBlock(e: UnitEls, block: number): void {
+    e.block.innerHTML = block > 0 ? `${icon('block')}<b>${block}</b>` : '';
+    e.root.classList.toggle('shielded', block > 0);
+  }
+
+  private setLoss(e: UnitEls, u: { hp: number; maxHp: number }, loss: number, active = false): void {
+    const n = Math.min(loss, u.hp);
+    e.loss.style.width = `${(100 * n) / u.maxHp}%`;
+    e.loss.style.left = `${(100 * (u.hp - n)) / u.maxHp}%`;
+    e.loss.classList.toggle('active', active);
+  }
+
+  private setStatus(e: UnitEls, u: HeroUnit | EnemyUnit): void {
+    const list: [string, string | number][] = [];
+    if (u.side === 'enemy') {
+      if (u.marked) list.push(['marked', '']);
+      if (u.strength > 0) list.push(['strength', `+${u.strength}`]);
+    } else {
+      if (u.wound > 0) list.push(['wound', u.wound]);
+      if (u.jam) list.push(['jam', '']);
+    }
+    e.status.innerHTML = list.map(([id, v]) => `<span class="st st-${id}" title="${statusInfo[id]!.name}: ${statusInfo[id]!.text}">${icon(id)}${v}</span>`).join('');
+  }
+
+  private setIntent(e: UnitEls, u: EnemyUnit, it: Intent | null): void {
+    clear(e.tag);
+    e.tag.className = 'tag intent';
+    if (!it || u.hp <= 0) return;
+    e.tag.classList.add(`k-${it.kind}`);
+    const parts: string[] = [];
+    let n = '', sub = '';
+    if (it.kind === 'attack') {
+      n = String(it.damage);
+      sub = unitById(this.s, it.targetId)?.name ?? '';
+      if (it.targetId === u.uid) sub = 'sich selbst';
+      if (it.rider) parts.push(icon(it.rider));
+      if (it.heavy) e.tag.classList.add('heavy');
+    } else if (it.kind === 'sweep') {
+      n = String(it.damage);
+      sub = 'alle';
+      if (it.rider) parts.push(icon(it.rider));
+      if (it.heavy) e.tag.classList.add('heavy');
+    } else if (it.kind === 'block') n = String(it.amount);
+    else if (it.kind === 'guard') { n = String(it.amount); sub = unitById(this.s, it.targetId)?.name ?? ''; }
+    else if (it.kind === 'buff') { n = `+${it.amount}`; sub = it.all ? 'alle' : ''; }
+    else if (it.kind === 'charge') { n = String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
+    else sub = it.broken ? 'aus dem Takt' : 'wartet';
+    e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}</span>${sub ? '<small></small>' : ''}`;
+    const small = e.tag.querySelector('small');
+    if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' ? `→ ${sub}` : sub;
+    e.tag.title = `${u.name} ${intentSentence(this.s, it)}.`;
+  }
+
+  private threatened(uid: string): boolean {
+    return alive(this.s.enemies).some((e) => (e.intent?.kind === 'attack' && e.intent.targetId === uid) || e.intent?.kind === 'sweep');
+  }
+
+  private setIncoming(e: UnitEls, u: HeroUnit, f?: Forecast): void {
+    clear(e.tag);
+    e.tag.className = 'tag incoming';
+    if (!f || u.hp <= 0) return;
+    if (f.dies) { e.tag.classList.add('fatal'); e.tag.innerHTML = `<span class="main">${icon('skull_free_ko')}<b>fällt</b></span>`; }
+    else if (f.loss > 0) e.tag.innerHTML = `<span class="main"><b>−${f.loss}</b></span>`;
+    else if (this.threatened(u.uid)) { e.tag.classList.add('safe'); e.tag.innerHTML = `<span class="main">${icon('check')}<b>gedeckt</b></span>`; }
+  }
+
+  /** Vorschau am Ziel: gleiche Regelroutine wie die echte Aktion. */
+  private setPreview(e: UnitEls, u: HeroUnit | EnemyUnit, now: Record<string, Forecast>): void {
+    const info = skillInfo(this.s, this.skill!);
+    const group = info.def.target === 'all-living-allies';
+    const p = previewAction(this.s, { actorId: info.owner, skillId: this.skill!, targetId: group ? undefined : u.uid });
+    if (!p.ok || !p.after) return;
+    const after = unitById(p.after, u.uid)!;
+    const lines: string[] = [];
+    if (u.side === 'enemy') {
+      const lost = u.hp - after.hp;
+      const attacks = p.events!.some((x) => x.type === 'damage' && x.targetId === u.uid);
+      if (after.hp <= 0) lines.push('<b>besiegt</b>');
+      else if (attacks) lines.push(`<b>−${lost} LP</b>`);
+      if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
+      const a = u.intent, b = (after as EnemyUnit).intent;
+      if (after.hp > 0 && a && b) {
+        if (b.kind === 'rest' && b.broken) lines.push('Schlag bricht ab');
+        else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
+          if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
+          if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || info.def.effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {
+            const t = unitById(p.after, b.targetId)!;
+            const f = forecast(p.after)[t.uid]!;
+            lines.push(`trifft <b>${b.targetId === u.uid ? 'sich selbst' : t.name}</b>${t.side === 'hero' ? `, −${f.loss} LP` : ''}`);
+          }
+        }
+      }
+      const marks = p.events!.some((x) => x.type === 'statusApplied' && x.statusId === 'marked' && x.targetId === u.uid);
+      if (marks && after.hp > 0) lines.push('markiert');
+      this.setLoss(e, u, lost, true);
+    } else {
+      const a = now[u.uid]!, b = p.after.phase === 'player' ? forecast(p.after)[u.uid]! : a;
+      if (after.block > u.block) lines.push(`<b>+${after.block - u.block} Block</b>`);
+      if (after.hp > u.hp) lines.push(`<b>+${after.hp - u.hp} LP</b>`);
+      const h0 = u as HeroUnit, h1 = after as HeroUnit;
+      if (h0.wound && !h1.wound) lines.push('ohne Wunde');
+      if (h0.jam && !h1.jam) lines.push('ohne Störung');
+      if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
+      this.setLoss(e, u, b.loss);
+      if (!lines.length) lines.push('ohne Wirkung');
+    }
+    e.chip.innerHTML = lines.map((l) => `<span>${l}</span>`).join('');
+  }
+
+  private renderTop(): void {
+    const s = this.s, w = worlds[this.o.act]!;
+    let rule = '';
+    if (s.hazard?.kind === 'storm') {
+      const n = stormIn(s);
+      rule = `<span class="rule ${n === 1 ? 'now' : ''}" title="${w.rule}">${icon('storm')}${n === 1 ? `Sturm am Rundenende: ${has(s, 'sandanker') ? 'nur Gegner' : 'alle'} −${s.hazard.damage}` : `Sturm in ${n} Runden`}</span>`;
+    } else if (s.hazard?.kind === 'shift') {
+      const fire = shiftIsFire(s.round);
+      rule = `<span class="rule" title="${w.rule}">${icon(fire ? 'shift_fire' : 'shift_steel')}${fire ? `Drucktakt: Angriffe ${has(s, 'sandanker') ? 'unverändert' : `+${s.hazard.damage}`}` : `Stahltakt: Gegner +${s.hazard.block} Block`}</span>`;
+    }
+    this.roundEl.innerHTML = `<b>${s.round}</b><span>Runde<br>${w.name}</span>${rule}`;
+  }
+
+  private renderHud(): void {
+    const s = this.s, hero = unitById(s, this.hero) as HeroUnit | undefined;
+    clear(this.hud);
+    const row = h('div.portraits', { role: 'group', 'aria-label': 'Helden' });
+    [...s.heroes].reverse().forEach((u, i) => {
+      const usable = u.hp > 0 && heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id));
+      row.append(h('button.pick', { type: 'button', class: [u.uid === this.hero ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent'].join(' '), 'aria-pressed': u.uid === this.hero, 'aria-label': `${u.name} wählen, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
+    });
+    const skills = h('div.skills', { role: 'group', 'aria-label': `Fähigkeiten von ${hero?.name ?? ''}` });
+    if (hero) heroById[hero.defId]!.skills.forEach((sk, i) => {
+      const info = skillInfo(s, sk.id), why = this.whyNot(sk.id);
+      const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
+      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
+        h('span.glyph', { html: icon(sk.id) }),
+        h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def))),
+        h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
+        lock ? h('span.lock', lock) : h('kbd', KEYS[i]!)));
+    });
+    const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
+    const over = s.phase !== 'player';
+    const playable = !over && s.heroes.some((u) => u.hp > 0 && heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id)));
+    this.hud.append(row, skills, h('div.end',
+      h('div.energy', { html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
+      h('button.cta', { type: 'button', class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
+  }
+
+  private renderInfo(): void {
+    clear(this.info);
+    const u = this.inspect ? (unitById(this.s, this.inspect) as EnemyUnit | undefined) : undefined;
+    this.info.classList.toggle('open', !!u && u.hp > 0);
+    if (!u || u.hp <= 0) return;
+    const def = this.s.defs[u.uid]!;
+    const script = u.phase === 2 ? def.scriptAlone! : u.phase === 1 ? def.script2! : def.script;
+    const cur = (u.step - 1 + script.length) % script.length;
+    const next = u.phase === 0 && def.script2 ? `Ab ${Math.round((def.phaseAt ?? 0.5) * 100)} % LP ändert sich das Muster.` : u.phase !== 2 && def.scriptAlone ? 'Allein kämpft er anders.' : '';
+    this.info.append(
+      h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: () => this.cancel() }),
+      h('h2', u.name), h('p.line', def.line),
+      h('p.now', `${u.intent ? intentSentence(this.s, u.intent) : ''}.`),
+      h('ol.pattern', ...script.map((m, i) => h('li', { class: i === cur ? 'cur' : '', html: `${icon(m.kind)}<b>${moveValue(m)}</b>`, title: moveText(m) }, h('span', moveText(m))))),
+    );
+    if (next) this.info.append(h('p.small', next));
+  }
+
+  private say(text: string): void {
+    this.hint.textContent = text;
+    this.hint.classList.remove('pop');
+    void this.hint.offsetWidth;
+    this.hint.classList.add('on', 'pop');
+    window.setTimeout(() => { if (!this.dead && this.hint.textContent === text) this.renderHint(); }, 1800);
+  }
+
+  private renderHint(): void {
+    let text = '';
+    if (this.skill) {
+      const info = skillInfo(this.s, this.skill);
+      const t = legalTargets(this.s, this.skill);
+      text = info.def.target === 'all-living-allies' ? 'Tippe auf einen Helden, um alle zu schützen' : t.length === 1 ? 'Tippe auf das Ziel oder noch einmal auf die Fähigkeit' : 'Wähle das Ziel. Die Zahl zeigt genau, was passiert.';
+    } else if (this.o.tutorial && this.tutorialStep < 9 && this.s.phase === 'player') {
+      text = this.tutorialStep === 0 ? 'Die Linien zeigen, wen die Gegner gleich angreifen. Wähle unten eine Fähigkeit.'
+        : this.tutorialStep <= 2 ? (this.s.energy > 0 ? `Noch ${this.s.energy} Energie für das ganze Team. Jeder Held darf handeln, in jeder Reihenfolge.` : 'Energie verbraucht. Beende die Runde.')
+          : 'Tippe einen Gegner an, um sein Muster zu sehen.';
+    } else if (this.o.tutorial && this.tutorialStep >= 9) this.o.onTutorialDone();
+    this.hint.textContent = text;
+    this.hint.classList.toggle('on', !!text);
+  }
+
+  /** Gepunktete Linie vom Angreifer zum Ziel. */
+  private drawThreads(): void {
+    clear(this.threads);
+    if (this.busy || this.dead || this.s.phase !== 'player') return;
+    const box = this.stage.getBoundingClientRect();
+    if (!box.width) return;
+    this.threads.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    const at = (uid: string, sel: string) => {
+      const r = this.units.get(uid)!.root.querySelector(sel)!.getBoundingClientRect();
+      return { x: r.left - box.left + r.width / 2, y: r.top - box.top, b: r.bottom - box.top, l: r.left - box.left, r: r.right - box.left };
+    };
+    const portrait = box.height > box.width * 1.05;
+    for (const e of alive(this.s.enemies)) {
+      const it = e.intent;
+      const goals = it?.kind === 'attack' ? [it.targetId] : it?.kind === 'sweep' ? alive(this.s.heroes).map((x) => x.uid) : [];
+      for (const g of goals) {
+        if (g === e.uid) continue;
+        const hot = this.units.get(e.uid)!.root.classList.contains('hot') || this.units.get(g)!.root.classList.contains('hot') || this.inspect === e.uid;
+        const a = at(e.uid, '.tag'), b = at(g, '.tag');
+        const foe = g.startsWith('e');
+        const x1 = portrait || foe ? a.x : a.l - 4, y1 = portrait ? a.b : a.y + (a.b - a.y) / 2, x2 = b.x, y2 = b.y - 6;
+        const d = portrait ? `M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}` : `M${x1} ${y1} C${x1 - (x1 - x2) * 0.35} ${Math.min(y1, y2) - 34} ${x2} ${Math.min(y1, y2) - 40} ${x2} ${y2}`;
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('class', `${it?.kind}${hot ? ' hot' : ''}`);
+        const tip = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        tip.setAttribute('d', `M${x2 - 5} ${y2 - 6} L${x2} ${y2 + 1} L${x2 + 5} ${y2 - 6}`);
+        tip.setAttribute('class', `tip${hot ? ' hot' : ''}`);
+        this.threads.append(p, tip);
+      }
+    }
+  }
+
+  // ---------- Bewegung ----------
+
+  private wait(ms: number): Promise<void> {
+    const f = this.dead || this.skip ? 0 : ms / this.o.speed();
+    return f <= 0 ? Promise.resolve() : new Promise((r) => window.setTimeout(r, f));
+  }
+
+  private anim(el: Element, frames: Keyframe[], ms: number, easing = 'cubic-bezier(.2,.8,.2,1)'): void {
+    if (!this.o.motion() || this.skip || this.dead) return;
+    el.animate(frames, { duration: ms / this.o.speed(), easing });
+  }
+
+  private float(uid: string, text: string, cls = ''): void {
+    const u = this.units.get(uid);
+    if (!u || this.skip) return;
+    const f = h('span.float', { class: cls }, text);
+    f.style.setProperty('--dx', `${(u.floats.children.length % 3) * 22 - 14}px`);
+    u.floats.append(f);
+    window.setTimeout(() => f.remove(), 1000);
+  }
+
+  private burst(uid: string, power: number): void {
+    if (!this.o.motion() || this.skip) return;
+    const u = this.units.get(uid);
+    if (!u) return;
+    const b = h('i.burst', { style: `--p:${Math.min(1.6, 0.6 + power / 16)}` });
+    u.floats.append(b);
+    window.setTimeout(() => b.remove(), 420);
+  }
+
+  private async showBanner(text: string): Promise<void> {
+    this.banner.textContent = text;
+    this.banner.classList.remove('go');
+    void this.banner.offsetWidth;
+    this.banner.classList.add('go');
+  }
+
+  private lunge(uid: string, heavy = false): void {
+    const u = this.units.get(uid);
+    if (!u) return;
+    const portrait = this.stage.clientHeight > this.stage.clientWidth * 1.05;
+    const dir = u.root.classList.contains('hero') ? 1 : -1;
+    const d = heavy ? 74 : 44;
+    const back = portrait ? `translate(0, ${dir * 10}px)` : `translate(${-dir * 14}px, 0)`;
+    const fwd = portrait ? `translate(0, ${-dir * d}px)` : `translate(${dir * d}px, 0)`;
+    this.anim(u.fig, [{ transform: 'none' }, { transform: back, offset: 0.25 }, { transform: fwd, offset: 0.5 }, { transform: 'none' }], heavy ? 640 : 440);
+  }
+
+  private raise(uid: string): void {
+    const u = this.units.get(uid);
+    if (u) this.anim(u.fig, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.03)' }, { transform: 'none' }], 380);
+  }
+
+  private async play(events: BattleEvent[]): Promise<void> {
+    let sweeping = false;
+    for (let i = 0; i < events.length; i++) {
+      if (this.dead) return;
+      const ev = events[i]!;
+      const next = events[i + 1];
+      const u = 'targetId' in ev && ev.targetId ? this.units.get(ev.targetId) : undefined;
+      switch (ev.type) {
+        case 'skillUsed': {
+          sweeping = false;
+          if (skillById[ev.skillId]?.target === 'living-enemy') this.lunge(ev.actorId);
+          else this.raise(ev.actorId);
+          await this.wait(170);
+          break;
+        }
+        case 'enemyPhase':
+          await this.wait(180);
+          break;
+        case 'enemyActed': {
+          sweeping = ev.kind === 'sweep';
+          const a = this.units.get(ev.actorId)!;
+          a.root.classList.add('acting');
+          if (ev.kind === 'attack' || ev.kind === 'sweep') this.lunge(ev.actorId, ev.heavy);
+          else this.raise(ev.actorId);
+          if (ev.kind === 'charge') sfx.charge();
+          await this.wait(ev.heavy ? 330 : 230);
+          window.setTimeout(() => a.root.classList.remove('acting'), 350);
+          if (ev.kind === 'rest' || ev.kind === 'charge') await this.wait(260);
+          break;
+        }
+        case 'damage': {
+          if (!u) break;
+          this.setHp(u, ev.hp, Number(u.root.dataset.max));
+          this.setBlock(u, ev.block);
+          if (ev.amount > 0) {
+            this.float(ev.targetId, `−${ev.amount}`, ev.amount >= 14 ? 'big' : '');
+            this.burst(ev.targetId, ev.amount);
+            this.anim(u.fig, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translateX(${ev.targetId.startsWith('e') ? 12 : -12}px)`, filter: 'brightness(2.4)' }, { transform: 'translateX(-4px)' }, { transform: 'none', filter: 'brightness(1)' }], 300);
+            if (ev.amount >= 14) {
+              sfx.heavy();
+              this.anim(this.stage, [{ transform: 'none' }, { transform: 'translate(7px,-4px)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(3px,2px)' }, { transform: 'none' }], 320, 'linear');
+            } else sfx.hit(0.6 + ev.amount / 20);
+          } else {
+            this.float(ev.targetId, ev.raw === 0 ? '0' : 'geblockt', 'soft');
+            sfx.block();
+          }
+          const grouped = (sweeping || ev.cause === 'storm') && next?.type !== 'enemyActed';
+          await this.wait(grouped ? 60 : ev.cause === 'attack' ? 330 : 230);
+          break;
+        }
+        case 'blockRemoved':
+          if (u) { this.setBlock(u, ev.block); this.float(ev.targetId, `Block −${ev.amount}`, 'soft'); sfx.block(); }
+          await this.wait(150);
+          break;
+        case 'block': {
+          if (!u) break;
+          this.setBlock(u, ev.block);
+          this.float(ev.targetId, `+${ev.amount}`, 'shield');
+          this.anim(u.block, [{ transform: 'scale(1.7)' }, { transform: 'none' }], 260);
+          sfx.block();
+          await this.wait(next?.type === 'block' ? 50 : 200);
+          break;
+        }
+        case 'healed':
+          if (u) { this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.float(ev.targetId, `+${ev.amount} LP`, 'soft'); sfx.heal(); }
+          await this.wait(260);
+          break;
+        case 'statusApplied':
+          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (ev.statusId === 'marked') sfx.mark(); }
+          await this.wait(next?.type === 'statusApplied' ? 60 : 200);
+          break;
+        case 'intentChanged': {
+          const e = unitById(this.s, ev.actorId) as EnemyUnit | undefined;
+          const a = this.units.get(ev.actorId);
+          if (!e || !a) break;
+          this.setIntent(a, { ...e, hp: ev.reason === 'defeated' ? 0 : Math.max(1, e.hp) }, ev.intent);
+          if (ev.reason === 'defeated' || ev.reason === 'planned') break;
+          this.anim(a.tag, [{ transform: 'scale(1.25) rotate(-3deg)' }, { transform: 'none' }], 320);
+          if (ev.reason === 'broken') { this.float(ev.actorId, 'Abgebrochen', 'big'); sfx.heavy(); } else sfx.bend();
+          await this.wait(280);
+          break;
+        }
+        case 'storm':
+          sweeping = true;
+          this.el.classList.add('storming');
+          window.setTimeout(() => this.el.classList.remove('storming'), 900);
+          sfx.storm();
+          await this.wait(420);
+          break;
+        case 'defeated':
+          if (u) {
+            u.root.classList.add('down');
+            sfx.down();
+          }
+          await this.wait(320);
+          break;
+        case 'saved':
+          this.float(ev.targetId, 'Letzter Atem', 'big');
+          await this.wait(350);
+          break;
+        case 'roundStarted':
+          if (ev.round > 1) {
+            await this.wait(sweeping ? 260 : 60);
+            void this.showBanner(`Runde ${ev.round}`);
+            sfx.round();
+            await this.wait(320);
+          }
+          break;
+        case 'battleWon':
+          await this.wait(500);
+          break;
+        case 'battleLost':
+          await this.wait(700);
+          break;
+        case 'energy':
+        case 'relic':
+        case 'statusRemoved':
+          break;
+      }
+    }
+  }
+}

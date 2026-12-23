@@ -1,0 +1,242 @@
+/** Alle Bildschirme außer dem Kampf. Jeder baut aus dem Run-Zustand ein Element. */
+import * as R from '../core/run';
+import { resolveSkill } from '../core/battle';
+import type { RunState } from '../core/run';
+import type { MapNode } from '../core/map';
+import { heroById, heroes, ownerOf, skillById } from '../content/heroes';
+import { upgradeById, upgrades } from '../content/upgrades';
+import { relicById } from '../content/relics';
+import { enemies, enemyById } from '../content/enemies';
+import { eventById } from '../content/events';
+import { worlds } from '../content/worlds';
+import { figureEl, portraitEl } from './art';
+import { icon } from './art/icons';
+import { h } from './dom';
+import { sfx } from './sound';
+import { describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo } from './text';
+import type { Meta } from './meta';
+
+export type Go = (next: RunState) => void;
+
+// ---------- Bausteine ----------
+
+const btn = (label: string, onclick: () => void, cls = '', disabled = false) => h('button.cta', { type: 'button', class: cls, onclick, disabled }, label);
+
+export function relicRow(r: RunState): HTMLElement {
+  const row = h('div.relics');
+  for (const id of r.relics) row.append(h('span.relic', { title: `${relicById[id]!.name}: ${relicById[id]!.text}`, tabindex: 0, role: 'img', 'aria-label': `${relicById[id]!.name}: ${relicById[id]!.text}`, html: icon(id) }));
+  return row;
+}
+
+export function teamStrip(r: RunState): HTMLElement {
+  const el = h('div.team-strip');
+  for (const id of [...r.team].reverse()) {
+    const hp = r.hp[id]!, max = r.maxHp[id]!;
+    const n = heroById[id]!.skills.filter((s) => r.upgrades[s.id]).length;
+    el.append(h('div.mate', { class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP${n ? ` · ${n}/3` : ''}`), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
+  }
+  return el;
+}
+
+function water(r: RunState): HTMLElement {
+  return h('span.water', { html: `${icon('water')}<b>${r.water}</b>`, title: 'Wasser', 'aria-label': `${r.water} Wasser` });
+}
+
+function shell(cls: string, r: RunState, title: string, sub: string, body: (Node | null)[], foot: (Node | null)[] = []): HTMLElement {
+  return h('section.screen', { class: cls },
+    h('div.head', h('h1', title), sub ? h('p.sub', sub) : null),
+    h('div.content', ...body),
+    h('footer.foot', h('div.stock', water(r), relicRow(r)), h('div.actions', ...foot)));
+}
+
+/** Karte mit Vorher und Nachher der Fähigkeit. */
+function upgradeCard(id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
+  const u = upgradeById[id]!, base = skillById[u.skillId]!, owner = heroById[ownerOf[u.skillId]!]!;
+  const next = resolveSkill(u.skillId, { [u.skillId]: u.variant })!;
+  return h('button.card', { type: 'button', onclick, disabled, 'data-boon': id },
+    h('span.owner', portraitEl(owner.id), h('span', owner.displayName)),
+    h('span.glyph', { html: icon(u.skillId) }),
+    h('span.name', u.name),
+    h('span.was', `statt ${base.name}`),
+    h('span.text', describeSkill(next)),
+    h('span.meta', skillMeta(next)),
+    extra ?? null);
+}
+
+function relicCard(id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
+  const x = relicById[id]!;
+  return h('button.card.rel', { type: 'button', onclick, disabled, 'data-relic': id }, h('span.owner', h('span', 'Fundstück')), h('span.glyph', { html: icon(id) }), h('span.name', x.name), h('span.text', x.text), extra ?? null);
+}
+
+// ---------- Titel ----------
+
+export function titleScreen(o: { meta: Meta; saved: RunState | null; onContinue(): void; onNew(difficulty: number): void; onBook(): void; onSettings(): void }): HTMLElement {
+  let diff = o.meta.unlocked;
+  const label = h('span.diff-text');
+  const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText.slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`; };
+  show();
+  const pickDiff = o.meta.unlocked > 0 ? h('div.diff', ...Array.from({ length: o.meta.unlocked + 1 }, (_, i) => h('button', { type: 'button', class: i === diff ? 'on' : '', 'aria-label': `Härtegrad ${i}`, onclick: (e: Event) => { diff = i; (e.currentTarget as Element).parentElement!.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i)); show(); } }, String(i))), label) : null;
+  return h('section.title-screen',
+    h('h1.logo', { 'aria-label': 'T-Slay' }, 'T‑Slay'),
+    h('p.lead', 'Vier Leute, vier Energie, drei Welten. Bringt das Wasser zurück.'),
+    h('nav',
+      o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
+      btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff), o.saved ? 'quiet' : 'main'),
+      btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+    pickDiff,
+    o.meta.runs > 0 ? h('p.tiny', `${o.meta.runs} ${o.meta.runs === 1 ? 'Run' : 'Runs'}, ${o.meta.wins} ${o.meta.wins === 1 ? 'Sieg' : 'Siege'}`) : null);
+}
+
+// ---------- Weltentitel ----------
+
+export function interludeScreen(r: RunState, first: boolean, done: () => void): HTMLElement {
+  const w = worlds[r.act]!, before = first ? null : worlds[r.act - 1];
+  return h('section.interlude',
+    h('p.tiny', `Welt ${r.act + 1} von ${worlds.length}`),
+    h('h1.huge', w.name), h('p.sub', w.subtitle),
+    h('div.story', before ? h('p', before.outro) : null, h('p', w.intro), w.rule ? h('p.rule', w.rule) : null),
+    btn('Weiter', done, 'main'));
+}
+
+// ---------- Karte ----------
+
+export function mapScreen(r: RunState, go: Go): HTMLElement {
+  const w = worlds[r.act]!, open = R.availableNodes(r);
+  const plot = h('div.plot');
+  const portrait = matchMedia('(orientation: portrait)').matches;
+  const pos = (n: MapNode) => {
+    const main = (n.layer + 0.5) / (r.map.layers + 1), wob = n.type === 'boss' ? 0 : ((n.layer * 37 + n.col * 61) % 11 - 5) / 190;
+    const cross = n.type === 'boss' ? 0.5 : (n.col + 0.5) / r.map.cols + wob;
+    return portrait ? { x: 100 * cross, y: 100 * (1 - main) } : { x: 100 * main, y: 100 * cross };
+  };
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = r.path ?? [];
+  for (const n of r.map.nodes) for (const to of n.next) {
+    const m = r.map.nodes.find((x) => x.id === to)!, a = pos(n), b = pos(m);
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    for (const [k, v] of Object.entries({ x1: a.x, y1: a.y, x2: b.x, y2: b.y })) l.setAttribute(k, String(v));
+    const walked = path.includes(n.id) && path[path.indexOf(n.id) + 1] === to;
+    l.setAttribute('class', walked ? 'walked' : n.id === r.pos ? 'open' : '');
+    svg.append(l);
+  }
+  plot.append(svg);
+  for (const n of r.map.nodes) {
+    const p = pos(n), can = open.includes(n.id);
+    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, 'aria-label': `${nodeText[n.type]}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', nodeText[n.type])));
+  }
+  return h('section.screen.map', h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), relicRow(r)), teamStrip(r)));
+}
+
+// ---------- Beute ----------
+
+export function rewardScreen(r: RunState, go: Go): HTMLElement {
+  const w = r.reward!;
+  const body: HTMLElement[] = [];
+  if (w.relics.length && !w.relicTaken) body.push(h('div.group', h('h2', w.relics.length > 1 ? 'Nehmt ein Fundstück mit' : 'Ihr findet etwas'), h('div.cards', ...w.relics.map((id, i) => relicCard(id, () => { sfx.gain(); go(R.takeRelic(r, i)); })))));
+  else if (w.boons.length && !w.boonTaken) body.push(h('div.group', h('h2', 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
+    const take = () => { sfx.gain(); go(R.takeBoon(r, i)); };
+    return b.kind === 'upgrade' ? upgradeCard(b.id, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `${heroById[b.heroId]!.displayName} hat ${b.amount} LP mehr.`));
+  }))));
+  const relicOpen = w.relics.length > 0 && !w.relicTaken, boonOpen = w.boons.length > 0 && !w.boonTaken;
+  const label = relicOpen ? 'Liegen lassen' : boonOpen ? `Ablehnen, +${R.SKIP_WATER} Wasser` : 'Weiter';
+  const leave = () => go(relicOpen && boonOpen ? { ...r, reward: { ...w, relicTaken: true } } : R.leaveReward(r));
+  return shell('reward', r, w.title, w.water ? `+${w.water} Wasser` : '', body, [btn(label, leave, relicOpen || boonOpen ? 'quiet' : 'main')]);
+}
+
+// ---------- Lager ----------
+
+export function restScreen(r: RunState, go: Go): HTMLElement {
+  const p = R.restPercent(r), used = r.restUsed;
+  const heals = r.team.map((id) => `${heroById[id]!.displayName} +${Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))}`).join(', ');
+  return shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
+    h('div.cards.two',
+      h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
+      h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.'))),
+    teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]);
+}
+
+// ---------- Karawane ----------
+
+export function shopScreen(r: RunState, go: Go): HTMLElement {
+  const cards = r.shop!.map((it, i) => {
+    const price = h('span.price', { class: r.water < it.price ? 'poor' : '', html: it.sold ? 'verkauft' : `${icon('water')}<b>${it.price}</b>` });
+    const off = it.sold || r.water < it.price;
+    const buy = () => { sfx.gain(); go(R.buy(r, i)); };
+    if (it.kind === 'relic') return relicCard(it.id, buy, price, off);
+    if (it.kind === 'upgrade') return upgradeCard(it.id, buy, price, off);
+    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', 'Warme Mahlzeit'), h('span.text', `Alle heilen ${it.amount} LP.`), price);
+  });
+  return shell('shop', r, 'Karawane', 'Hier zahlt man in Wasser.', [h('div.cards.many', ...cards), teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]);
+}
+
+// ---------- Ereignis ----------
+
+export function eventScreen(r: RunState, go: Go): HTMLElement {
+  const e = eventById[r.eventId!]!;
+  if (r.eventChoice !== null) {
+    const c = e.choices[r.eventChoice]!;
+    return shell('event', r, e.title, '', [h('p.story', c.after), h('p.result', outcomeText(c.outcome)), teamStrip(r)], [btn(c.outcome.fight ? 'In den Kampf' : 'Weiter', () => go(R.leaveEvent(r)), 'main')]);
+  }
+  return shell('event', r, e.title, '', [h('p.story', e.text), h('div.choices', ...e.choices.map((c, i) => h('button.choice', { type: 'button', disabled: !R.canChoose(r, i), onclick: () => { sfx.select(); go(R.chooseEvent(r, i)); } }, h('b', c.label), h('span', outcomeText(c.outcome))))), teamStrip(r)]);
+}
+
+// ---------- Ende ----------
+
+export function endScreen(r: RunState, unlocked: number | null, again: () => void, home: () => void): HTMLElement {
+  const won = r.screen === 'won', st = r.stats;
+  const total = Object.values(st.energyByHero).reduce((a, b) => a + b, 0) || 1;
+  const fav = Object.entries(st.usesBySkill).sort((a, b) => b[1] - a[1])[0];
+  const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
+  return h('section.end-screen', { class: won ? 'won' : 'lost' },
+    h('h1.huge', won ? 'Es fließt.' : 'Versiegt.'),
+    h('p.story', won ? worlds[2]!.outro : `In ${worlds[r.act]!.name} endet die Spur. Das Quellbuch bleibt im Staub liegen, bis es jemand aufhebt.`),
+    unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText[unlocked]}.`) : null,
+    h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Fundstücke', String(r.relics.length)), fav ? row('Lieblingsgriff', `${resolveSkill(fav[0], r.upgrades)!.name}, ${fav[1]}×`) : null),
+    h('div.share', ...[...r.team].reverse().map((id) => { const n = Math.round((100 * (st.energyByHero[id] ?? 0)) / total); return h('div', portraitEl(id), h('b', `${n} %`), h('div.bar', h('i.fill', { style: `width:${n}%` }))); }), h('small', 'Anteil an der Energie')),
+    h('div.actions', btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
+}
+
+// ---------- Handbuch ----------
+
+export function bookScreen(r: RunState | null, close: () => void): HTMLElement {
+  const tabs: [string, () => HTMLElement][] = [
+    ['Regeln', () => h('div.rules',
+      h('p', h('b', 'Vier Energie, ein Team. '), 'Jede Runde habt ihr vier Energie zusammen. Wer handelt und in welcher Reihenfolge, ist frei. Jede Fähigkeit geht einmal pro Runde.'),
+      h('p', h('b', 'Alles liegt offen. '), 'Gegner zeigen, was sie tun und wen es trifft. Nichts wird verdeckt gewürfelt. Die Zahl über euren Helden ist der Verlust, wenn ihr jetzt beendet.'),
+      h('p', h('b', 'Block '), 'fängt Schaden ab und verfällt zu Beginn der nächsten Runde. Wunden und Störung wirken nur, wenn der Treffer LP kostet.'),
+      h('p', h('b', 'Schwere Schläge '), 'laden eine Runde auf. Verliert der Gegner in dieser Zeit genug LP, bricht der Schlag ab.'),
+      h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
+      h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', s.text)))),
+      h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Esc abbrechen.'))],
+    ['Helden', () => h('div.roster', ...heroes.map((x) => h('article', figureEl(x.id), h('div', h('h2', x.displayName), h('p.sub', `${x.role} · ${r?.maxHp[x.id] ?? x.maxHp} LP`), ...x.skills.map((s) => {
+      const now = r ? resolveSkill(s.id, r.upgrades)! : s, v = r?.upgrades[s.id];
+      return h('div.sk', h('span.glyph', { html: icon(s.id) }), h('div', h('b', now.name), h('span', `${describeSkill(now)} ${skillMeta(now)}`), v ? null : h('small', upgrades.filter((u) => u.skillId === s.id).map((u) => `${u.name}: ${u.text}`).join(' ')))); }))))) ],
+    ['Gegner', () => h('div.roster.foes', ...enemies.map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` })))))))],
+  ];
+  const body = h('div.book-body');
+  const bar = h('div.tabs', { role: 'tablist' });
+  const open = (i: number) => { body.replaceChildren(tabs[i]![1]()); body.scrollTop = 0; bar.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', i === j); b.setAttribute('aria-selected', String(i === j)); }); };
+  tabs.forEach(([name], i) => bar.append(h('button', { type: 'button', role: 'tab', onclick: () => open(i) }, name)));
+  open(0);
+  return h('div.modal.book', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Handbuch' }, h('header', bar, h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })), body);
+}
+
+// ---------- Einstellungen und Pause ----------
+
+export function settingsModal(meta: Meta, change: (m: Partial<Meta>) => void, close: () => void, extra: { label: string; run(): void }[] = []): HTMLElement {
+  const sw = (key: 'sound' | 'fast' | 'motion', name: string, text: string) => {
+    const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key], onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
+    return b;
+  };
+  return h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Einstellungen', onclick: (e: Event) => { if (e.target === e.currentTarget) close(); } },
+    h('div.sheet', h('header', h('h2', extra.length ? 'Pause' : 'Einstellungen'), h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })),
+      sw('sound', 'Ton', 'Klänge und leiser Grundton'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'),
+      h('div.actions', ...extra.map((x) => btn(x.label, x.run, 'quiet')))));
+}
+
+export function confirmModal(text: string, yes: string, onYes: () => void, close: () => void): HTMLElement {
+  return h('div.modal', { role: 'alertdialog', 'aria-modal': 'true' }, h('div.sheet', h('p.story', text), h('div.actions', btn(yes, onYes, 'main'), btn('Zurück', close, 'quiet'))));
+}

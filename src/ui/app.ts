@@ -1,0 +1,198 @@
+import * as R from '../core/run';
+import type { RunState } from '../core/run';
+import type { BattleState } from '../core/types';
+import { scenarios } from '../content/scenarios';
+import { worlds } from '../content/worlds';
+import { createBackdrop, type Backdrop } from './art/backdrop';
+import { icon } from './art/icons';
+import { BattleView } from './battle-view';
+import { h } from './dom';
+import { loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
+import * as S from './screens';
+import { setMood, setSound, sfx, unlockSound } from './sound';
+
+export class App {
+  private meta: Meta = loadMeta();
+  private run: RunState | null = loadSavedRun();
+  private main = h('main');
+  private layer = h('div.layer');
+  private back: Backdrop;
+  private battle: BattleView | null = null;
+  private returnFocus: Element | null = null;
+
+  constructor(private root: HTMLElement) {
+    const bg = h('div.backdrop');
+    root.append(bg, h('div.grain', { 'aria-hidden': 'true' }), this.main, this.layer);
+    this.back = createBackdrop(bg);
+    this.applySettings();
+    addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector('.map')) this.show(S.mapScreen(this.run, this.go), false); });
+    addEventListener('pointerdown', () => unlockSound(), { once: true });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layer.firstChild) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
+    const test = /^#szenario-(a[123])$/.exec(location.hash);
+    if (test) this.playScenario(scenarios[test[1]!]!());
+    else this.title();
+  }
+
+  private applySettings(): void {
+    setSound(this.meta.sound);
+    this.back.setMotion(this.meta.motion);
+    this.root.classList.toggle('still', !this.meta.motion);
+  }
+
+  private change = (m: Partial<Meta>): void => {
+    this.meta = { ...this.meta, ...m };
+    saveMeta(this.meta);
+    this.applySettings();
+  };
+
+  private show(el: HTMLElement, fade = true): void {
+    this.battle?.destroy();
+    this.battle = null;
+    this.main.replaceChildren(el);
+    if (fade) el.classList.add('enter');
+    this.main.scrollTop = 0;
+  }
+
+  // ---------- Titel ----------
+
+  private title = (): void => {
+    this.close();
+    this.back.setScene('title');
+    setMood('title');
+    const saved = this.run && !['won', 'lost'].includes(this.run.screen) ? this.run : null;
+    this.show(S.titleScreen({
+      meta: this.meta, saved,
+      onContinue: () => { sfx.select(); this.render(); },
+      onNew: (d) => {
+        sfx.select();
+        if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', () => this.start(d), this.close));
+        else this.start(d);
+      },
+      onBook: () => this.open(S.bookScreen(null, this.close)),
+      onSettings: () => this.open(S.settingsModal(this.meta, this.change, this.close)),
+    }));
+  };
+
+  private start(difficulty: number): void {
+    this.close();
+    const seed = Math.random().toString(36).slice(2, 8);
+    this.run = R.newRun({ seed, difficulty });
+    this.change({ runs: this.meta.runs + 1 });
+    saveRun(this.run);
+    this.enterWorld(true);
+  }
+
+  private enterWorld(first: boolean): void {
+    const r = this.run!;
+    this.back.setScene(worlds[r.act]!.id);
+    setMood(worlds[r.act]!.id);
+    this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
+  }
+
+  // ---------- Run ----------
+
+  private go = (next: RunState): void => {
+    const before = this.run?.screen;
+    this.run = next;
+    saveRun(next);
+    this.render(before !== next.screen);
+  };
+
+  private render(fade = true): void {
+    const r = this.run!;
+    this.close();
+    if (r.screen !== 'interlude') {
+      this.back.setScene(worlds[r.act]!.id);
+      setMood(worlds[r.act]!.id);
+    }
+    switch (r.screen) {
+      case 'map': return this.show(this.withMenu(S.mapScreen(r, this.go)), fade);
+      case 'battle': return this.playBattle();
+      case 'reward': return this.show(this.withMenu(S.rewardScreen(r, this.go)), fade);
+      case 'rest': return this.show(this.withMenu(S.restScreen(r, this.go)), fade);
+      case 'shop': return this.show(this.withMenu(S.shopScreen(r, this.go)), fade);
+      case 'event': return this.show(this.withMenu(S.eventScreen(r, this.go)), fade);
+      case 'interlude': return this.enterWorld(false);
+      case 'won':
+      case 'lost': return this.finish();
+    }
+  }
+
+  private playBattle(): void {
+    const r = this.run!;
+    if (r.battle!.phase !== 'player') return this.afterBattle(r.battle!);
+    const view = new BattleView({
+      state: r.battle!, act: r.act, tier: r.battleTier ?? 'normal',
+      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
+      tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r), this.menuButton()),
+      onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },
+      onEnd: (battle) => this.afterBattle(battle),
+      onTutorialDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
+    });
+    this.show(view.el);
+    this.battle = view;
+  }
+
+  private afterBattle(battle: BattleState): void {
+    if (battle.phase === 'won') sfx.win();
+    this.go(R.finishBattle({ ...this.run!, battle }));
+  }
+
+  private finish(): void {
+    const r = this.run!;
+    let unlocked: number | null = null;
+    if (r.screen === 'won') {
+      if (r.difficulty >= this.meta.unlocked && r.difficulty < R.MAX_DIFFICULTY) unlocked = r.difficulty + 1;
+      this.change({ wins: this.meta.wins + 1, unlocked: unlocked ?? this.meta.unlocked, best: Math.max(this.meta.best, r.difficulty) });
+    } else sfx.lose();
+    saveRun(null);
+    this.run = null;
+    this.show(S.endScreen(r, unlocked, () => this.start(r.difficulty), this.title));
+  }
+
+  /** Einzelkampf aus der Testmatrix, ohne Run und ohne Speicherstand. */
+  private playScenario(state: BattleState): void {
+    this.back.setScene('maren');
+    const view = new BattleView({
+      state, act: 0, tier: 'normal', speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tutorial: false,
+      topRight: h('div.right', this.menuButton()), onChange: () => {}, onTutorialDone: () => {},
+      onEnd: (s) => { this.open(S.confirmModal(s.phase === 'won' ? 'Szenario gewonnen.' : 'Szenario verloren.', 'Noch einmal', () => location.reload(), this.title)); },
+    });
+    this.show(view.el);
+    this.battle = view;
+  }
+
+  // ---------- Überlagerungen ----------
+
+  private menuButton(): HTMLElement {
+    return h('button.icon-btn', { type: 'button', 'aria-label': 'Pause und Einstellungen', html: icon('menu'), onclick: () => this.menu() });
+  }
+
+  private withMenu(el: HTMLElement): HTMLElement {
+    el.append(h('div.corner', this.menuButton()));
+    return el;
+  }
+
+  private menu(): void {
+    sfx.tap();
+    this.open(S.settingsModal(this.meta, this.change, this.close, [
+      { label: 'Handbuch', run: () => this.open(S.bookScreen(this.run, this.close)) },
+      { label: 'Zum Titel', run: () => { if (location.hash) history.replaceState(null, '', location.pathname); this.title(); } },
+    ]));
+  }
+
+  private open(el: HTMLElement): void {
+    if (!this.layer.firstChild) this.returnFocus = document.activeElement;
+    this.layer.replaceChildren(el);
+    this.main.inert = true;
+    (el.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
+  }
+
+  private close = (): void => {
+    if (!this.layer.firstChild) return;
+    this.layer.replaceChildren();
+    this.main.inert = false;
+    if (this.returnFocus instanceof HTMLElement && this.returnFocus.isConnected) this.returnFocus.focus({ preventScroll: true });
+    this.returnFocus = null;
+  };
+}

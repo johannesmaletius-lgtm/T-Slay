@@ -39,6 +39,8 @@ export interface RunState {
   act: number;
   map: RunMap;
   pos: string | null;
+  /** Besuchte Orte der aktuellen Welt in Reihenfolge. */
+  path: string[];
   screen: Screen;
   team: string[];
   hp: Record<string, number>;
@@ -73,7 +75,7 @@ export function newRun(opts: { seed: string; difficulty?: number; team?: string[
   const team = opts.team ?? startTeam;
   const r: RunState = {
     version: SAVE_VERSION, seed: opts.seed, rng: hashSeed(opts.seed), difficulty: opts.difficulty ?? 0, act: 0,
-    map: { layers: 0, cols: 0, nodes: [] }, pos: null, screen: 'map', team,
+    map: { layers: 0, cols: 0, nodes: [] }, pos: null, path: [], screen: 'map', team,
     hp: {}, maxHp: {}, upgrades: {}, relics: [], water: 30,
     battle: null, battleTier: null, fights: 0, reward: null, shop: null, restUsed: [], eventId: null, eventChoice: null, pending: null, seenEvents: [],
     stats: { battles: 0, rounds: 0, waterEarned: 0, hpLost: 0, energyByHero: {}, usesBySkill: {}, damageByHero: {} },
@@ -97,6 +99,7 @@ export function enterNode(run: RunState, nodeId: string): RunState {
   const r = structuredClone(run);
   const node = r.map.nodes.find((n) => n.id === nodeId)!;
   r.pos = nodeId;
+  r.path.push(nodeId);
   switch (node.type) {
     case 'battle':
       startBattle(r, r.act === 0 ? (r.fights < 2 ? 'easy' : 'normal') : node.layer < 2 ? 'easy' : 'normal');
@@ -266,6 +269,7 @@ export function leaveReward(run: RunState): RunState {
   if (boss) {
     r.act += 1;
     r.pos = null;
+    r.path = [];
     r.map = generateMap(r, world(r).layers);
     for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + Math.ceil(r.maxHp[id]! * 0.5));
     r.screen = 'interlude';

@@ -1,0 +1,6 @@
+import './styles/base.css';
+import './styles/screens.css';
+import './styles/battle.css';
+import { App } from './ui/app';
+
+new App(document.getElementById('app')!);

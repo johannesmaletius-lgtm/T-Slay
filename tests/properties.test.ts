@@ -54,7 +54,7 @@ describe('Dauerlauf mit Zufallszügen', () => {
   };
   test('Vorschau, Prognose und Invarianten halten über ganze Runs', () => {
     let steps = 0;
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 40; i++) {
       let r = R.newRun({ seed: `prop-${i}`, difficulty: i % 6 });
       // Viele Fundstücke und Verbesserungen auf einmal, damit sich Haken begegnen.
       for (const id of ['windkompass', 'bruchstein', 'echoglocke', 'letzter_atem', 'taktgeber', 'sturmmantel', 'korallfaden'].slice(i % 7)) r = R.gainRelic(r, id);
