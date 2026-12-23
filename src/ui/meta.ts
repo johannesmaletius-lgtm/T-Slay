@@ -8,8 +8,6 @@ export interface Meta extends Standing {
   /** Die letzte Aufstellung, als Vorschlag für den nächsten Run. */
   team?: string[];
   tutorialDone: boolean;
-  /** Rovan hat sich vorgestellt. Fehlt bei allen, die vor der Einführung schon gespielt haben. */
-  guided?: boolean;
   sound: boolean;
   fast: boolean;
   motion: boolean;
@@ -26,9 +24,6 @@ const fresh = (): Meta => ({ runs: 0, wins: 0, unlocked: 0, tutorialDone: false,
 
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* Ohne Speicher läuft das Spiel weiter. */ } };
-
-/** Stellt sich Rovan vor dem nächsten Run vor? Wer schon gespielt hat, wird genau einmal gefragt. */
-export const wantsGuide = (m: Pick<Meta, 'tutorialDone' | 'guided'>): boolean => !m.tutorialDone || !m.guided;
 
 export function loadMeta(): Meta {
   try {

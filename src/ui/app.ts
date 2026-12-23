@@ -14,7 +14,7 @@ import { Training, way } from './training-view';
 import { introduce } from './text';
 import { settle } from '../core/unlocks';
 import { teamScreen } from './team-screen';
-import { wantsGuide, hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
+import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
 import { setMood, setSound, sfx, unlockSound } from './sound';
 
@@ -121,8 +121,7 @@ export class App {
       onContinue: () => { sfx.select(); this.render(); },
       onNew: (d, mode) => {
         sfx.select();
-        // Vor dem ersten Run stellt sich Rovan vor. Wer nicht üben will, geht gleich los.
-        const go = () => (wantsGuide(this.meta) ? this.teach({ d, mode }) : this.muster(d, mode));
+        const go = () => this.teach({ d, mode });
         if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', go, this.close));
         else go();
       },
@@ -134,7 +133,7 @@ export class App {
     this.show(title);
   };
 
-  /** Die Einführung. `first` ist der Run, der danach beginnen soll. Ein laufender Run wartet unberührt, er wird weder gelesen noch gespeichert. */
+  /** Die Einführung. Rovan steht vor jedem neuen Run, wer nicht üben will, geht gleich los. `first` ist der Run, der danach beginnen soll. Ein laufender Run wartet unberührt, er wird weder gelesen noch gespeichert. */
   private teach(first: { d: number; mode: R.RunMode } | null): void {
     const kept = this.run, inside = !this.main.querySelector('.title-screen');
     this.close();
@@ -152,8 +151,8 @@ export class App {
         ? [way('Expedition', () => begin('expedition'), true, 'expedition'), way('Kurzer Run', () => begin('kurz'), false, 'kurz'), ...(first ? [] : [way('Zum Titel', back, false)])]
         : [way('Zurück zum Run', () => { this.run = run; this.render(); }, true), way('Zum Titel', () => { this.run = run; this.title(); }, false)]),
       onSwap: (el) => { this.contextHelp.reset(); this.shownAt = performance.now(); S.centerMap(el); },
-      onLeave: () => { if (!first) return back(); if (!this.meta.guided) this.change({ guided: true }); begin(first.mode); },
-      onDone: () => { if (wantsGuide(this.meta)) this.change({ tutorialDone: true, guided: true }); },
+      onLeave: () => (first ? begin(first.mode) : back()),
+      onDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
     });
     this.training = view;
     setMood('maren');
@@ -253,7 +252,7 @@ export class App {
     if (meta !== this.meta) this.change(meta);
     saveRun(null);
     this.run = null;
-    const end = () => this.show(S.endScreen(r, grade, hero, () => this.muster(r.difficulty, r.mode ?? 'kurz'), this.title));
+    const end = () => this.show(S.endScreen(r, grade, hero, () => this.teach({ d: r.difficulty, mode: r.mode ?? 'kurz' }), this.title));
     const newcomer = () => (hero ? this.show(S.newcomerScreen(hero, () => { sfx.select(); end(); })) : end());
     if (r.screen === 'won') this.thanks(r.act, r.contract, newcomer); else end();
   }

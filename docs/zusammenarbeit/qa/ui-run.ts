@@ -20,7 +20,7 @@ const problems: string[] = [];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: w, height: h }, ...(w < 900 ? { hasTouch: true, isMobile: true } : {}) });
 const wins = Number(process.env.SIEGE ?? 4), team = process.env.TEAM?.split(',') ?? startTeam;
-await c.addInitScript(([s, unlocked, wins]: [number, number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, guided: true, unlocked, wins })); }, [seed, Number(process.env.GRAD ?? 0), wins] as [number, number, number]);
+await c.addInitScript(([s, unlocked, wins]: [number, number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, unlocked, wins })); }, [seed, Number(process.env.GRAD ?? 0), wins] as [number, number, number]);
 const p = await c.newPage();
 p.setDefaultTimeout(8000);
 p.on('pageerror', (e: Error) => problems.push('JS ' + e.message)); p.on('console', (m: any) => m.type() === 'error' && problems.push('KONSOLE ' + m.text()));
@@ -28,7 +28,7 @@ p.on('response', (r: any) => r.status() >= 400 && problems.push(`HTTP ${r.status
 await p.goto('http://localhost:' + (process.env.PORT ?? '5199') + '/'); await p.waitForTimeout(800);
 await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
 if (process.env.MODE) await p.click(`[data-mode=${process.env.MODE}]`);
-await p.click('text=Aufbrechen'); await p.waitForTimeout(500);
+await p.click('text=Aufbrechen'); await p.waitForTimeout(500); await p.click('.welcome .later'); await p.waitForTimeout(500);
 /** Namensschilder: Nichts ragt über das eigene Schild hinaus, kein Name wird gekürzt. */
 /** Was gerade aufploppt, zählt nicht: Der Block-Wert ist dabei kurz größer als sein Platz. */
 const plates = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.unit:not(.down) .plate')].flatMap((x) => { const P = x.getBoundingClientRect(), n = x.querySelector('.name')!; return [...[...x.querySelectorAll('.name, .hp, .block, .st, .bar')].filter((e) => { const r = e.getBoundingClientRect(); return !e.getAnimations().length && r.width && (r.right > P.right + 1 || r.left < P.left - 1); }).map((e) => `Schild ${n.textContent}: ${e.className} steht über`), ...(n.scrollWidth > n.clientWidth + 1 ? [`Schild ${n.textContent}: Name gekürzt`] : [])]; }));

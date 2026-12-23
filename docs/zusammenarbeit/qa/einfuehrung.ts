@@ -137,24 +137,32 @@ await Promise.all(sizes.map(async ([w, h]) => {
   await o.context().close();
   };
 
-  // ---------- Schon vor der Einführung gespielt: Rovan stellt sich genau einmal vor ----------
-  const veteran = async () => {
-  const v = await page({ 'tslay.run': serializeRun(saved), 'tslay.meta': JSON.stringify({ runs: 3, wins: 1, unlocked: 1, tutorialDone: true, sound: false, fast: true, motion: false }) });
-  is(await v.locator('.title-screen nav .cta.quiet', { hasText: 'Einführung' }).isVisible(), 'Titel hebt die Einführung nicht hervor');
-  await layout(v, 'Titel'); await v.screenshot({ path: `${S}/einf-${tag}-titel.png` });
-  await press(v, 'text=Neuer Run'); await v.waitForTimeout(300); await press(v, '.modal >> text=Neu beginnen'); await v.waitForTimeout(500);
-  is(!!(await v.locator('.welcome').count()), 'wer schon gespielt hat, sieht Rovan nicht');
-  await press(v, '.welcome .later'); await v.waitForTimeout(500);
-  is(!!(await v.locator('.team-screen').count()), 'Direkt aufbrechen führt nicht zur Teamwahl');
+  // ---------- Vor jedem neuen Run: Rovan steht immer vor der Teamwahl ----------
+  const everyRun = async () => {
+  const before = { runs: 3, wins: 1, unlocked: 1, tutorialDone: true, sound: false, fast: true, motion: false };
+  const v = await page({ 'tslay.run': serializeRun(saved), 'tslay.meta': JSON.stringify(before) });
+  const greet = async (at: string) => {
+    await v.waitForTimeout(500);
+    is(!!(await v.locator('.welcome').count()) && !(await v.locator('.team-screen').count()), `${at}: Rovan fehlt`);
+    if (await v.locator('.welcome').count()) await press(v, '.welcome .later');
+    await v.waitForTimeout(500);
+    is(!!(await v.locator('.team-screen').count()), `${at}: Direkt aufbrechen führt nicht zur Teamwahl`);
+  };
+  const button = async (at: string) => is(await v.locator('.title-screen nav .cta.quiet', { hasText: 'Einführung' }).isVisible(), `${at}: Einführung ist kein eigener Knopf`);
+  await button('Titel'); await layout(v, 'Titel'); await v.screenshot({ path: `${S}/einf-${tag}-titel.png` });
+  await press(v, 'text=Neuer Run'); await v.waitForTimeout(300); await press(v, '.modal >> text=Neu beginnen'); await greet('Neuer Run');
   const meta = JSON.parse((await get(v, 'tslay.meta'))!);
-  is(meta.guided === true && meta.runs === 3 && meta.wins === 1 && meta.unlocked === 1, 'Fortschritt verändert oder Vorstellung nicht gemerkt');
+  is(meta.runs === 3 && meta.wins === 1 && meta.unlocked === 1, 'Fortschritt verändert');
   await v.evaluate(() => localStorage.removeItem('tslay.run')); await v.reload(); await v.waitForTimeout(400);
-  is(await v.locator('.title-screen nav .cta.text', { hasText: 'Einführung' }).isVisible(), 'Titel hebt die Einführung weiter hervor');
-  await press(v, 'text=Aufbrechen'); await v.waitForTimeout(500);
-  is(!!(await v.locator('.team-screen').count()), 'Rovan stellt sich ein zweites Mal vor');
+  await button('Titel beim zweiten Mal'); await press(v, 'text=Aufbrechen'); await greet('Zweiter Aufbruch');
+  // Ein verlorener Run, danach geht es vom Ergebnis aus weiter.
+  await v.evaluate((x: string) => localStorage.setItem('tslay.run', x), serializeRun({ ...saved, offers: undefined, screen: 'lost' })); await v.reload(); await v.waitForTimeout(500);
+  await press(v, '.end-screen >> text=Noch ein Run'); await greet('Noch ein Run');
+  await press(v, '.team-screen .cta.main'); await v.waitForTimeout(400);
+  is(!!(await v.locator('.interlude').count()) && JSON.parse((await get(v, 'tslay.run'))!).mode === 'expedition', 'Noch ein Run beginnt nicht in derselben Länge');
   await v.context().close();
   };
-  await Promise.all([solveAll(), fromPause(), skipFirst(), veteran()]);
+  await Promise.all([solveAll(), fromPause(), skipFirst(), everyRun()]);
   console.log(tag, 'fertig');
 }));
 await b.close();
