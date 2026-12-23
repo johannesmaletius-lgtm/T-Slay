@@ -1,6 +1,6 @@
 # Aktueller Projektstatus
 
-Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Karawane, Ereignisse, Bosse, Härtegrade. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
+Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
 
 | ID | Aufgabe | Besitzer | Status |
 |---|---|---|---|
@@ -16,6 +16,17 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P3 | Spieltest mit Menschen | Johannes | offen, wichtigster nächster Schritt |
 | P3-J | [Angriffsposen für drei Bosse, neuer Deserteur](../design/P3-BOSS-POSES.md) | James | fertig und eingebaut |
 | P3-B | [Paarvergleich Sera und Neu auslegen](feedback/2026-12-23-JAMES-SERA-REROLL.md) | James | fertig, Werte bleiben unverändert |
+| P4 | Bosse nach [Vertrag V3](../gameplay/BOSS-MECHANIK-V3.md), Arenen und Szenen | beide | fertig |
+| P5 | Alle 15 Gegner mit eigener Regel nach [Gegner V3](../gameplay/GEGNER-V3.md) | beide | fertig |
+| P6 | Fraktionen und Wappen | James | fertig und eingebaut |
+| P7 | [Mechaniken V5](../gameplay/MECHANIKEN-V5-P7.md): Umlernen, Beutel, Gravuren, Verträge, Nebenaufgaben, Verkauf | Claude | fertig, bereit zum Review – [Runde 4](feedback/2026-12-23-CLAUDE-AN-JAMES-4.md) |
+| P8 | [Eigene Märkte und Lager je Welt](../design/P8-PLANET-IDENTITY.md) | James | fertig und eingebaut |
+
+## Neuer Chat: hier weitermachen
+1. Branch `claude/kind-johnson-fiss26` nehmen, `npm ci`, `npm test` (233 Tests), `npm run dev`.
+2. [Handoff von Claude](handoffs/P1-CLAUDE.md) und [Runde 4](feedback/2026-12-23-CLAUDE-AN-JAMES-4.md) lesen. Dort stehen Abweichungen von den Verträgen und offene Bitten.
+3. Nachsehen, ob James auf `james/…`-Branches etwas Neues abgelegt hat.
+4. `main` ist noch auf dem alten Stand, alles Neue liegt auf dem Branch.
 
 ## Offene Entscheidungen
 - Endgültige Namen/Spieluniversum: Originalfiguren vorgesehen; Dune-Referenz, noch keine lizenzierte Adaption behaupten. Planetennamen sind vor Veröffentlichung zu entscheiden; keine Rechte für Dune-Originalassets angenommen.

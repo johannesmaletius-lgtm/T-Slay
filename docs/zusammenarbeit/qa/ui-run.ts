@@ -1,0 +1,85 @@
+/**
+ * Spielt einen ganzen Run mit echten Klicks und vergleicht nach jedem Klick den Spielstand mit der Regel-Engine.
+ * Braucht Playwright (nicht Teil des Projekts) und einen laufenden Server mit dem fertigen Build:
+ *   npm run build && npm run preview -- --port 5199
+ *   PORT=5199 npx vite-node docs/zusammenarbeit/qa/ui-run.ts name 1440 900 31 7
+ *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). Bilder landen in SHOTS oder im Temp-Ordner.
+ */
+import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
+import { applyStep, bestRound } from '../../../scripts/bot';
+import { endRound, setFacing } from '../../../src/core/battle';
+import { loadRun } from '../../../src/core/save';
+import type { RunState } from '../../../src/core/run';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const S = (process.env.SHOTS ?? tmpdir()) + '/';
+const [name, w, h, seed, width] = [process.argv[2]!, Number(process.argv[3]), Number(process.argv[4]), Number(process.argv[5]), Number(process.argv[6] ?? 7)];
+const problems: string[] = [];
+const b = await chromium.launch();
+const c = await b.newContext({ viewport: { width: w, height: h }, ...(w < 900 ? { hasTouch: true, isMobile: true } : {}) });
+await c.addInitScript((s: number) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true })); }, seed);
+const p = await c.newPage();
+p.setDefaultTimeout(8000);
+p.on('pageerror', (e: Error) => problems.push('JS ' + e.message)); p.on('console', (m: any) => m.type() === 'error' && problems.push('KONSOLE ' + m.text()));
+p.on('response', (r: any) => r.status() >= 400 && problems.push(`HTTP ${r.status()} ${r.url()}`));
+await p.goto('http://localhost:' + (process.env.PORT ?? '5199') + '/'); await p.waitForTimeout(800);
+await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
+await p.click('text=Aufbrechen');
+const read = async (): Promise<RunState | null> => { const t = await p.evaluate(() => localStorage.getItem('tslay.run')); if (!t) return null; const r = loadRun(t); if (!r) problems.push('Spielstand wird nicht akzeptiert'); return r; };
+const used: Record<string, number> = {}; const seen = new Set<string>(); let shotN = 1, clicks = 0;
+const shot = async (key: string) => { if (seen.has(key)) return; seen.add(key); await p.waitForTimeout(700); await p.screenshot({ path: `${S}e2e-${name}-${String(shotN++).padStart(2, '0')}-${key}.png` }); 
+  const o = await p.evaluate(() => { const m = document.querySelector('main')!; const out: string[] = []; if (m.scrollWidth > m.clientWidth + 1) out.push(`quer ${m.scrollWidth}>${m.clientWidth}`); document.querySelectorAll('button.cta, .card, .choice, .skill, .pick').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) out.push(`raus: ${e.className} ${Math.round(r.left)}-${Math.round(r.right)}`); }); return out; });
+  if (o.length) problems.push(`${key}: ${o.slice(0, 3).join('; ')}`); };
+const t0 = Date.now(); let reloads = 0;
+outer: for (let guard = 0; guard < 3000; guard++) {
+  if (await p.locator('.end-screen').count()) { await shot('ende'); console.log(name, 'Ende:', await p.locator('.end-screen h1').innerText(), '|', (await p.locator('.stats').innerText()).replace(/\n/g, ' ')); break; }
+  const r = await read(); if (!r) { problems.push('kein Spielstand'); break; }
+  if (await p.locator('.interlude').count()) { await shot(`welt${r.act + 1}`); await p.waitForTimeout(350); await p.click('.interlude .cta'); await p.waitForTimeout(350); continue; }
+  switch (r.screen) {
+    case 'map': {
+      await shot(`karte${r.act + 1}`);
+      const low = r.team.reduce((a, x) => a + r.hp[x]! / r.maxHp[x]!, 0) / 4;
+      const open = await p.locator('.node.open').evaluateAll((l: Element[]) => l.map((e) => [e.getAttribute('data-node'), e.className]));
+      const score = (cl: string) => cl.includes('elite') ? (low > .75 ? 5 : -5) : cl.includes('event') ? 3 : cl.includes('rest') ? (low < .6 ? 6 : 2) : cl.includes('shop') ? 4 : 1;
+      open.sort((a: string[], z: string[]) => score(z[1]!) - score(a[1]!));
+      await p.click(`[data-node="${open[0][0]}"]`); break;
+    }
+    case 'battle': {
+      let s = r.battle!;
+      await shot(`kampf${r.act + 1}-${r.battleTier}`);
+      if (reloads < 3 && guard % 23 === 7) { reloads++; await p.reload(); await p.waitForTimeout(500); await p.click('text=Weiterspielen'); await p.waitForTimeout(500); }
+      const { plan, turn } = bestRound(s, width);
+      if (turn) { await p.click(`.gaze [data-to=${turn}]`); s = setFacing(s, turn).state; clicks++; await p.waitForTimeout(60); }
+      for (const a of plan) {
+        const what = 'item' in a ? `[data-item="${a.item}"]` : `[data-skill="${a.skillId}"]`, name_ = 'item' in a ? s.items![a.item]! : a.skillId;
+        await p.click('item' in a ? '[data-key=beutel]' : `[data-key=held-${a.actorId}]`);
+        await p.click(what);
+        if ('item' in a) { used[name_] = (used[name_] ?? 0) + 1; await shot('beutel-im-kampf'); } else if (/standhalten|sandlaeuferin|vorahnung|kondensat/.test(name_)) used[name_] = (used[name_] ?? 0) + 1;
+        if (a.targetId) await p.click(`[data-uid="${a.targetId}"]`); else await p.click(what);
+        s = applyStep(s, a); clicks++;
+        const now = await read();
+        const same = now && (now.screen === 'battle' ? JSON.stringify(now.battle) === JSON.stringify(s) : s.phase !== 'player');
+        if (!same) { problems.push(`Abweichung nach ${name_} (${r.battle!.enemies.map((e) => e.defId)}) Runde ${s.round}`); await p.screenshot({ path: `${S}e2e-${name}-abweichung.png` }); break outer; }
+        if (clicks % 12) await p.locator('.battle').dispatchEvent('pointerdown').catch(() => {});
+        await p.waitForFunction(() => !document.querySelector('.battle.busy'));
+        if (s.phase !== 'player') break;
+      }
+      if (s.phase !== 'player') { await p.waitForTimeout(80); break; }
+      await p.click('.end .cta'); s = endRound(s).state; clicks++;
+      if (clicks % 12) await p.locator('.battle').dispatchEvent('pointerdown').catch(() => {});
+      await p.waitForFunction(() => !document.querySelector('.battle.busy'));
+      const now = await read();
+      if (now && now.screen === 'battle' && JSON.stringify(now.battle) !== JSON.stringify(s)) { problems.push('Abweichung nach Rundenende'); break outer; }
+      break;
+    }
+    case 'reward': { const w = r.reward!; await shot(w.relics.length && !w.relicTaken ? 'beute-fund' : w.item ? 'beute-beutel' : w.mods ? 'beute-gravur' : 'beute'); const learn = p.locator('[data-skill-card]'); if (await learn.count()) await learn.first().click(); else await p.click(await p.locator('.card').count() ? '.card >> nth=0' : '.actions .cta'); break; }
+    case 'contract': await shot(`vertrag${r.act + 1}`); await p.click('.card >> nth=0'); break;
+    case 'learn': await shot('umlernen'); await p.click('.card >> nth=1'); break;
+    case 'rest': { await shot('lager'); const low = r.team.some((x) => r.hp[x]! / r.maxHp[x]! < 0.6); await p.click(`.card:not([disabled]) >> nth=${low ? 0 : guard % 2 ? 2 : 1}`).catch(() => p.click('.actions .cta')); break; }
+    case 'shop': { await shot('karawane'); const buy = p.locator('.card:not([disabled])'); if (await buy.count()) await buy.first().click(); else await p.click('.actions .cta'); break; }
+    case 'event': await shot(r.eventChoice === null ? `ereignis-${r.eventId}` : `ausgang-${r.eventId}`); await p.click(r.eventChoice === null ? '.choice:not([disabled]) >> nth=0' : '.actions .cta'); break;
+  }
+  await p.waitForTimeout(r.screen === 'battle' && (await read())?.screen === 'battle' ? 40 : 350);
+}
+console.log(name, 'Neues benutzt:', JSON.stringify(used)); console.log(name, `${clicks} Kampfklicks, ${Math.round((Date.now() - t0) / 1000)} s, Probleme:`, problems.length ? [...new Set(problems)].join('\n  ') : 'keine');
+await b.close();

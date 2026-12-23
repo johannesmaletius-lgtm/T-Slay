@@ -14,8 +14,10 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | Taste | Wirkung |
 |---|---|
 | 1 bis 4 | Held wählen |
-| Q, W, E | Fähigkeit wählen |
+| 5 oder B | Beutel öffnen |
+| Q, W, E | Fähigkeit oder Gegenstand wählen |
 | Leertaste | Runde beenden |
+| Pfeile links, rechts | Blick drehen, nur gegen den Boss in Sahr |
 | Esc | abbrechen |
 
 ## Entwickeln

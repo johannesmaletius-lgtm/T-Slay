@@ -23,7 +23,7 @@ export const relics: RelicDef[] = [
   { id: 'bruchstein', name: 'Bruchstein', text: 'Bricht eine Fähigkeit den ganzen Block eines Gegners, verliert er 4 LP.' },
   { id: 'wasserwaage', name: 'Wasserwaage', text: 'Zu Rundenbeginn erhält der schwächste Held 3 Block.' },
   { id: 'grauer_stern', name: 'Grauer Stern', text: 'Alle Helden haben 4 LP mehr.' },
-  { id: 'kursbuch', name: 'Kursbuch', text: 'Am Lager dürft ihr ruhen und üben.' },
+  { id: 'kursbuch', name: 'Kursbuch', text: 'Am Lager habt ihr zwei Aktionen statt einer.' },
   { id: 'funkstoerer', name: 'Funkstörer', text: 'In Runde 1 machen alle Angriffe 3 Schaden weniger.' },
   { id: 'sandanker', name: 'Sandanker', text: 'Sturm trifft nur Gegner, der Takt verstärkt keine Angriffe.' },
   { id: 'schutzfuge', name: 'Schutzfuge', text: 'Bricht ein Angriff den Block eines Helden, erhält dieser nächste Runde 4 Block. Einmal pro Runde.' },
