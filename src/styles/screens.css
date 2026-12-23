@@ -256,9 +256,6 @@
   .shop .market-goods .card { min-height: 84px; padding-block: 9px; }
 }
 .market-panel .station-heading { background: linear-gradient(90deg, rgba(11,11,12,.94), rgba(11,11,12,.78)); padding: 3px 6px 5px 0; }
-@media (min-width:1000px) and (min-height:521px) {
-  .cards.two.station-rest { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-}
 
 /* ---------- P7: Verträge, Beutel, Gravuren ---------- */
 .card .lost { font-size: 13px; line-height: 1.35; color: var(--acc); }
@@ -290,4 +287,11 @@
   .station-rest .card { min-height: 0; }
   .station-rest .card .glyph { width: 40px; height: 40px; min-height: 0; font-size: 38px; }
   .aims { font-size: 11.5px; }
+}
+
+/* Planetenspezifische Ortsidentität; gleiche Regeln und Interaktionen. */
+.world-event-tag { color: var(--acc); text-transform: uppercase; letter-spacing: .15em; font-size: 12px; font-weight: 850; }
+.rest.has-art .head h1 { font-size: clamp(32px, 4.4vw, 75px); max-width: 17ch; }
+@media (min-width:1000px) and (min-height:521px) {
+  .rest .station-panel { gap: 12px; }
 }

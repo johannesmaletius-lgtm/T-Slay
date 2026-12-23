@@ -5,6 +5,7 @@ import { scenarios } from '../content/scenarios';
 import { worlds } from '../content/worlds';
 import { createBackdrop, type Backdrop } from './art/backdrop';
 import { arenaUrl, preload, setIllustrated } from './art';
+import { stationArtId } from './art/world-visuals';
 import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
@@ -121,7 +122,7 @@ export class App {
 
   private enterWorld(first: boolean): void {
     const r = this.run!;
-    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, 'screen/rest/art', 'screen/shop/art']);
+    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     this.back.setScene(worlds[r.act]!.id);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));

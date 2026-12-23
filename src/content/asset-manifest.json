@@ -283,8 +283,38 @@
   "w": 1280,
   "h": 853
  },
+ "screen/rest/maren": {
+  "path": "screen/rest/maren.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "screen/rest/noctum": {
+  "path": "screen/rest/noctum.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "screen/rest/sahr": {
+  "path": "screen/rest/sahr.webp",
+  "w": 1280,
+  "h": 853
+ },
  "screen/shop/art": {
   "path": "screen/shop/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "screen/shop/maren": {
+  "path": "screen/shop/maren.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "screen/shop/noctum": {
+  "path": "screen/shop/noctum.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "screen/shop/sahr": {
+  "path": "screen/shop/sahr.webp",
   "w": 1280,
   "h": 853
  }
