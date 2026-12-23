@@ -155,3 +155,7 @@ main { overflow: hidden auto; }
 }
 
 .still *, .still *::before, .still *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+.roster article > div { min-width: 0; }
+.roster .figure { height: auto; }
+.roster .figure .pose { display: none; }
+.roster.foes h2 { font-size: 19px; overflow-wrap: anywhere; }

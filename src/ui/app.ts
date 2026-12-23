@@ -26,7 +26,7 @@ export class App {
     root.append(bg, h('div.grain', { 'aria-hidden': 'true' }), this.main, this.layer);
     this.back = createBackdrop(bg);
     this.applySettings();
-    addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector('.map')) this.show(S.mapScreen(this.run, this.go), false); });
+    addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector('.map')) this.show(this.withMenu(S.mapScreen(this.run, this.go)), false); });
     addEventListener('pointerdown', () => unlockSound(), { once: true });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layer.firstChild) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
     const test = /^#szenario-(a[123])$/.exec(location.hash);

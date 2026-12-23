@@ -33,7 +33,7 @@ export function teamStrip(r: RunState): HTMLElement {
   for (const id of [...r.team].reverse()) {
     const hp = r.hp[id]!, max = r.maxHp[id]!;
     const n = heroById[id]!.skills.filter((s) => r.upgrades[s.id]).length;
-    el.append(h('div.mate', { class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP${n ? ` · ${n}/3` : ''}`), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
+    el.append(h('div.mate', { class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: `${n} von 3 Fähigkeiten verbessert`, 'aria-label': `${n} von 3 Fähigkeiten verbessert`, role: 'img' }, '◆'.repeat(n)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
   }
   return el;
 }
@@ -160,7 +160,7 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
 
 export function restScreen(r: RunState, go: Go): HTMLElement {
   const p = R.restPercent(r), used = r.restUsed;
-  const heals = r.team.map((id) => `${heroById[id]!.displayName} +${Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))}`).join(', ');
+  const heals = r.team.map((id) => [id, Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))] as const).filter(([, n]) => n > 0).map(([id, n]) => `${heroById[id]!.displayName} +${n}`).join(', ') || 'Alle sind bei vollen LP';
   return shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
     h('div.cards.two',
       h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),

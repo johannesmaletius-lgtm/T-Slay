@@ -15,7 +15,12 @@
 .team .unit:nth-child(odd) { transform: translateY(-4.5cqh); }
 .foes[data-count='3'] .unit:nth-child(2) { transform: translateY(-4.5cqh); }
 .foes[data-count='1'] { justify-content: center; }
-.body { position: relative; height: calc(var(--H) * var(--h) / 420); aspect-ratio: var(--w) / var(--h); max-height: 74cqh; pointer-events: none; }
+.team { --lane: 12.2cqw; }
+.foes { --lane: 14.6cqw; }
+.foes[data-count='2'] { --lane: 22cqw; }
+.foes[data-count='1'] { --lane: 44cqw; }
+/* Breite Figuren ragen höchstens ein Viertel über ihren Platz hinaus. */
+.body { position: relative; height: min(var(--H) * var(--h) / 420, var(--lane) * 1.26 * var(--h) / var(--w)); aspect-ratio: var(--w) / var(--h); max-height: 74cqh; pointer-events: none; }
 .figure, .figure svg, .figure img { width: 100%; height: 100%; overflow: visible; }
 .figure { transform-origin: 50% 96%; will-change: transform; }
 .figure { position: relative; }
@@ -184,6 +189,11 @@
 .pips { display: flex; gap: 3px; font-size: 24px; color: var(--stone); }
 .pips .full { color: var(--acc); filter: drop-shadow(0 0 7px rgb(246 194 28 / 0.45)); }
 
+@media (max-width: 1360px) and (orientation: landscape) {
+  .skill { gap: 10px; padding-inline: 12px 10px; }
+  .skill .glyph { font-size: 38px; }
+  .skill .title { font-size: 14px; font-stretch: 104%; }
+}
 @media (max-width: 1080px) {
   .skill { grid-template-columns: 1fr; gap: 6px; align-content: start; }
   .skill .glyph { font-size: 38px; }
@@ -194,7 +204,10 @@
 @media (orientation: portrait) {
   .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: 54fr 46fr; row-gap: 0; padding-inline: 8px; }
   .foes { order: -1; --H: min(31cqh, 50cqw, 340px); }
-  .team { --H: min(28cqh, 38cqw, 290px); }
+  .team { --H: min(28cqh, 38cqw, 290px); --lane: 23.5cqw; }
+  .foes { --lane: 31cqw; }
+  .foes[data-count='2'] { --lane: 47cqw; }
+  .foes[data-count='1'] { --lane: 94cqw; }
   .team .unit:nth-child(odd), .foes[data-count='3'] .unit:nth-child(2) { transform: none; }
   .foes[data-count='3'] { --H: min(28cqh, 42cqw, 310px); }
   .foes .body { max-height: calc(54cqh - 106px); }
@@ -236,6 +249,27 @@
   .round .rule { font-size: 12px; padding: 5px 9px; }
   .relic { width: 28px; height: 28px; font-size: 18px; }
   .info { right: 12px; }
+}
+
+/* ---------- Kurzes Hochformat (kleines Handy, Browserleisten sichtbar) ---------- */
+@media (orientation: portrait) and (max-width: 620px) and (max-height: 740px) {
+  .skills { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .skill { grid-template-columns: 1fr; align-content: start; gap: 0; min-height: 88px; padding: 26px 8px 7px; }
+  .skill .glyph { position: absolute; top: 5px; left: 7px; font-size: 21px; }
+  .skill .txt { padding-right: 0; gap: 2px; }
+  .skill .title { font-size: 12px; font-stretch: 96%; letter-spacing: -0.01em; }
+  .skill .desc { font-size: 11.5px; line-height: 1.2; }
+  .skill .cost { top: 6px; right: 7px; font-size: 14px; }
+  .pick span { display: none; }
+  .portraits { grid-template-columns: repeat(4, minmax(0, 44px)); }
+  .hud { gap: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .end .cta { min-height: 40px; }
+  .plate .row { min-height: 15px; }
+  .plate { margin-top: 2px; gap: 2px; }
+  .tag { min-height: 36px; }
+  .hint { min-height: 16px; font-size: 12px; }
+  .foes .body { max-height: calc(54cqh - 88px); }
+  .team .body { max-height: calc(46cqh - 68px); }
 }
 
 /* ---------- Flaches Querformat (Handy) ---------- */
