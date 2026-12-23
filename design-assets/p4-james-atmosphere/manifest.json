@@ -1,0 +1,60 @@
+{
+  "version": "p4-atmosphere-v1",
+  "package": "p4-james-atmosphere",
+  "scope": "Two monumental boss-arena composites and two original camp/shop scene backgrounds. Optional illustrative assets, UI overlays required.",
+  "totalWebpBytes": 1212450,
+  "assets": [
+    {
+      "id": "boss/noctum/arena",
+      "path": "design-assets/p4-james-atmosphere/boss/noctum/arena.webp",
+      "file": "boss/noctum/arena.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 350438,
+      "sha256": "eb1250941882d3fc8aea0c77e9335127bf341c529418349e171792cc7e69670e",
+      "notes": "Gigantic Director effigy integrated into Noctum city architecture, two pressure cores; decorative arena concept, no extra hitbox. Left core brighter; runtime must signal actual active state with overlay, not baked light."
+    },
+    {
+      "id": "boss/sahr/arena",
+      "path": "design-assets/p4-james-atmosphere/boss/sahr/arena.webp",
+      "file": "boss/sahr/arena.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 428626,
+      "sha256": "0bdc3f203f676bfcf36d14c9736a20a4fb51f4a9f3af0be6365e70a32020ef67",
+      "notes": "Giant W\u00fcstenschatten body, two foreground claws left/right; decorative composite, both claw hit areas provided by native UI. No baked intent or health. Right/left dynamic highlight overlays optional."
+    },
+    {
+      "id": "screen/rest/art",
+      "path": "design-assets/p4-james-atmosphere/screen/rest/art.webp",
+      "file": "screen/rest/art.webp",
+      "width": 1536,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 274510,
+      "sha256": "440f89724c12d47c4f9b039a91e4c5d42e0125344e96b0918216fde94105f1dc",
+      "notes": "Sheltered camp with traveling gear, water, golden lantern; quiet dark left ~45% and lower ~20% for native controls."
+    },
+    {
+      "id": "screen/shop/art",
+      "path": "design-assets/p4-james-atmosphere/screen/shop/art.webp",
+      "file": "screen/shop/art.webp",
+      "width": 1536,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 158876,
+      "sha256": "066bb0f3f7bda39fa874c09877a56095b3b4b74205a89a0fa2b8f9b3aad15476",
+      "notes": "Portable water caravan and golden lamp at upper right; quiet center/left/lower portion for native card list."
+    }
+  ]
+}
