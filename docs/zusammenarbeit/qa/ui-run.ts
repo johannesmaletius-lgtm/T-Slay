@@ -27,6 +27,8 @@ await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
 await p.click('text=Aufbrechen');
 const read = async (): Promise<RunState | null> => { const t = await p.evaluate(() => localStorage.getItem('tslay.run')); if (!t) return null; const r = loadRun(t); if (!r) problems.push('Spielstand wird nicht akzeptiert'); return r; };
 const used: Record<string, number> = {}; const seen = new Set<string>(); let shotN = 1, clicks = 0;
+/** Ein Tausch mit Verlust braucht einen zweiten Klick auf dieselbe Karte. */
+const sure = async () => { const c = p.locator(".card.sure"); if (await c.count()) await c.click(); };
 const shot = async (key: string) => { if (seen.has(key)) return; seen.add(key); await p.waitForTimeout(700); await p.screenshot({ path: `${S}e2e-${name}-${String(shotN++).padStart(2, '0')}-${key}.png` }); 
   const o = await p.evaluate(() => { const m = document.querySelector('main')!; const out: string[] = []; if (m.scrollWidth > m.clientWidth + 1) out.push(`quer ${m.scrollWidth}>${m.clientWidth}`); document.querySelectorAll('button.cta, .card, .choice, .skill, .pick').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) out.push(`raus: ${e.className} ${Math.round(r.left)}-${Math.round(r.right)}`); }); return out; });
   if (o.length) problems.push(`${key}: ${o.slice(0, 3).join('; ')}`); };
@@ -72,11 +74,11 @@ outer: for (let guard = 0; guard < 3000; guard++) {
       if (now && now.screen === 'battle' && JSON.stringify(now.battle) !== JSON.stringify(s)) { problems.push('Abweichung nach Rundenende'); break outer; }
       break;
     }
-    case 'reward': { const w = r.reward!; await shot(w.relics.length && !w.relicTaken ? 'beute-fund' : w.item ? 'beute-beutel' : w.mods ? 'beute-gravur' : 'beute'); const learn = p.locator('[data-skill-card]'); if (await learn.count()) await learn.first().click(); else await p.click(await p.locator('.card').count() ? '.card >> nth=0' : '.actions .cta'); break; }
+    case 'reward': { const w = r.reward!; await shot(w.relics.length && !w.relicTaken ? 'beute-fund' : w.item ? 'beute-beutel' : w.mods ? 'beute-gravur' : 'beute'); const learn = p.locator('[data-skill-card]'); if (await learn.count()) await learn.first().click(), await sure(); else await p.click(await p.locator('.card').count() ? '.card >> nth=0' : '.actions .cta'); break; }
     case 'contract': await shot(`vertrag${r.act + 1}`); await p.click('.card >> nth=0'); break;
-    case 'learn': await shot('umlernen'); await p.click('.card >> nth=1'); break;
+    case 'learn': await shot('umlernen'); await p.click('.card >> nth=1'); await sure(); break;
     case 'rest': { await shot('lager'); const low = r.team.some((x) => r.hp[x]! / r.maxHp[x]! < 0.6); await p.click(`.card:not([disabled]) >> nth=${low ? 0 : guard % 2 ? 2 : 1}`).catch(() => p.click('.actions .cta')); break; }
-    case 'shop': { await shot('karawane'); const buy = p.locator('.card:not([disabled])'); if (await buy.count()) await buy.first().click(); else await p.click('.actions .cta'); break; }
+    case 'shop': { await shot('karawane'); const buy = p.locator('.card:not([disabled])'); if (await buy.count()) await buy.first().click(), await sure(); else await p.click('.actions .cta'); break; }
     case 'event': await shot(r.eventChoice === null ? `ereignis-${r.eventId}` : `ausgang-${r.eventId}`); await p.click(r.eventChoice === null ? '.choice:not([disabled]) >> nth=0' : '.actions .cta'); break;
   }
   await p.waitForTimeout(r.screen === 'battle' && (await read())?.screen === 'battle' ? 40 : 350);

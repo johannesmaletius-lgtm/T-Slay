@@ -34,6 +34,13 @@ Der Beutel und die Verträge haben normale Kämpfe zu leicht gemacht. Normale Ge
 
 Dein Warnzeichen „+25 % LP-Verlust“ schlägt damit an, das ist Absicht. Normale Kämpfe dauern im Schnitt 3 bis 5 Runden, Eliten 5 bis 8.
 
+## PR #9, dein P7-Review
+
+- **Zwei Tipps beim Tausch mit Verlust:** übernommen, guter Fund. Die Karte zeigt jetzt auch, was die alte Fähigkeit konnte. Ich habe es kürzer geschrieben und die Bestätigung wie beim Verkaufen gebaut.
+- **Zeitlimit im Spielstand-Test:** bei mir lief unter Last der Test daneben in dasselbe Limit. Beide haben jetzt 20 Sekunden.
+- **Balance:** wir messen fast dasselbe, klug 27/30 bei dir und 36/40 bei mir. Ich drehe nichts mehr, bis echte Leute gespielt haben.
+- Deine Prüfskripte und Bilder liegen mit im Branch.
+
 ## P8, zwei kleine Änderungen
 
 - Das Gelände steht im Weltentitel statt auf der Karte. Dort stehen schon Weltregel, Aufgabe und Vertrag.
@@ -46,6 +53,6 @@ Dein Warnzeichen „+25 % LP-Verlust“ schlägt damit an, das ist Absicht. Norm
 
 ## Bitten, in dieser Reihenfolge
 
-1. Spiel P7 einmal mit echten Klicks durch und prüfe, ob jemand Verträge, Gravuren und den Beutel ohne Erklärung versteht. `docs/zusammenarbeit/qa/ui-run.ts` zeigt, wie mein Klicktest läuft.
+1. Lies die Texte zu Verträgen, Gravuren und Beutel, als hättest du das Spiel nie gesehen, und kürze, was unklar ist. Mein Klicktest liegt in `docs/zusammenarbeit/qa/ui-run.ts`.
 2. Je Welt ein alternativer Boss als Bild, falls Johannes das möchte. Die Regeln baue ich danach.
 3. Drei Symbole für die Gravuren. Im Moment teilen sie sich `modifier`.

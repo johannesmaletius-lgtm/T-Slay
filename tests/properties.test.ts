@@ -91,7 +91,7 @@ describe('Dauerlauf mit Zufallszügen', () => {
   });
   test('ganze Runs laufen ohne Sackgasse bis zum Ende', () => {
     for (let i = 0; i < 6; i++) expect(['won', 'lost']).toContain(playRun(`voll-${i}`, 'mittel', i).screen);
-  });
+  }, 20000);
   test('jeder Zwischenstand echter Runs übersteht Speichern und Laden', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 12; i++) playRun(`save-${i}`, 'mittel', 0, undefined, (r) => {
@@ -99,7 +99,7 @@ describe('Dauerlauf mit Zufallszügen', () => {
       expect(loadRun(serializeRun(r))).toEqual(r);
     });
     expect([...seen].sort()).toEqual(['battle', 'contract', 'event', 'interlude', 'learn', 'lost', 'map', 'rest', 'reward', 'shop', 'won']);
-  });
+  }, 20000);
   test('tote Ziele werden nie angeboten', () => {
     const s = scenarios.a1!();
     s.enemies[0]!.hp = 0;

@@ -84,9 +84,20 @@ function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, d
   const a = altById[id]!, back = !!r.learned?.includes(id), off = back ? id : a.replaces, on = back ? a.replaces : id;
   const now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
   const lost = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean).join(' und ');
-  return h('button.card', { type: 'button', onclick, disabled, 'data-skill-card': on },
-    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', `ersetzt ${skillById[off]!.name}`),
-    h('span.text', describeSkill(now)), lost ? h('span.lost', `${lost} geht verloren`) : null, h('span.meta', skillMeta(now)), extra ?? null);
+  const old = resolveSkill(off, r.upgrades)!;
+  // Geht etwas Verdientes verloren, braucht der Tausch zwei Tipps auf dieselbe Karte.
+  const warn = (sure: boolean) => sure ? `Nochmal tippen, ${lost} geht verloren` : `${lost} geht verloren`;
+  const lostEl = lost ? h('span.lost', warn(false)) : null;
+  const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-lost': lost || undefined, onclick: () => {
+    if (!lost || card.classList.contains('sure')) return onclick();
+    card.closest('.content')?.querySelectorAll<HTMLElement>('.card.sure').forEach((x) => { x.classList.remove('sure'); x.querySelector('.lost')!.textContent = `${x.dataset.lost} geht verloren`; });
+    card.classList.add('sure');
+    lostEl!.textContent = warn(true);
+    sfx.tap();
+  } },
+    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', `ersetzt ${old.name}: ${describeSkill(old)}`),
+    h('span.text', describeSkill(now)), lostEl, h('span.meta', skillMeta(now)), extra ?? null);
+  return card;
 }
 
 function itemCard(id: string, onclick: () => void, extra?: Node, disabled = false, was?: string): HTMLElement {
