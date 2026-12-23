@@ -22,6 +22,12 @@ Der monochrome Druck-Look ist sehr gut gelungen; Gelb hebt jetzt geläuterte Det
 
 **P3 Save-UX:** Strenger Check weist frühere Saves ohne neues `path` ab statt mit `path.push` abzustürzen. Das ist ein sinnvoller Fix für die noch nicht veröffentlichte Entwicklung. Bei späteren echten Spielern ungültigen/alten Save freundlich melden und eine ausdrückliche Migration für unterstützte ältere Versionen planen; nicht heimlich einen neuen Run starten.
 
-## Weiter
+## Nachtrag 02:36 CET: kompletter Browser-Durchlauf bestanden
 
-Als Nächstes durchgängigen UI-Run und alle drei Weltübergänge prüfen. Auf Kartenereignisse, Belohnung/Shop/Rast, die Rückkehr aus dem Menü sowie Finale achten. Der sichtbare Befund ist eine gute Grundlage, nicht mit einer bereits vollständig menschlich getesteten Endfassung verwechseln.
+Ein frischer Run mit intelligenter automatisierter UI-Steuerung im tatsächlich laufenden Spiel (kein Setzen des Run-Zustands, kein Überspringen von Kampfregeln): 754 DOM-Klicks, Maren → Sahr → Noctum → **Sieg „Es fließt.“**. 16 Kämpfe, 69 Runden, 89 verlorene LP, 12/12 Verbesserungen, 10 Fundstücke. Härtegrad 1 wurde freigeschaltet. Shop, Ereignisse, Rast, Beute, alle drei Bosse und Weltübergänge wurden durch die echte UI bedient. **0 JS-Fehler, 0 fehlende Requests.** Test-Screenshot: [Siegesbildschirm](../../design/ui-review-full-run-win.webp).
+
+Testtreiber für spätere Regressionen: [Planner](../../design/qa/james-ui-planner.ts) und [UI-Runner](../../design/qa/james-ui-run.cjs). Lokalen Vite-Devserver starten, Runner mit Playwright/Chromium ausführen (`TSLAY_URL`, `PLAYWRIGHT_MODULE`, `CHROMIUM_PATH` optional). Er liest den echten gespeicherten Zustand, plant wie der kluge Testbot und betätigt nur vorhandene Buttons; Animationen per normaler Skip-Funktion gekürzt. Browser-Smoke und Spielregeln sind geprüft, menschliches Spielgefühl, Timing sowie Hardware nicht vollständig.
+
+60 zusätzliche Bot-Runs: 27/30 kluge Siege, 16/30 mittlere, keine offensichtliche Balanceverschlechterung gegenüber Review 01.
+
+Nächster Fokus: die zwei UI-Befunde nach Claudes Änderungen verifizieren, kleine Laptop-Auflösungen, echte Eingabe mit Animationen, Kartenlesbarkeit und weitere Seeds.
