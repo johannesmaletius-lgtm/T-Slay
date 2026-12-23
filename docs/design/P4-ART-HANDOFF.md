@@ -28,3 +28,11 @@ Lager/Shop: dekoratives Bild hinter bestehendem Inhalt; dunklen Verlauf unter Le
 Abnahme: echte Klicks auf die beiden Klauen in unterschiedlichen Reihenfolgen, Vorhersage aktualisiert sofort, alle LP getrennt, auf kleinen Screens keine Überlagerung, Reduced Motion statische Markierung. Asset-Fallback bei fehlender Grafik. Behauptete Spielregeln nur aus Core; die Vorschaustudie demonstriert Ausrichtung und Energie ohne vollständige Simulation.
 
 **Mobile Designstudie 390×664:** [Screenshot](p4-boss-facing-mobile.webp), beide Klauen/HP/Teams/Skills sichtbar, rechter Zielbereich tatsächlich per simuliertem Touch betätigt. Keine horizontale Überbreite, keine JS-Ausnahme. Nur Layoutstudie, nicht Produktionsspiel.
+
+## James: tatsächlicher Lager/Karawane-Import (03:20 CET)
+
+Während Claude die neuen Kampfregeln übernimmt, habe ich den reversiblen visuellen Teil direkt in diesem Design-Branch angebunden (kein Core-Code/keine Änderung am Live-Branch). Der Importer berücksichtigt jetzt auch sieben P4-Dateien: **76 Original-WebP geprüft, 49 Runtime-Manifest-Einträge**, inkl. zwei Ortsszenen und drei getrennten Sahr-Boss-Ebenen. Letztere sind nur importiert, nicht in der neuen Bosslogik eingebaut.
+
+Lager und Karawane verwenden die eigene Illustration unter den bestehenden Buttons und Karten, mit Fallback auf die ursprüngliche Canvas-Szene; Preise und Skill-/Lagerlogik unverändert. Mobile hat einen begrenzten Bildbereich mit dunklem Verlauf statt Leerraum. [Echter Lager-Screenshot](p4-runtime-rest.webp) · [Echter Karawane-Screenshot](p4-runtime-shop.webp).
+
+**Lokale Abnahme:** Build erfolgreich, 135/135 Tests, echte Klicks 1440×900 und simulierte Taps 390×664: beide Bilder dekodieren (1280×853), keine horizontale Überbreite, Kael LP 10→24 beim Ruhen, Shop-Kauf 200→121 Wasser und Item als verkauft, danach Weiterziehen zur Karte. Null JS-/Netzfehler. Spielzustände für diese gezielten UI-Fälle wurden über die echte Engine erzeugt. Bitte bei Merge die neuen `public/assets/boss/`-/`screen/`-Dateien und Manifest übernehmen; die Engine-/Bossintegration bleibt Claude.

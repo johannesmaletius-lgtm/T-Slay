@@ -200,3 +200,17 @@
   .node.t-boss span { width: 54px; height: 54px; font-size: 42px; }
   .node small { display: none; }
 }
+
+
+/* ---------- P4: own rest and caravan scenes, no change to controls ---------- */
+.screen.ambient-art:has(> .art) { position: relative; isolation: isolate; background: var(--ink); }
+.ambient-art > .art { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; z-index: -2; pointer-events: none; }
+.ambient-art:has(> .art)::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgb(11 11 12 / .66), transparent 65%), linear-gradient(0deg, var(--ink) 0%, transparent 34%); }
+.ambient-art .head, .ambient-art .foot { text-shadow: 0 0 12px var(--ink), 0 2px 6px var(--ink); }
+.shop.ambient-art .card:disabled { opacity: 1; background: rgb(13 13 14 / .9); color: var(--ash); }
+.shop.ambient-art .card:disabled .glyph { opacity: .44; }
+.shop.ambient-art .card:disabled .price { opacity: .85; }
+@media (orientation: portrait) {
+  .ambient-art > .art { height: min(40vh, 380px); object-position: 76% 18%; mask: linear-gradient(#000 36%, transparent); }
+  .ambient-art:has(> .art)::before { background: linear-gradient(90deg, rgb(11 11 12 / .9) 4%, transparent 78%), linear-gradient(0deg, var(--ink) 5%, transparent 48%); }
+}

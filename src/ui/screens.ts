@@ -94,6 +94,13 @@ function artEl(id: string): HTMLElement | null {
   return src ? h('img.art', { src, alt: '', onerror: (e: Event) => (e.currentTarget as Element).remove() }) : null;
 }
 
+/** Decorative scene layer; if image loading fails the normal canvas remains. */
+function ambientArt(el: HTMLElement, id: string): HTMLElement {
+  const art = artEl(id);
+  if (art) { el.prepend(art); el.classList.add('ambient-art'); }
+  return el;
+}
+
 // ---------- Weltentitel ----------
 
 export function interludeScreen(r: RunState, first: boolean, done: () => void): HTMLElement {
@@ -161,11 +168,11 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
 export function restScreen(r: RunState, go: Go): HTMLElement {
   const p = R.restPercent(r), used = r.restUsed;
   const heals = r.team.map((id) => [id, Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))] as const).filter(([, n]) => n > 0).map(([id, n]) => `${heroById[id]!.displayName} +${n}`).join(', ') || 'Alle sind bei vollen LP';
-  return shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
+  return ambientArt(shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
     h('div.cards.two',
       h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
       h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.'))),
-    teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]);
+    teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]), 'screen/rest/art');
 }
 
 // ---------- Karawane ----------
@@ -179,7 +186,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     if (it.kind === 'upgrade') return upgradeCard(it.id, buy, price, off);
     return h('button.card.rel', { type: 'button', onclick: buy, disabled: off }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', 'Warme Mahlzeit'), h('span.text', `Alle heilen ${it.amount} LP.`), price);
   });
-  return shell('shop', r, 'Karawane', 'Hier zahlt man in Wasser.', [h('div.cards.many', ...cards), teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]);
+  return ambientArt(shell('shop', r, 'Karawane', 'Hier zahlt man in Wasser.', [h('div.cards.many', ...cards), teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]), 'screen/shop/art');
 }
 
 // ---------- Ereignis ----------
