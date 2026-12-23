@@ -54,7 +54,7 @@ export class Training {
   private portrait(name: string, sub: string, text: string, ways: HTMLElement[]): void {
     this.destroy();
     this.d = null;
-    const el = portraitScreen('rovan', name, sub, text, ways);
+    const el = portraitScreen(guideEl('rovan', 'figure-large'), name, sub, text, ways);
     this.el.dataset.step = 'rovan';
     this.el.replaceChildren(el);
     this.o.onSwap(el);

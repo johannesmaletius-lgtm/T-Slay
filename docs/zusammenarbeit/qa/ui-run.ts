@@ -3,12 +3,14 @@
  * Braucht Playwright (nicht Teil des Projekts) und einen laufenden Server mit dem fertigen Build:
  *   npm run build && npm run preview -- --port 5199
  *   PORT=5199 npx vite-node docs/zusammenarbeit/qa/ui-run.ts name 1440 900 31 7
- *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). MODE=kurz spielt den kurzen Run, sonst Expedition. GRAD=10 spielt auf Härtegrad 10. Bilder landen in SHOTS oder im Temp-Ordner.
+ *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). MODE=kurz spielt den kurzen Run, sonst Expedition. GRAD=10 spielt auf Härtegrad 10, TEAM=zahir,ilyan,talia,rask stellt dieses Team auf (vorn zuerst), SIEGE=0 sperrt die Neuen. Bilder landen in SHOTS oder im Temp-Ordner.
  */
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { applyStep, bestRound } from '../../../scripts/bot';
 import { endRound, setFacing } from '../../../src/core/battle';
+import { altById } from '../../../src/content/alternatives';
+import { startTeam } from '../../../src/content/heroes';
 import { loadRun } from '../../../src/core/save';
 import type { RunState } from '../../../src/core/run';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -17,7 +19,8 @@ const [name, w, h, seed, width] = [process.argv[2]!, Number(process.argv[3]), Nu
 const problems: string[] = [];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: w, height: h }, ...(w < 900 ? { hasTouch: true, isMobile: true } : {}) });
-await c.addInitScript(([s, unlocked]: [number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, unlocked })); }, [seed, Number(process.env.GRAD ?? 0)] as [number, number]);
+const wins = Number(process.env.SIEGE ?? 4), team = process.env.TEAM?.split(',') ?? startTeam;
+await c.addInitScript(([s, unlocked, wins]: [number, number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, unlocked, wins })); }, [seed, Number(process.env.GRAD ?? 0), wins] as [number, number, number]);
 const p = await c.newPage();
 p.setDefaultTimeout(8000);
 p.on('pageerror', (e: Error) => problems.push('JS ' + e.message)); p.on('console', (m: any) => m.type() === 'error' && problems.push('KONSOLE ' + m.text()));
@@ -25,7 +28,7 @@ p.on('response', (r: any) => r.status() >= 400 && problems.push(`HTTP ${r.status
 await p.goto('http://localhost:' + (process.env.PORT ?? '5199') + '/'); await p.waitForTimeout(800);
 await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
 if (process.env.MODE) await p.click(`[data-mode=${process.env.MODE}]`);
-await p.click('text=Aufbrechen');
+await p.click('text=Aufbrechen'); await p.waitForTimeout(500);
 /** Namensschilder: Nichts ragt über das eigene Schild hinaus, kein Name wird gekürzt. */
 const plates = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.unit:not(.down) .plate')].flatMap((x) => { const P = x.getBoundingClientRect(), n = x.querySelector('.name')!; return [...[...x.querySelectorAll('.name, .hp, .block, .st, .bar')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > P.right + 1 || r.left < P.left - 1); }).map((e) => `Schild ${n.textContent}: ${e.className} steht über`), ...(n.scrollWidth > n.clientWidth + 1 ? [`Schild ${n.textContent}: Name gekürzt`] : [])]; }));
 const read = async (): Promise<RunState | null> => { const t = await p.evaluate(() => localStorage.getItem('tslay.run')); if (!t) return null; const r = loadRun(t); if (!r) problems.push('Spielstand wird nicht akzeptiert'); return r; };
@@ -35,9 +38,12 @@ const sure = async () => { const c = p.locator(".card.sure"); if (await c.count(
 const shot = async (key: string) => { if (seen.has(key)) return; seen.add(key); await p.waitForTimeout(700); await p.screenshot({ path: `${S}e2e-${name}-${String(shotN++).padStart(2, '0')}-${key}.png` }); 
   const o = await p.evaluate(() => { const m = document.querySelector('main')!; const out: string[] = []; if (m.scrollWidth > m.clientWidth + 1) out.push(`quer ${m.scrollWidth}>${m.clientWidth}`); document.querySelectorAll('button.cta, .card, .deal, .choice, .skill, .pick').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) out.push(`raus: ${e.className} ${Math.round(r.left)}-${Math.round(r.right)}`); }); return out; });
   if (o.length) problems.push(`${key}: ${o.slice(0, 3).join('; ')}`); };
+for (const [i, id] of team.entries()) { await p.click(`.team-screen [data-slot="${i}"]`); await p.click(`[data-pick=${id}]`); }
+await shot('teamwahl'); await p.waitForTimeout(450); await p.click('.team-screen .cta.main'); await p.waitForTimeout(350);
+if ((await read())?.team.join() !== team.join()) problems.push(`falsches Team: ${(await read())?.team}`);
 const t0 = Date.now(); let reloads = 0;
 outer: for (let guard = 0; guard < 3000; guard++) {
-  if (await p.locator('.end-screen').count()) { await shot('ende'); console.log(name, 'Ende:', await p.locator('.end-screen h1').innerText(), '|', (await p.locator('.stats').innerText()).replace(/\n/g, ' ')); break; }
+  if (await p.locator('.end-screen').count()) { await shot('ende'); const m = await p.evaluate(() => JSON.parse(localStorage.getItem('tslay.meta')!)), won = !!(await p.locator('.end-screen.won').count()); if (m.wins !== wins + (won ? 1 : 0) || await p.evaluate(() => localStorage.getItem('tslay.run')) !== null) problems.push(`Ende falsch gezählt: ${m.wins}`); console.log(name, 'Ende:', await p.locator('.end-screen h1').innerText(), '|', (await p.locator('.stats').innerText()).replace(/\n/g, ' ')); break; }
   if (await p.locator('.thanks').count()) { await shot(`dank-${(await p.locator('.thanks h1').innerText()).toLowerCase()}`); await p.waitForTimeout(350); await p.click('.thanks .cta'); await p.waitForTimeout(350); continue; }
   const r = await read(); if (!r) { problems.push('kein Spielstand'); break; }
   if (await p.locator('.interlude').count()) { await shot(`welt${r.act + 1}`); await p.waitForTimeout(350); await p.click('.interlude .cta'); await p.waitForTimeout(350); continue; }
@@ -63,7 +69,7 @@ outer: for (let guard = 0; guard < 3000; guard++) {
         const what = gate ? '.sluice' : 'item' in a ? `[data-item="${a.item}"]` : `[data-skill="${a.skillId}"]`, name_ = gate ? 'schleuse' : 'item' in a ? s.items![a.item]! : a.skillId;
         if (!gate) await p.click('item' in a ? '[data-key=beutel]' : `[data-key=held-${a.actorId}]`);
         await p.click(what);
-        if ('item' in a) { used[name_] = (used[name_] ?? 0) + 1; await shot('beutel-im-kampf'); } else if (!gate && /standhalten|sandlaeuferin|vorahnung|kondensat/.test(name_)) used[name_] = (used[name_] ?? 0) + 1;
+        if ('item' in a) { used[name_] = (used[name_] ?? 0) + 1; await shot('beutel-im-kampf'); } else if (!gate && altById[name_]) used[name_] = (used[name_] ?? 0) + 1;
         if (gate) used[name_] = (used[name_] ?? 0) + 1; else if (a.targetId) await p.click(`[data-uid="${a.targetId}"]`); else await p.click(what);
         s = applyStep(s, a); clicks++;
         const now = await read();

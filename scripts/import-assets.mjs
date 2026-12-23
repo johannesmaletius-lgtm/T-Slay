@@ -13,7 +13,7 @@ const ROOT = new URL('..', import.meta.url).pathname, OUT = join(ROOT, 'public/a
 
 /** Anzeigehöhe in Bühneneinheiten, ein stehender Mensch misst rund 410. */
 const HEIGHT = {
-  kael: 405, nyra: 375, veyr: 435, sera: 400,
+  kael: 405, nyra: 375, veyr: 435, sera: 400, ilyan: 415, rask: 430, talia: 400, zahir: 425,
   hofgardist: 415, pikenier: 405, nebellaeufer: 420, signaltraeger: 430, klippenwaechter: 440, schildkommandant: 500, gezeitenrichter: 520,
   staubreiter: 270, glasskorpion: 340, wasserdieb: 395, konvoidrohne: 300, erntekoloss: 540, wuestenschatten: 400,
   schichtlaeufer: 410, stanzdrohne: 440, lichtschneider: 425, aufseher: 425, arenachampion: 490, klammer: 410, direktor: 520,
@@ -37,6 +37,12 @@ const ACCENT = {
   nyra: { from: 345, to: 12, sat: 0.5, val: 0.35 },
   veyr: { from: 160, to: 205, sat: 0.22, val: 0.3 },
   sera: { from: 165, to: 205, sat: 0.3, val: 0.3 },
+  // Warmes Licht auf der Haut trifft den Goldton, deshalb bleibt das Gesicht frei.
+  ilyan: { ...GOLD, not: [0.36, 0, 0.6, 0.13] },
+  'hero/ilyan/portrait': { ...GOLD, not: [0.4, 0, 1, 0.46] },
+  rask: { from: 55, to: 108, sat: 0.35, val: 0.35 },
+  talia: { from: 45, to: 105, sat: 0.3, val: 0.37 },
+  zahir: GOLD,
 };
 const TONES = [[11, 11, 12], [44, 43, 44], [85, 82, 76], [138, 133, 122], [235, 228, 211]];
 const ACC = [246, 194, 28];
@@ -66,7 +72,7 @@ function printLook(px, w, h, accent, cell) {
     const dot = 0.18 + 0.64 * ((Math.cos(u) + Math.cos(v)) / 4 + 0.5);
     const [hue, sat, val] = hsv(px[o], px[o + 1], px[o + 2]);
     const t = clamp((lum[i] - lo) / (hi - lo));
-    const hit = [YELLOW, accent].some((a) => a && (a.from <= a.to ? hue >= a.from && hue <= a.to : hue >= a.from || hue <= a.to) && sat >= a.sat && val >= a.val && x / w >= (a.x0 ?? 0) && y / h <= (a.y1 ?? 1));
+    const hit = [YELLOW, accent].some((a) => a && (a.from <= a.to ? hue >= a.from && hue <= a.to : hue >= a.from || hue <= a.to) && sat >= a.sat && val >= a.val && x / w >= (a.x0 ?? 0) && y / h <= (a.y1 ?? 1) && !(a.not && x / w >= a.not[0] && y / h >= a.not[1] && x / w <= a.not[2] && y / h <= a.not[3]));
     let from, to, mix;
     if (hit) {
       const p = clamp(t * 1.7, 0, 1.999);
@@ -98,7 +104,7 @@ async function save(id, img) {
 async function figure(a, name, box, pxHeight, cell) {
   const h = Math.round(pxHeight), w = Math.round((box.width * h) / box.height);
   const { data } = await sharp(join(ROOT, a.path)).ensureAlpha().extract(box).resize(w, h, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
-  await save(a.id, sharp(printLook(data, w, h, ACCENT[name], cell), { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 84, alphaQuality: 90, effort: 6 }));
+  await save(a.id, sharp(printLook(data, w, h, ACCENT[a.id] ?? ACCENT[name], cell), { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 84, alphaQuality: 90, effort: 6 }));
 }
 
 // ---------- Einlesen und prüfen ----------

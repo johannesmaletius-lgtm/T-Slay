@@ -327,6 +327,16 @@
   "w": 305.2,
   "h": 500
  },
+ "hero/ilyan/idle-01": {
+  "path": "hero/ilyan/idle-01.webp",
+  "w": 220.9,
+  "h": 415
+ },
+ "hero/ilyan/portrait": {
+  "path": "hero/ilyan/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
  "hero/kael/idle-01": {
   "path": "hero/kael/idle-01.webp",
   "w": 300.8,
@@ -361,6 +371,16 @@
   "w": 240,
   "h": 240
  },
+ "hero/rask/idle-01": {
+  "path": "hero/rask/idle-01.webp",
+  "w": 300.6,
+  "h": 430
+ },
+ "hero/rask/portrait": {
+  "path": "hero/rask/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
  "hero/sera/idle-01": {
   "path": "hero/sera/idle-01.webp",
   "w": 206.9,
@@ -378,6 +398,16 @@
   "w": 240,
   "h": 240
  },
+ "hero/talia/idle-01": {
+  "path": "hero/talia/idle-01.webp",
+  "w": 218.3,
+  "h": 400
+ },
+ "hero/talia/portrait": {
+  "path": "hero/talia/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
  "hero/veyr/idle-01": {
   "path": "hero/veyr/idle-01.webp",
   "w": 219.7,
@@ -392,6 +422,16 @@
  },
  "hero/veyr/portrait": {
   "path": "hero/veyr/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
+ "hero/zahir/idle-01": {
+  "path": "hero/zahir/idle-01.webp",
+  "w": 267.7,
+  "h": 425
+ },
+ "hero/zahir/portrait": {
+  "path": "hero/zahir/portrait.webp",
   "w": 240,
   "h": 240
  },

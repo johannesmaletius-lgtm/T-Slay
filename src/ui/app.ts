@@ -12,6 +12,8 @@ import { h } from './dom';
 import { ContextHelp } from './context-help';
 import { Training, way } from './training-view';
 import { introduce } from './text';
+import { settle } from '../core/unlocks';
+import { teamScreen } from './team-screen';
 import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
 import { setMood, setSound, sfx, unlockSound } from './sound';
@@ -54,6 +56,8 @@ export class App {
     this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.close, 3)); });
     const test = /^#szenario-(a[123])$/.exec(location.hash);
     if (test) this.playScenario(scenarios[test[1]!]!());
+    // Schloss sich das Spiel genau am Ende, wird der Run jetzt ausgewertet. Gezählt wird er nur einmal.
+    else if (this.run && ['won', 'lost'].includes(this.run.screen)) this.finish();
     else this.title();
   }
 
@@ -117,7 +121,7 @@ export class App {
       onNew: (d, mode) => {
         sfx.select();
         // Vor dem allerersten Run stellt sich Rovan vor. Wer nicht üben will, geht gleich los.
-        const go = () => (this.meta.tutorialDone ? this.start(d, mode) : this.teach({ d, mode }));
+        const go = () => (this.meta.tutorialDone ? this.muster(d, mode) : this.teach({ d, mode }));
         if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', go, this.close));
         else go();
       },
@@ -138,7 +142,7 @@ export class App {
     const run = this.run;
     this.run = null;
     const back = () => { this.run = run; if (inside && run) { this.back.setScene(worlds[run.act]!.id); this.render(); } else this.title(); };
-    const begin = (mode: R.RunMode) => { this.run = run; this.start(Math.min(first?.d ?? 0, R.maxDifficulty[mode]), mode); };
+    const begin = (mode: R.RunMode) => { this.run = run; this.muster(Math.min(first?.d ?? 0, R.maxDifficulty[mode]), mode); };
     const view = new Training({
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tools: () => this.menuButton(),
       later: first ? 'Direkt aufbrechen' : 'Zurück',
@@ -155,12 +159,26 @@ export class App {
     this.show(view.el);
   }
 
-  private start(difficulty: number, mode: R.RunMode): void {
+  /** Teamwahl vor jedem Run. Bis zum Aufbruch bleibt alles, wie es war. */
+  private muster(difficulty: number, mode: R.RunMode): void {
+    this.close();
+    this.back.setScene('title');
+    setMood('title');
+    const el = teamScreen({
+      wins: this.meta.wins, team: this.meta.team, trip: `${mode === 'expedition' ? 'Expedition' : 'Kurzer Run'} · Härtegrad ${difficulty}`,
+      onGo: (team) => { sfx.select(); this.start(difficulty, mode, team); }, onBack: () => { sfx.tap(); this.title(); },
+    });
+    el.append(h('div.corner', this.contextHelp.button()));
+    this.show(el);
+  }
+
+  private start(difficulty: number, mode: R.RunMode, team: string[]): void {
     this.close();
     const seed = Math.random().toString(36).slice(2, 8);
     // Segnungen kommen erst dazu, wenn jemand die Grundregeln kennt.
-    this.run = R.newRun({ seed, difficulty, mode, contracts: this.meta.tutorialDone });
-    this.change({ runs: this.meta.runs + 1 });
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    this.run = R.newRun({ seed, id, difficulty, mode, team, contracts: this.meta.tutorialDone });
+    this.change({ runs: this.meta.runs + 1, team });
     saveRun(this.run);
     this.enterWorld(true);
   }
@@ -228,14 +246,15 @@ export class App {
 
   private finish(): void {
     const r = this.run!;
-    const unlocked = R.unlockedBy(r, this.meta.unlocked);
-    if (r.screen === 'won') {
-      this.change({ wins: this.meta.wins + 1, unlocked: unlocked ?? this.meta.unlocked, best: Math.max(this.meta.best, r.difficulty) });
-    } else sfx.lose();
+    const { meta, grade, hero } = settle(this.meta, r);
+    if (r.screen === 'lost') sfx.lose();
+    // Erst der Sieg samt Kennung, dann der Run: Bricht es dazwischen ab, zählt er trotzdem nur einmal.
+    if (meta !== this.meta) this.change(meta);
     saveRun(null);
     this.run = null;
-    const end = () => this.show(S.endScreen(r, unlocked, () => this.start(r.difficulty, r.mode ?? 'kurz'), this.title));
-    if (r.screen === 'won') this.thanks(r.act, r.contract, end); else end();
+    const end = () => this.show(S.endScreen(r, grade, hero, () => this.muster(r.difficulty, r.mode ?? 'kurz'), this.title));
+    const newcomer = () => (hero ? this.show(S.newcomerScreen(hero, () => { sfx.select(); end(); })) : end());
+    if (r.screen === 'won') this.thanks(r.act, r.contract, newcomer); else end();
   }
 
   /** Einzelkampf aus der Testmatrix, ohne Run und ohne Speicherstand. */

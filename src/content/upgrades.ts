@@ -1,3 +1,4 @@
+import p15 from '../../docs/gameplay/p15-additions.json';
 import type { UpgradeDef } from '../core/types';
 
 const u = (skillId: string, variant: 'a' | 'b', name: string, text: string, patch: UpgradeDef['patch']): UpgradeDef => ({
@@ -43,5 +44,6 @@ export const upgrades: UpgradeDef[] = [
   u('veyr_vorahnung', 'b', 'Vorgriff', '3 Schaden, dann die Marke.', { effects: [dmg(3), { type: 'status', statusId: 'marked', stacks: 1 }, { type: 'foresee' }] }),
   u('sera_kondensat', 'a', 'Großer Tropfen', '5 LP, bei Wunde oder Störung 10.', { effects: [{ type: 'heal', amount: 5, afflicted: 5 }, { type: 'cleanse', count: 1 }] }),
   u('sera_kondensat', 'b', 'Leichte Hand', 'Kostet nur 1 Energie.', { cost: 1 }),
+  ...(p15.newUpgrades as unknown as UpgradeDef[]).map((x) => ({ ...x, text: `${x.text}.` })),
 ];
 export const upgradeById: Record<string, UpgradeDef> = Object.fromEntries(upgrades.map((x) => [x.id, x]));

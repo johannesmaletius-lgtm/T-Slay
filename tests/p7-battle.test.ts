@@ -12,14 +12,14 @@ const act = (s: BattleState, skillId: string, targetId?: string): BattleState =>
 const dummy = (id: string, script: Move[], more: Partial<EnemyDef> = {}): EnemyDef => U.dummy({ id, script, ...more });
 
 const team = ['kael', 'nyra', 'veyr', 'sera'];
-const all = alternatives.map((a) => a.id);
+/** Die vier Alternativen aus P7. Je Platz passt nur eine, alle 56 zugleich gibt es nicht. */
+const all = ['kael_standhalten', 'nyra_sandlaeuferin', 'veyr_vorahnung', 'sera_kondensat'];
 const start = (enemies: EnemyDef[], more: Partial<BattleConfig> = {}): BattleState => createBattle({ seed: 7, team, enemies, learned: all, ...more }).state;
 const hero = (s: BattleState, id: string) => s.heroes.find((h) => h.uid === id)!;
 const hits = (damage: number, more = {}) => dummy('schläger', [{ kind: 'attack', damage, pick: 'front', ...more }]);
 
 describe('Lernbare Fähigkeiten', () => {
-  test('je Held eine Alternative, sie ersetzt genau einen Platz', () => {
-    expect(alternatives.map((a) => ownerOf[a.id]).sort()).toEqual([...team].sort());
+  test('jede Alternative ersetzt genau einen Platz ihres Helden', () => {
     for (const a of alternatives) {
       const h = ownerOf[a.replaces]!;
       expect(ownerOf[a.id]).toBe(h);

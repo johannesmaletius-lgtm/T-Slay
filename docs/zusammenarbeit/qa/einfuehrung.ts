@@ -94,7 +94,9 @@ await Promise.all(sizes.map(async ([w, h]) => {
   is(meta.tutorialDone === true, 'nicht als erledigt gemerkt');
   is(!meta.runs && !meta.wins && !meta.unlocked && !(meta.met ?? []).length, 'Fortschritt verändert');
   is((await get(p, 'tslay.run')) === null, 'die Einführung hat einen Spielstand angelegt');
-  await press(p, '.welcome [data-start=expedition]'); await p.waitForTimeout(400);
+  await press(p, '.welcome [data-start=expedition]'); await p.waitForTimeout(500);
+  is((await get(p, 'tslay.run')) === null, 'die Teamwahl hat schon einen Run angelegt'); await layout(p, 'Teamwahl');
+  await press(p, '.team-screen .cta.main'); await p.waitForTimeout(400);
   is(!!(await p.locator('.interlude').count()) && !!JSON.parse((await get(p, 'tslay.run'))!).offers, 'danach beginnt kein Run mit Segnung');
   await p.context().close();
   };
@@ -130,7 +132,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
   // ---------- Überspringen beim ersten Start ----------
   const skipFirst = async () => {
   const o = await page({ 'tslay.meta': JSON.stringify({ fast: true, sound: false, motion: false }) });
-  await press(o, 'text=Aufbrechen'); await o.waitForTimeout(300); await press(o, '.welcome .later'); await o.waitForTimeout(400);
+  await press(o, 'text=Aufbrechen'); await o.waitForTimeout(300); await press(o, '.welcome .later'); await o.waitForTimeout(500); await press(o, '.team-screen .cta.main'); await o.waitForTimeout(400);
   is(!!(await o.locator('.interlude').count()) && !JSON.parse((await get(o, 'tslay.run'))!).offers && !JSON.parse((await get(o, 'tslay.meta'))!).tutorialDone, 'Überspringen startet nicht den bisherigen ersten Run');
   await o.context().close();
   };

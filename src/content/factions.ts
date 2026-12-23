@@ -1,3 +1,5 @@
+import p15 from '../../docs/gameplay/p15-additions.json';
+
 /** Fraktionsidentität – absichtlich nur Metadaten, keine passive Kampfregel. */
 export const factions = {
   collas: { name: 'Haus Collas', short: 'Collas', identity: 'Formation · Schilde & Deckung', counter: 'Schutzlücken nutzen und Angreifer wechseln.' },
@@ -21,7 +23,9 @@ export const factionByEnemy: Readonly<Record<string, FactionId>> = {
   druckmeister: 'varr', vollstreckerin: 'ozai', relaiswaechter: 'wildnis',
   flutlotsin: 'drakaren', vordenker: 'mutanten', wurzelmutter: 'kraeuterfrauen', bluetenmotte: 'kraeuterfrauen',
 };
-export const factionId = (enemyId: string): FactionId | undefined => factionByEnemy[enemyId];
+/** Auch Helden kommen von irgendwo. Das Wappen gibt ihnen nichts. */
+export const factionByHero: Readonly<Record<string, FactionId>> = p15.factions as Record<string, FactionId>;
+export const factionId = (id: string): FactionId | undefined => factionByEnemy[id] ?? factionByHero[id];
 export const factionFor = (enemyId: string) => {
   const id = factionId(enemyId);
   return id === undefined ? undefined : factions[id];

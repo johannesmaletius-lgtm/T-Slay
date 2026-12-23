@@ -9,7 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { SAVE_VERSION, maxDifficulty, type RunMode, type RunState } from './run';
+import { SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
   return JSON.stringify(r);
@@ -67,7 +67,7 @@ const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price'
 function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
   const team = r['team'], map = r['map'], maxHp = r['maxHp'], hp = r['hp'];
-  if (!list(team, known(heroById)) || team.length === 0 || !isMap(map)) return false;
+  if (!isTeam(team) || !isMap(map) || !isOpt(r['id'], (x) => typeof x === 'string' && x !== '')) return false;
   if (!isOpt(r['wins'], (x) => int(x))) return false;
   if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);

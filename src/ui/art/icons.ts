@@ -7,6 +7,8 @@
  */
 
 import { p7Icons } from './p7-icons';
+import { skillById } from '../../content/heroes';
+import type { Effect } from '../../core/types';
 
 const ACC = 'var(--acc, currentColor)';
 
@@ -241,8 +243,33 @@ export const icons: Record<string, string> = Object.fromEntries(
 
 const fallback = `<g fill="currentColor">${p('M32 6L58 32L32 58L6 32ZM32 19L19 32L32 45L45 32Z')}</g>`;
 
+/** Zeichen einer Wirkung aus dem vorhandenen Wortschatz. */
+function effectGlyph(fx: Effect): string {
+  switch (fx.type) {
+    case 'damage': return fx.direct === false ? 'aetzschluessel' : fx.to === 'all-enemies' ? 'sweep' : fx.chain ? 'nyra_sandlaeuferin' : 'attack';
+    case 'removeBlock': return 'kael_breach';
+    case 'block': return 'block';
+    case 'heal': return 'mend';
+    case 'brace': return 'brace';
+    case 'foresee': return 'omen';
+    case 'energy': return 'energy';
+    case 'status': return 'marked';
+    case 'cleanse': return 'sera_clean';
+    case 'reduceIntentDamage': return 'veyr_disrupt';
+    case 'redirectIntent': case 'reflectIntent': return 'veyr_redirect';
+    case 'reduceCooldown': return 'hourglass';
+  }
+}
+
+/** Technik ohne eigene Zeichnung: groß die erste Wirkung, klein die zweite. */
+function skillGlyph(id: string): string | null {
+  const [main, extra] = [...new Set((skillById[id]?.effects ?? []).map(effectGlyph))].map((x) => icons[x]!);
+  if (!main) return null;
+  return extra ? `<g transform="scale(.74)">${main}</g><g transform="translate(37 37) scale(.42)">${extra}</g>` : main;
+}
+
 /** Vollständiges SVG; unbekannte Kennungen ergeben eine schlichte Raute. */
 export function icon(id: string, cls = ''): string {
-  const body = Object.hasOwn(icons, id) ? icons[id]! : fallback;
+  const body = Object.hasOwn(icons, id) ? icons[id]! : skillGlyph(id) ?? fallback;
   return `<svg class="ic${cls && ` ${cls}`}" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
 }

@@ -1,19 +1,18 @@
 /** Fortschritt und Einstellungen über Runs hinweg. Funktioniert auch ohne Speicher. */
 import { loadRun, serializeRun } from '../core/save';
 import type { RunState } from '../core/run';
+import type { Standing } from '../core/unlocks';
 
-export interface Meta {
+export interface Meta extends Standing {
   runs: number;
-  wins: number;
-  /** Höchster freigeschalteter Härtegrad. */
-  unlocked: number;
+  /** Die letzte Aufstellung, als Vorschlag für den nächsten Run. */
+  team?: string[];
   tutorialDone: boolean;
   sound: boolean;
   fast: boolean;
   motion: boolean;
   /** Illustrierte Figuren statt Scherenschnitt. */
   illustrated: boolean;
-  best: number;
   /** Gegner, deren Eigenart schon einmal erklärt wurde. */
   met: string[];
 }

@@ -29,7 +29,7 @@ export const events: EventDef[] = [
   {
     id: 'alter_brunnen', title: 'Der alte Brunnen', text: 'Kein Siegel, kein Zähler. Jemand hat einen Becher stehen lassen, sauber und umgedreht.',
     choices: [
-      { label: 'Trinken', outcome: { heal: 9 }, after: 'Es schmeckt nach Stein. Sera schließt kurz die Augen.' },
+      { label: 'Trinken', outcome: { heal: 9 }, after: 'Es schmeckt nach Stein. [sera?Sera schließt kurz die Augen.|Einen Moment lang sagt niemand etwas.]' },
       { label: 'Abfüllen', outcome: { water: 35 }, after: 'Den Becher stellt ihr zurück, wie er war.' },
     ],
   },
@@ -37,7 +37,7 @@ export const events: EventDef[] = [
     id: 'deserteur', title: 'Der Deserteur', text: 'Er trägt noch die Uniform, aber das Abzeichen fehlt. „Ich weiß, was in der Kiste ist. Ich will nur weg.“',
     choices: [
       { label: 'Wasser geben', outcome: { water: -20, relic: true }, after: 'Er trinkt langsam. Die Kiste lässt er offen stehen.' },
-      { label: 'Ihn ziehen lassen', outcome: { heal: 4 }, after: 'Kael nickt ihm zu. Mehr war nicht nötig.' },
+      { label: 'Ihn ziehen lassen', outcome: { heal: 4 }, after: '[kael?Kael nickt|Ihr nickt] ihm zu. Mehr war nicht nötig.' },
     ],
   },
   {
@@ -57,12 +57,12 @@ export const events: EventDef[] = [
   {
     id: 'wandbild', title: 'Das Wandbild', text: 'Vier Figuren, in den Fels geritzt, älter als jede Festung, die ihr kennt. Eine trägt einen Schild.',
     choices: [
-      { label: 'Verweilen', outcome: { maxHp: 2 }, after: 'Nyra zeichnet mit dem Finger die Klinge nach. Keiner sagt etwas.' },
+      { label: 'Verweilen', outcome: { maxHp: 2 }, after: '[nyra?Nyra zeichnet|Jemand zeichnet] mit dem Finger die Klinge nach. Keiner sagt etwas.' },
       { label: 'Weiterziehen', outcome: { water: 15 }, after: 'Am Fuß der Wand liegt eine Feldflasche. Voll.' },
     ],
   },
   {
-    id: 'funkspruch', title: 'Ein Funkspruch', text: 'Veyr hört ihn zuerst. Verschlüsselt, alle neun Sekunden. Das alte Zeitsiegel verrät, dass er seit Jahren sendet.',
+    id: 'funkspruch', title: 'Ein Funkspruch', text: '[veyr?Veyr hört ihn zuerst.|Erst ist es nur Rauschen.] Verschlüsselt, alle neun Sekunden. Das alte Zeitsiegel verrät, dass er seit Jahren sendet.',
     choices: [
       { label: 'Entschlüsseln', outcome: { water: -20, upgrade: true }, after: 'Es ist ein Übungsplan. Ein sehr guter.' },
       { label: 'Frequenz verkaufen', outcome: { water: 30 }, after: 'Irgendwer zahlt immer für Geheimnisse.' },
@@ -71,7 +71,7 @@ export const events: EventDef[] = [
   {
     id: 'verschuettete', title: 'Klopfzeichen', text: 'Drei kurz, drei lang. Unter dem Geröll ist jemand.',
     choices: [
-      { label: 'Graben', outcome: { hurt: 5, water: 55 }, after: 'Fünf Leute und eine versiegelte Reserve. Sie bestehen darauf zu teilen. Sera sorgt dafür, dass ihnen genug bleibt.' },
+      { label: 'Graben', outcome: { hurt: 5, water: 55 }, after: 'Fünf Leute und eine versiegelte Reserve. Sie bestehen darauf zu teilen. [sera?Sera sorgt dafür|Ihr sorgt dafür], dass ihnen genug bleibt.' },
       { label: 'Hilfe holen', outcome: { heal: 5 }, after: 'Die Siedlung kommt mit Schaufeln. Ihr bekommt eine Suppe.' },
     ],
   },
@@ -90,10 +90,10 @@ export const events: EventDef[] = [
     ],
   },
   {
-    id: 'nachtmarsch', world: 'sahr', title: 'Zelte ohne Licht', text: 'Eine Wassergemeinschaft lagert im Windschatten. Sera kennt das Lied, das sie summen.',
+    id: 'nachtmarsch', world: 'sahr', title: 'Zelte ohne Licht', text: 'Eine Wassergemeinschaft lagert im Windschatten. [sera?Sera kennt das Lied, das sie summen.|Sie summen ein Lied, das niemand von euch kennt.]',
     choices: [
       { label: 'Wasser teilen', outcome: { water: -15, heal: 14 }, after: 'Man gibt euch die Plätze in der Mitte.' },
-      { label: 'Mit ihnen üben', outcome: { hurt: 3, upgrade: true }, after: 'Ihre Schritte verschwinden im Sand. Nyra lernt schnell, worauf es ankommt.' },
+      { label: 'Mit ihnen üben', outcome: { hurt: 3, upgrade: true }, after: 'Ihre Schritte verschwinden im Sand. [nyra?Nyra lernt schnell|Ihr lernt schnell], worauf es ankommt.' },
     ],
   },
   {

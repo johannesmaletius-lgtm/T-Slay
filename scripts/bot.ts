@@ -1,5 +1,5 @@
 /** Einfache Spieler für Balance-Läufe. Kein Teil des Spiels. */
-import { alive, endRound, itemTargets, legalTargets, openSluice, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
+import { alive, endRound, itemTargets, legalTargets, openSluice, resolveSkill, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
 import { itemById } from '../src/content/items';
 import * as R from '../src/core/run';
 import type { Action, BattleState, Flank } from '../src/core/types';
@@ -28,7 +28,8 @@ function value(s: BattleState): number {
   let v = (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6 + (s.flags['vorahnung'] ?? 0) * 3;
   for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) + (h.counter ? 2 : 0) : -30;
   for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0);
-  if (s.skills['sera_reserve']?.uses) v -= 5 * s.skills['sera_reserve'].uses;
+  // Was nur einmal je Kampf geht, soll nicht für Kleinigkeiten weg sein.
+  for (const [id, x] of Object.entries(s.skills)) if (x.uses && resolveSkill(id, {})?.maxUsesPerBattle === 1) v -= 5 * x.uses;
   return v;
 }
 
@@ -83,8 +84,8 @@ export function playBattle(s: BattleState, kind: BotKind, rnd: () => number): Ba
   return s;
 }
 
-export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void, contracts = false, mode?: R.RunMode): R.RunState {
-  let r = R.newRun({ seed, difficulty, contracts, ...(mode && { mode }) });
+export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void, contracts = false, mode?: R.RunMode, team?: string[]): R.RunState {
+  let r = R.newRun({ seed, difficulty, contracts, ...(mode && { mode }), ...(team && { team }) });
   let x = 1;
   const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
   const health = () => r.team.reduce((a, h) => a + r.hp[h]! / r.maxHp[h]!, 0) / r.team.length;

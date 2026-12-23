@@ -1,0 +1,111 @@
+{
+  "version": "p15-heroes-v1",
+  "package": "p15-james-heroes",
+  "totalWebpBytes": 900872,
+  "assets": [
+    {
+      "id": "hero/ilyan/idle-01",
+      "path": "design-assets/p15-james-heroes/ilyan-idle-01.webp",
+      "file": "ilyan-idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.975,
+      "alpha": true,
+      "bytes": 154596,
+      "sha256": "aeab02d5a3d01e1d6dcf7b96c9dab38413ba5de470dbf51a48fc38979ad09e01",
+      "notes": "Original generated figure on transparent background."
+    },
+    {
+      "id": "hero/ilyan/portrait",
+      "path": "design-assets/p15-james-heroes/ilyan-portrait.webp",
+      "file": "ilyan-portrait.webp",
+      "width": 384,
+      "height": 384,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 51320,
+      "sha256": "a6b0577e920b555e83d21f51de644abbcea5debe6a9d3adaf94045de91777c35",
+      "notes": "Original generated graphic-novel figure; portrait is same illustration cropped."
+    },
+    {
+      "id": "hero/rask/idle-01",
+      "path": "design-assets/p15-james-heroes/rask-idle-01.webp",
+      "file": "rask-idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.975,
+      "alpha": true,
+      "bytes": 199582,
+      "sha256": "01e8cd346ab4d9b55657040ab259c5e3f990497a413d3237c65ee19114969c49",
+      "notes": "Original generated figure on transparent background."
+    },
+    {
+      "id": "hero/rask/portrait",
+      "path": "design-assets/p15-james-heroes/rask-portrait.webp",
+      "file": "rask-portrait.webp",
+      "width": 384,
+      "height": 384,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 50254,
+      "sha256": "0642364943b4ac3b928a80427532aec1813ae3449b1e196fbc427c67b48c1801",
+      "notes": "Original generated graphic-novel figure; portrait is same illustration cropped."
+    },
+    {
+      "id": "hero/talia/idle-01",
+      "path": "design-assets/p15-james-heroes/talia-idle-01.webp",
+      "file": "talia-idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.975,
+      "alpha": true,
+      "bytes": 196246,
+      "sha256": "95b5ca963e98d98a0b05e7539b21e5873f78b2132208d3e2f95634bcfe997184",
+      "notes": "Original generated figure on transparent background."
+    },
+    {
+      "id": "hero/talia/portrait",
+      "path": "design-assets/p15-james-heroes/talia-portrait.webp",
+      "file": "talia-portrait.webp",
+      "width": 384,
+      "height": 384,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 62300,
+      "sha256": "638f3061e7b5e323631157cb39cc3426906722751f84ba8a25984bdf8335411a",
+      "notes": "Original generated graphic-novel figure; portrait is same illustration cropped."
+    },
+    {
+      "id": "hero/zahir/idle-01",
+      "path": "design-assets/p15-james-heroes/zahir-idle-01.webp",
+      "file": "zahir-idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.975,
+      "alpha": true,
+      "bytes": 144006,
+      "sha256": "73c12698c13bdb1c50c0f28bfd269a7b94bcc8c7b92d0b25e7f86aec56ace02f",
+      "notes": "Original generated figure on transparent background."
+    },
+    {
+      "id": "hero/zahir/portrait",
+      "path": "design-assets/p15-james-heroes/zahir-portrait.webp",
+      "file": "zahir-portrait.webp",
+      "width": 384,
+      "height": 384,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 42568,
+      "sha256": "8b0fd1d3367e9f9b53899a38fea4f7aa6ed23714a475544a0f8646ba208d3088",
+      "notes": "Original generated graphic-novel figure; portrait is same illustration cropped."
+    }
+  ]
+}

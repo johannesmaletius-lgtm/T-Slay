@@ -2,19 +2,20 @@
 import { enemyById } from '../content/enemies';
 import { worlds } from '../content/worlds';
 import type { ContractDef } from '../content/contracts';
+import { heroById, ownerOf } from '../content/heroes';
 import { expeditionFoes, restPercent, type Push, type RunState } from '../core/run';
 import { FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
 import type { BattleState, Bonus, Effect, EnemyDef, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
 
-function effectText(fx: Effect, group: boolean): string {
+function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
   switch (fx.type) {
     case 'removeBlock': return `Entfernt ${fx.amount} Block.`;
-    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}.${fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}`;
+    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
     case 'heal': return `Heilt ${fx.amount} LP${fx.afflicted ? `, bei Wunde oder Störung ${fx.amount + fx.afflicted}` : ''}.`;
-    case 'brace': return `Bricht ein Angriff ihn, trifft Kael danach einmal mit +${fx.amount}.`;
+    case 'brace': return `Bricht ein Angriff ihn, trifft ${who} danach einmal mit +${fx.amount}.`;
     case 'foresee': return 'Fällt es oder bricht seine Aufladung: nächste Runde +1 Energie.';
     case 'energy': return `+${fx.amount} Energie.`;
     case 'status': return fx.to === 'all-enemies' ? 'Markiert alle Gegner.' : 'Markiert das Ziel.';
@@ -33,9 +34,13 @@ export function blessingPrice(c: ContractDef, r: RunState | null): string {
   return `Ruhen heilt ${heal('ozai')} % statt ${heal(null)} %.`;
 }
 
+/** Erzähltext für dieses Team: `[sera?mit Sera|ohne Sera]`. Mehrere Namen vor dem Fragezeichen heißen: alle sind dabei. */
+export const tell = (text: string, team: readonly string[]): string =>
+  text.replace(/\[([a-z,]+)\?([^|\]]*)\|([^\]]*)\]/g, (_, who: string, yes: string, no: string) => (who.split(',').every((id) => team.includes(id)) ? yes : no));
+
 export function describeSkill(d: SkillDef): string {
-  const group = d.target === 'all-living-allies';
-  return d.effects.map((e) => effectText(e, group)).join(' ');
+  const group = d.target === 'all-living-allies', who = heroById[ownerOf[d.id] ?? '']?.displayName;
+  return d.effects.map((e) => effectText(e, group, who)).join(' ');
 }
 
 export function skillMeta(d: SkillDef): string {
@@ -49,6 +54,9 @@ export function skillMeta(d: SkillDef): string {
 /** Dieselbe Wirkung als Stichwort. Der ganze Satz steht daneben auf der Karte. */
 function effectShort(fx: Effect, group: boolean): string {
   switch (fx.type) {
+    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen' : ''}${fx.direct === false ? ', indirekt' : ''}`;
+    case 'reduceIntentDamage': return `Angriff −${fx.amount}, Fläche −${fx.sweepAmount ?? SWEEP_DISRUPT}`;
+    case 'removeBlock': return `${fx.amount} Block entfernen`;
     case 'brace': return `Konter mit +${fx.amount}`;
     case 'foresee': return '+1 Energie bei Fall oder Abbruch';
     case 'redirectIntent': return 'Umlenken auf den stärksten Block';
@@ -75,10 +83,15 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
     if (x.type === 'damage' && y.type === 'damage') {
       num(x.amount, y.amount, 'Schaden');
       flag(wide(x), wide(y), 'Trifft alle Gegner');
-      flag(x.keepMark, y.keepMark, 'Die Marke bleibt');
+      if ((x.direct === false) !== (y.direct === false)) {
+        // Weder besser noch schlechter: Der eine nutzt die Marke, der andere lässt sie für andere stehen.
+        const loose = y.direct === false;
+        add(loose ? 'Marke bleibt' : 'Marke wirkt', true);
+        add(loose ? 'Marke wirkt nicht' : 'Verbraucht die Marke', false);
+      } else flag(x.keepMark, y.keepMark, 'Die Marke bleibt');
       num(x.killEnergy ?? 0, y.killEnergy ?? 0, 'Energie, wenn das Ziel fällt');
       num(x.chain ?? 0, y.chain ?? 0, 'Schaden bei verletztem Ziel');
-    } else if (x.type === 'block' && y.type === 'block') num(x.amount, y.amount, group ? 'Block für alle' : 'Block');
+    } else if (x.type === 'block' && y.type === 'block') num(x.amount, y.amount, y.to === 'self' ? 'eigener Block' : y.to === 'lowest-ally' ? 'Block für den Schwächsten' : group ? 'Block für alle' : 'Block');
     else if (x.type === 'heal' && y.type === 'heal') {
       num(x.amount, y.amount, 'Heilung');
       num(x.afflicted ?? 0, y.afflicted ?? 0, 'extra bei Wunde oder Störung');
@@ -141,8 +154,8 @@ export const statusInfo: Record<string, { name: string; text: string }> = {
   jam: { name: 'Gestört', text: 'Die nächste Fähigkeit kostet 1 Energie mehr. Endet mit der Runde.' },
   strength: { name: 'Verstärkt', text: 'Alle künftigen Angriffe machen so viel mehr Schaden.' },
   oath: { name: 'Letzte Pflicht', text: 'Fällt der Partner, passiert zu Beginn der nächsten Runde einmalig etwas. Ein Tipp auf den Gegner zeigt, was.' },
-  brace: { name: 'Standhalten', text: 'Bricht ein Angriff in dieser Runde den Block, erhält Kael einen Konter.' },
-  counter: { name: 'Konter', text: 'Kaels nächster Treffer macht so viel mehr Schaden. Endet mit der Runde.' },
+  brace: { name: 'Standhalten', text: 'Bricht ein Angriff in dieser Runde den Block, bekommt einen Konter, wer ihn gegeben hat.' },
+  counter: { name: 'Konter', text: 'Der nächste Treffer dieses Helden macht so viel mehr Schaden. Endet mit der Runde.' },
   omen: { name: 'Vorahnung', text: 'Nächste Runde gibt es 1 Energie mehr.' },
 };
 

@@ -59,8 +59,8 @@ describe('Fähigkeiten lernen', () => {
 
   test('Verbesserungen gibt es nur für ausgerüstete Fähigkeiten', () => {
     for (let i = 0; i < 40; i++) {
-      const r = win(at('battle', { rng: i * 77 + 1, learned: alternatives.map((a) => a.id) }));
-      for (const b of r.reward!.boons) if (b.kind === 'upgrade') expect(alternatives.some((a) => b.id.startsWith(a.replaces + '_'))).toBe(false);
+      const r = win(at('battle', { rng: i * 77 + 1, learned: ['kael_standhalten', 'nyra_sandlaeuferin', 'veyr_vorahnung', 'sera_kondensat'] }));
+      for (const b of r.reward!.boons) if (b.kind === 'upgrade') expect(R.equipped(r, b.id.slice(0, -2)), b.id).toBe(true);
     }
   });
 

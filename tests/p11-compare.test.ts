@@ -40,8 +40,8 @@ describe('Vorher und Nachher in Worten', () => {
     expect(bad('veyr_fragment_a')).toEqual(['−1 Schaden']);
     expect(bad('veyr_redirect_b')).toEqual(['Entfällt: Umlenken auf den stärksten Block']);
   });
-  test('jede der 32 Verbesserungen verbessert etwas, Nachteile haben nur diese vier', () => {
-    expect(upgrades).toHaveLength(32);
+  test('jede der 160 Verbesserungen verbessert etwas, Nachteile haben nur diese vier', () => {
+    expect(upgrades).toHaveLength(160);
     for (const u of upgrades) expect(good(u.id).length, u.id).toBeGreaterThan(0);
     expect(upgrades.filter((u) => bad(u.id).length).map((u) => u.id).sort()).toEqual(['kael_bastion_a', 'kael_cover_b', 'veyr_fragment_a', 'veyr_redirect_b']);
   });

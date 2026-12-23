@@ -1,10 +1,10 @@
 /** Run-Logik: Karte, Belohnungen, Lager, Karawane, Ereignisse. Rein und seriell speicherbar. */
-import { heroById, loadout, startTeam } from '../content/heroes';
+import { heroById, heroes, loadout, skillById, startTeam } from '../content/heroes';
 import { altById, alternatives } from '../content/alternatives';
 import { contracts } from '../content/contracts';
 import { BAG_SIZE, items as allItems } from '../content/items';
-import { mods as allMods } from '../content/mods';
-import { questById, quests } from '../content/quests';
+import { modById, mods as allMods } from '../content/mods';
+import { questById, quests, type QuestDef } from '../content/quests';
 import { upgrades as allUpgrades, upgradeById } from '../content/upgrades';
 import { relics as allRelics } from '../content/relics';
 import { enemyById } from '../content/enemies';
@@ -73,6 +73,8 @@ export type RunMode = 'kurz' | 'expedition';
 
 export interface RunState {
   version: number;
+  /** Unverwechselbar je Run, hat mit den Würfeln nichts zu tun. Fehlt in Ständen vor P15. */
+  id?: string;
   seed: string;
   /** Fehlt in Ständen vor P10, dann ist es ein kurzer Run. */
   mode?: RunMode;
@@ -89,7 +91,7 @@ export interface RunState {
   maxHp: Record<string, number>;
   upgrades: Record<string, 'a' | 'b'>;
   relics: string[];
-  /** Gelernte Fähigkeiten, je Held höchstens eine. Fehlt in älteren Ständen. */
+  /** Gelernte Fähigkeiten, je Platz höchstens eine. Fehlt in älteren Ständen. */
   learned?: string[];
   mods?: Record<string, string>;
   items?: string[];
@@ -157,8 +159,13 @@ export function difficultyRules(mode: RunMode, difficulty: number): string[] {
 /** Der Grad, den dieser Run freischaltet. Ein kurzer Run öffnet keine Meistergrade. */
 export const unlockedBy = (r: RunState, unlocked: number): number | null => (r.screen === 'won' && r.difficulty >= unlocked && r.difficulty < maxDifficulty[r.mode ?? 'kurz'] ? r.difficulty + 1 : null);
 
-export function newRun(opts: { seed: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode }): RunState {
-  const team = opts.team ?? startTeam;
+/** Genau vier verschiedene Helden, auf Wunsch nur aus `open`. */
+export const isTeam = (team: unknown, open: readonly string[] = heroes.map((h) => h.id)): team is string[] =>
+  Array.isArray(team) && team.length === startTeam.length && new Set(team).size === team.length && team.every((id) => open.includes(id));
+
+export function newRun(opts: { seed: string; id?: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode }): RunState {
+  const team = [...(opts.team ?? startTeam)];
+  if (!isTeam(team)) throw new Error(`Kein gültiges Team: ${team}`);
   const r: RunState = {
     version: SAVE_VERSION, seed: opts.seed, rng: hashSeed(opts.seed), difficulty: opts.difficulty ?? 0, act: 0,
     map: { layers: 0, cols: 0, nodes: [] }, pos: null, path: [], screen: 'map', team,
@@ -168,8 +175,9 @@ export function newRun(opts: { seed: string; difficulty?: number; team?: string[
   };
   for (const id of team) r.hp[id] = r.maxHp[id] = heroById[id]!.maxHp;
   if (opts.mode) r.mode = opts.mode;
+  if (opts.id) r.id = opts.id;
   drawMap(r);
-  r.quest = { id: pick(r, quests).id, n: 0 };
+  r.quest = { id: pick(r, questPool(r)).id, n: 0 };
   // Wer die Grundregeln kennt, bekommt Segnungen und wechselnde Bosse.
   if (opts.contracts) {
     chooseBoss(r);
@@ -377,6 +385,10 @@ function healAll(r: RunState, amount: number): void {
   for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + amount);
 }
 
+/** Aufgaben, die dieses Team mit seinen jetzigen Fähigkeiten erfüllen kann. */
+export const questPool = (r: RunState): QuestDef[] =>
+  quests.filter((q) => q.id !== 'alle_vier' || r.team.every((h) => skillsOfHero(r, h).some((s) => s.effects.some((e) => e.type === 'damage'))));
+
 /** Zählt die Nebenaufgabe weiter und meldet, ob sie gerade erfüllt wurde. */
 function advanceQuest(r: RunState, b: BattleState, tier: Tier): boolean {
   const q = r.quest, def = questById[q?.id ?? ''];
@@ -396,15 +408,26 @@ function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {
   return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => m.id !== 'nachhall' || (s.maxUsesPerBattle ?? 2) > 1)).id }));
 }
 
+/** Was ein Tausch bewirkt: `off` liegt gerade im Platz, `on` kommt hinein. `back` heißt zurück zur Starttechnik. */
+export function swapPreview(r: RunState, id: string): { off: string; on: string; back: boolean } | null {
+  const a = altById[id];
+  if (!a || !r.team.includes(a.hero)) return null;
+  const off = r.learned?.find((x) => altById[x]?.replaces === a.replaces) ?? a.replaces;
+  return { off, on: off === id ? a.replaces : id, back: off === id };
+}
+/** Beute und Markt bieten nur Neues an. Zurücktauschen geht am Lager. */
+export const canLearn = (r: RunState, id: string): boolean => swapPreview(r, id)?.back === false;
 /** Was dieser Run noch lernen kann. */
-export const learnable = (r: RunState): string[] => alternatives.filter((a) => r.team.includes(a.hero) && !r.learned?.includes(a.id)).map((a) => a.id);
+export const learnable = (r: RunState): string[] => alternatives.filter((a) => canLearn(r, a.id)).map((a) => a.id);
 
-/** Tauscht eine Fähigkeit in ihren Platz oder zurück. Verbesserung und Gravur der abgelegten entfallen. */
+/** Tauscht eine Fähigkeit in ihren Platz oder zurück. Je Platz bleibt eine, Verbesserung und Gravur der abgelegten entfallen. */
 function swapSkill(r: RunState, id: string): void {
-  const known = r.learned ?? [], back = known.includes(id), off = back ? id : altById[id]!.replaces;
-  r.learned = back ? known.filter((x) => x !== id) : [...known, id];
-  delete r.upgrades[off];
-  if (r.mods) delete r.mods[off];
+  const swap = swapPreview(r, id);
+  if (!swap) return;
+  const others = (r.learned ?? []).filter((x) => x !== swap.off);
+  r.learned = swap.back ? others : [...others, id];
+  delete r.upgrades[swap.off];
+  if (r.mods) delete r.mods[swap.off];
 }
 
 /** Drei Verbesserungen für drei verschiedene Fähigkeiten, möglichst von verschiedenen Helden. `skill` legt zuletzt eine lernbare Fähigkeit dazu. */
@@ -468,11 +491,14 @@ function raiseMax(r: RunState, amount: number): void {
 export const equipped = (r: RunState, skillId: string): boolean => r.team.some((h) => skillsOfHero(r, h).some((s) => s.id === skillId));
 /** Wirkt diese Verbesserung noch? Je Fähigkeit gilt nur eine, eine zweite hätte keinen oder den falschen Effekt. */
 export const canUpgrade = (r: RunState, upgradeId: string): boolean => { const { skillId } = upgradeById[upgradeId]!; return equipped(r, skillId) && !r.upgrades[skillId]; };
+/** Wirkt diese Gravur? Nachhall braucht mindestens zwei Einsätze je Kampf. */
+export const canEngrave = (r: RunState, m: Engraving): boolean =>
+  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || (skillById[m.skillId]!.maxUsesPerBattle ?? 2) > 1);
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
   if (run.screen !== 'reward' || !b || run.reward!.boonTaken || (b.kind === 'item' && bagFull(run))) return run;
-  if ((b.kind === 'upgrade' && !canUpgrade(run, b.id)) || (b.kind === 'mod' && !equipped(run, b.skillId))) return run;
+  if ((b.kind === 'upgrade' && !canUpgrade(run, b.id)) || (b.kind === 'mod' && !canEngrave(run, b)) || (b.kind === 'skill' && !canLearn(run, b.id))) return run;
   const r = structuredClone(run);
   applyBoon(r, b);
   const w = r.reward!;
@@ -506,7 +532,7 @@ export function skipItem(run: RunState): RunState {
 /** Graviert eine der angebotenen Fähigkeiten; ohne Index bleibt alles, wie es ist. */
 export function takeMod(run: RunState, i?: number): RunState {
   const m = i === undefined ? null : run.reward?.mods?.[i];
-  if (run.screen !== 'reward' || !run.reward?.mods || m === undefined) return run;
+  if (run.screen !== 'reward' || !run.reward?.mods || m === undefined || (m && !canEngrave(run, m))) return run;
   const r = structuredClone(run);
   if (m) (r.mods ??= {})[m.skillId] = m.mod;
   delete r.reward!.mods;
@@ -550,7 +576,7 @@ export function leaveReward(run: RunState): RunState {
     r.pos = null;
     r.path = [];
     drawMap(r);
-    r.quest = { id: pick(r, quests).id, n: 0 };
+    r.quest = { id: pick(r, questPool(r)).id, n: 0 };
     chooseBoss(r);
     for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + Math.ceil(r.maxHp[id]! * 0.5));
     r.screen = 'interlude';
@@ -614,7 +640,7 @@ export const cancelLearn = (run: RunState): RunState => (run.screen === 'learn' 
 
 /** Lernt eine Fähigkeit oder legt sie wieder ab. */
 export function relearn(run: RunState, id: string): RunState {
-  if (run.screen !== 'learn' || !run.team.includes(altById[id]?.hero ?? '')) return run;
+  if (run.screen !== 'learn' || !swapPreview(run, id)) return run;
   const r = structuredClone(run);
   swapSkill(r, id);
   r.restUsed.push('learn');
@@ -641,7 +667,7 @@ function stockShop(r: RunState): ShopItem[] {
 
 export function buy(run: RunState, i: number): RunState {
   const item = run.shop?.[i];
-  if (run.screen !== 'shop' || !item || item.sold || run.water < item.price || (item.kind === 'item' && bagFull(run)) || (item.kind === 'upgrade' && !canUpgrade(run, item.id))) return run;
+  if (run.screen !== 'shop' || !item || item.sold || run.water < item.price || (item.kind === 'item' && bagFull(run)) || (item.kind === 'upgrade' && !canUpgrade(run, item.id)) || (item.kind === 'skill' && !canLearn(run, item.id))) return run;
   const r = structuredClone(run);
   const it = r.shop![i]!;
   r.water -= it.price;

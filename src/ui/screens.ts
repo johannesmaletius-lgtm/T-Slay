@@ -4,17 +4,20 @@ import { resolveSkill } from '../core/battle';
 import type { RunState } from '../core/run';
 import type { SkillDef } from '../core/types';
 import type { MapNode } from '../core/map';
-import { heroById, heroes, ownerOf, skillById } from '../content/heroes';
-import { upgradeById, upgrades } from '../content/upgrades';
+import { heroById, heroes, ownerOf } from '../content/heroes';
+import { upgradeById } from '../content/upgrades';
 import { relicById, relics } from '../content/relics';
 import { enemies, enemyById } from '../content/enemies';
-import { altById, alternatives } from '../content/alternatives';
+import { altById } from '../content/alternatives';
 import { contractById, contracts, thanksFrom, type ContractDef } from '../content/contracts';
 import { BAG_SIZE, itemById, items } from '../content/items';
 import { modById, mods } from '../content/mods';
 import { questById } from '../content/quests';
 import { factionBadge } from './faction';
-import { bargain, guideEl, portraitScreen } from './guide';
+import { bargain, guideEl, heroLarge, portraitScreen } from './guide';
+import { heroPage, heroTabs, slotOptions } from './hero-view';
+import { openHeroes } from '../core/unlocks';
+import { welcomeLines } from '../content/newcomers';
 import { factionId, factions } from '../content/factions';
 import { eventById } from '../content/events';
 import { bossTitle, worlds } from '../content/worlds';
@@ -25,7 +28,7 @@ import { h } from './dom';
 import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
-import { blessingPrice, bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, traits } from './text';
+import { blessingPrice, bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, tell, traits } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -69,7 +72,7 @@ function shell(cls: string, r: RunState, title: string, sub: string, body: (Node
     h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), h('div.actions', ...foot)));
 }
 
-const GONE = 'Fähigkeit ist nicht mehr dabei';
+const GONE = 'Fähigkeit ist nicht mehr dabei', HAVE = 'Schon ausgerüstet';
 const comparisonHelp = (now: SkillDef, next: SkillDef) => [
   'Jetzt: ' + now.name + '. ' + describeSkill(now) + ' ' + skillMeta(now) + '.',
   'Danach: ' + next.name + '. ' + describeSkill(next) + ' ' + skillMeta(next) + '.',
@@ -98,8 +101,10 @@ const ownerTag = (heroId: string) => h('span.owner', portraitEl(heroId), h('span
 
 /** Lernbare Fähigkeit. Sagt auch, was beim Tausch verloren geht. */
 function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
-  const a = altById[id]!, back = !!r.learned?.includes(id), off = back ? id : a.replaces, on = back ? a.replaces : id;
-  const now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
+  const a = altById[id]!, swap = R.swapPreview(r, id);
+  // Beute und Markt können veralten: Dort ist die Technik schon ausgerüstet oder der Held nicht dabei.
+  if (!swap || (swap.back && r.screen !== 'learn')) return h('button.card', { type: 'button', disabled: true, 'data-skill-card': id, ...help(a.name, swap ? HAVE : GONE) }, ownerTag(a.hero), h('span.glyph', { html: icon(id) }), h('span.name', a.name), h('span.lost', swap ? HAVE : GONE), extra ?? null);
+  const { off, on, back } = swap, now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
   const gone = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean), lost = gone.length ? `${gone.join(' und ')} ${gone.length > 1 ? 'gehen' : 'geht'} verloren` : '';
   const old = resolveSkill(off, r.upgrades)!;
   // Geht etwas Verdientes verloren, braucht der Tausch zwei Tipps auf dieselbe Karte.
@@ -127,8 +132,8 @@ function waterCard(amount: number, onclick: () => void): HTMLElement {
 }
 
 function modCard(r: RunState, m: R.Engraving, onclick: () => void): HTMLElement {
-  const x = modById[m.mod]!, gone = !R.equipped(r, m.skillId), now = resolveSkill(m.skillId, r.upgrades)!;
-  return h('button.card', { type: 'button', onclick, disabled: gone, 'data-mod': m.skillId, ...help(x.name, gone ? GONE : `Gravur für ${now.name}. ${x.text} Bleibt bis zum Techniktausch oder Run-Ende.`) }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), gone ? h('span.lost', GONE) : null,
+  const x = modById[m.mod]!, gone = !R.canEngrave(r, m), why = r.mods?.[m.skillId] ? 'Schon graviert' : GONE, now = resolveSkill(m.skillId, r.upgrades)!;
+  return h('button.card', { type: 'button', onclick, disabled: gone, 'data-mod': m.skillId, ...help(x.name, gone ? why : `Gravur für ${now.name}. ${x.text} Bleibt bis zum Techniktausch oder Run-Ende.`) }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), gone ? h('span.lost', why) : null,
     h('span.versus', side('now', `Jetzt: ${now.name}`, describeSkill(now), skillMeta(now)), side('next', 'Dazu', x.text, '')));
 }
 
@@ -173,7 +178,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
     pickDiff,
-    o.meta.runs > 0 ? h('p.tiny', `${o.meta.runs} ${o.meta.runs === 1 ? 'Run' : 'Runs'}, ${o.meta.wins} ${o.meta.wins === 1 ? 'Sieg' : 'Siege'}`) : null);
+    o.meta.runs > 0 ? h('p.tiny', `${o.meta.runs} ${o.meta.runs === 1 ? 'Run' : 'Runs'}, ${o.meta.wins} ${o.meta.wins === 1 ? 'Sieg' : 'Siege'}, ${openHeroes(o.meta.wins).length} von ${heroes.length} Helden`) : null);
 }
 
 /** Bild hinter dem Text. Fehlt es, bleibt der gezeichnete Hintergrund sichtbar. */
@@ -195,7 +200,7 @@ export function interludeScreen(r: RunState, first: boolean, done: () => void): 
   return h('section.interlude', artEl(`biome/${w.id}/map-header`),
     h('p.tiny', `Welt ${r.act + 1} von ${worlds.length}. ${worldVisuals[w.id].terrain}`),
     h('h1.huge', w.name), h('p.sub', w.subtitle),
-    h('div.story', before ? h('p', before.outro) : null, h('p', w.intro), w.rule ? h('p.rule', w.rule) : null, h('p.boss-line', h('b', `Am Ende wartet: ${bossTitle(R.bossOf(r))}. `), bossNote(r))),
+    h('div.story', before ? h('p', tell(before.outro, r.team)) : null, h('p', tell(w.intro, r.team)), w.rule ? h('p.rule', w.rule) : null, h('p.boss-line', h('b', `Am Ende wartet: ${bossTitle(R.bossOf(r))}. `), bossNote(r))),
     btn('Weiter', done, 'main'));
 }
 
@@ -281,7 +286,7 @@ export function contractScreen(r: RunState, go: Go): HTMLElement {
 /** Nach dem Weltboss: Dank und Abschied. Ändert nichts am Run, auch nicht beim Neuladen. */
 export function thanksScreen(act: number, contract: string | null | undefined, done: () => void): HTMLElement {
   const w = worlds[act]!, { guardian, text } = thanksFrom(w, contract);
-  const el = portraitScreen(guardian.guide, guardian.name, `${w.name} ist frei · ${guardian.title}`, `„${text}“`, [btn('Weiter', done, 'main')]);
+  const el = portraitScreen(guideEl(guardian.guide, 'figure-large'), guardian.name, `${w.name} ist frei · ${guardian.title}`, `„${text}“`, [btn('Weiter', done, 'main')]);
   el.classList.add('thanks');
   return el;
 }
@@ -315,10 +320,26 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
 
 // ---------- Umlernen ----------
 
+/** Aufgeschlagener Held und Platz, gilt nur für den Besuch an diesem einen Lager. */
+let lesson: { at: string; hero: string; slot: number } | null = null;
+
 export function learnScreen(r: RunState, go: Go): HTMLElement {
-  return shell('learn', r, 'Umlernen', 'Eine neue Fähigkeit ersetzt eine alte. Tauschen geht an jedem Lager auch zurück.', [
-    h('div.cards.many', ...alternatives.filter((a) => r.team.includes(a.hero)).map((a) => skillCard(r, a.id, () => { sfx.gain(); go(R.relearn(r, a.id)); })))],
-  [btn('Zurück', () => go(R.cancelLearn(r)), 'quiet')]);
+  const at = `${r.seed}/${r.act}/${r.pos}`;
+  if (lesson?.at !== at) lesson = { at, hero: r.team[0]!, slot: 0 };
+  const here = lesson, body = h('div.lesson');
+  // Erst der Held, dann der Platz, dann höchstens drei Karten: 28 auf einmal vergleicht niemand.
+  const draw = (focus?: string) => {
+    const now = heroById[here.hero]!.skills.map((base) => slotOptions(base.id).find((id) => R.equipped(r, id))!), on = now[here.slot]!, base = heroById[here.hero]!.skills[here.slot]!.id;
+    // Die Starttechnik hat keine eigene Karte: Zurück führt der Tausch über die gelernte.
+    const rest = slotOptions(base).filter((id) => id !== base && id !== on), cards = on === base ? rest : [on, ...rest];
+    body.replaceChildren(
+      h('div.choice-row', heroTabs([...r.team].reverse(), here.hero, (id) => { here.hero = id; sfx.tap(); draw('.face-tab.on'); }),
+        h('div.slot-tabs', { role: 'tablist', 'aria-label': 'Platz' }, ...now.map((id, i) => h('button', { type: 'button', role: 'tab', class: i === here.slot ? 'on' : '', 'aria-selected': i === here.slot, 'data-slot': i, onclick: () => { here.slot = i; sfx.tap(); draw('.slot-tabs .on'); } }, h('span.glyph', { html: icon(id) }), h('span', h('small', `Platz ${i + 1}`), resolveSkill(id, r.upgrades)!.name))))),
+      h('div.cards', ...cards.map((id) => skillCard(r, id, () => { sfx.gain(); go(R.relearn(r, id)); }))));
+    if (focus) body.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+  };
+  draw();
+  return shell('learn', r, 'Umlernen', 'Je Platz bleibt eine Technik. Tauschen geht an jedem Lager auch zurück.', [body], [btn('Zurück', () => go(R.cancelLearn(r)), 'quiet')]);
 }
 
 // ---------- Lager ----------
@@ -412,21 +433,30 @@ function eventBody(r: RunState, go: Go): HTMLElement {
   const e = eventById[r.eventId!]!;
   if (r.eventChoice !== null) {
     const c = e.choices[r.eventChoice]!;
-    return shell('event', r, e.title, '', [h('p.story', c.after), h('p.result', outcomeText(c.outcome)), teamStrip(r)], [btn(c.outcome.fight ? 'In den Kampf' : 'Weiter', () => go(R.leaveEvent(r)), 'main')]);
+    return shell('event', r, e.title, '', [h('p.story', tell(c.after, r.team)), h('p.result', outcomeText(c.outcome)), teamStrip(r)], [btn(c.outcome.fight ? 'In den Kampf' : 'Weiter', () => go(R.leaveEvent(r)), 'main')]);
   }
-  return shell('event', r, e.title, '', [h('p.story', e.text), h('div.choices', ...e.choices.map((c, i) => h('button.choice', { type: 'button', disabled: !R.canChoose(r, i), ...help(c.label, outcomeText(c.outcome) + (R.canChoose(r, i) ? '' : ' Zurzeit nicht verfügbar.')), onclick: () => { sfx.select(); go(R.chooseEvent(r, i)); } }, h('b', c.label), h('span', outcomeText(c.outcome))))), teamStrip(r)]);
+  return shell('event', r, e.title, '', [h('p.story', tell(e.text, r.team)), h('div.choices', ...e.choices.map((c, i) => h('button.choice', { type: 'button', disabled: !R.canChoose(r, i), ...help(c.label, outcomeText(c.outcome) + (R.canChoose(r, i) ? '' : ' Zurzeit nicht verfügbar.')), onclick: () => { sfx.select(); go(R.chooseEvent(r, i)); } }, h('b', c.label), h('span', outcomeText(c.outcome))))), teamStrip(r)]);
 }
 
 // ---------- Ende ----------
 
-export function endScreen(r: RunState, unlocked: number | null, again: () => void, home: () => void): HTMLElement {
+/** Nach einem gewonnenen Run kommt jemand dazu. */
+export function newcomerScreen(id: string, done: () => void): HTMLElement {
+  const x = heroById[id]!, el = portraitScreen(heroLarge(id), x.displayName, `Neu in eurer Auswahl · ${x.role} · ${x.maxHp} LP`, `„${welcomeLines[id]}“`, [btn('Weiter', done, 'main')]);
+  el.classList.add('thanks', 'newcomer');
+  el.querySelector('.story')!.after(factionBadge(id, true)!);
+  return el;
+}
+
+export function endScreen(r: RunState, unlocked: number | null, hero: string | null, again: () => void, home: () => void): HTMLElement {
   const won = r.screen === 'won', st = r.stats;
   const total = Object.values(st.energyByHero).reduce((a, b) => a + b, 0) || 1;
   const fav = Object.entries(st.usesBySkill).sort((a, b) => b[1] - a[1])[0];
   const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
   return h('section.end-screen', { class: won ? 'won' : 'lost' },
     h('h1.huge', won ? 'Es fließt.' : 'Versiegt.'),
-    h('p.story', won ? worlds[2]!.outro : `In ${worlds[r.act]!.name} endet die Spur. Das Quellbuch bleibt im Staub liegen, bis es jemand aufhebt.`),
+    h('p.story', won ? tell(worlds[2]!.outro, r.team) : `In ${worlds[r.act]!.name} endet die Spur. Das Quellbuch bleibt im Staub liegen, bis es jemand aufhebt.`),
+    hero ? h('p.rule', `${heroById[hero]!.displayName} ist frei und steht vor dem nächsten Aufbruch zur Wahl.`) : null,
     unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null,
     h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Fundstücke', String(r.relics.length)), fav ? row('Lieblingsgriff', `${resolveSkill(fav[0], r.upgrades)!.name}, ${fav[1]}×`) : null),
     h('div.share', ...[...r.team].reverse().map((id) => { const n = Math.round((100 * (st.energyByHero[id] ?? 0)) / total); return h('div', portraitEl(id), h('b', `${n} %`), h('div.bar', h('i.fill', { style: `width:${n}%` }))); }), h('small', 'Anteil an der Energie')),
@@ -444,7 +474,8 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Schwere Schläge '), 'laden eine Runde auf. Verliert der Gegner in dieser Zeit genug LP, bricht der Schlag ab.'),
       h('p', h('b', 'Blick '), 'zählt nur, wenn ein Boss von zwei Seiten angreift. Von dort, wohin ihr schaut, trifft jeden 4 Schaden weniger. Gezielte Aktionen drehen euch zum Ziel, Schutz und Flächen nicht. Vorher dürft ihr euch frei drehen.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
-      h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
+      h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere vom selben Platz. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
+      h('p', h('b', 'Neue Helden '), 'kommen mit jedem ganz gewonnenen Run dazu: erst Ilyan, dann Rask, Talia und Zahir. Vor dem Aufbruch wählt ihr vier und stellt sie auf.'),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),
@@ -453,10 +484,11 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),
       h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
       h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Pfeile links und rechts Blick, B Beutel, S Schleuse, Esc abbrechen.'))],
-    ['Helden', () => h('div.roster', ...heroes.map((x) => h('article', figureEl(x.id), h('div', h('h2', x.displayName), h('p.sub', `${x.role} · ${r?.maxHp[x.id] ?? x.maxHp} LP`), ...(r ? R.skillsOfHero(r, x.id) : x.skills).map((s) => {
-      const now = r ? resolveSkill(s.id, r.upgrades)! : s, v = r?.upgrades[s.id], mod = modById[r?.mods?.[s.id] ?? ''];
-      return h('div.sk', h('span.glyph', { html: icon(s.id) }), h('div', h('b', now.name), h('span', `${describeSkill(now)} ${skillMeta(now)}`), v ? null : h('small', upgrades.filter((u) => u.skillId === s.id).map((u) => `${u.name}: ${u.text}`).join(' ')), mod ? h('small', `Gravur ${mod.name}: ${mod.text}`) : null)); }),
-      ...alternatives.filter((a) => a.hero === x.id && !r?.learned?.includes(a.id)).map((a) => h('div.sk.alt', h('span.glyph', { html: icon(a.id) }), h('div', h('b', a.name), h('small', `Lernbar, ersetzt ${skillById[a.replaces]!.name}`), h('span', `${describeSkill(a)} ${skillMeta(a)}`)))))))) ],
+    ['Helden', () => {
+      const el = h('div.heroes'), draw = (id: string, focus = false) => { el.replaceChildren(heroTabs(heroes.map((x) => x.id), id, (to) => { sfx.tap(); draw(to, true); }), heroPage(id, r)); if (focus) el.querySelector<HTMLElement>('.face-tab.on')!.focus({ preventScroll: true }); };
+      draw(r?.team[0] ?? heroes[0]!.id);
+      return el;
+    }],
     ['Gegner', () => h('div', h('p.small', 'Grundwerte. Härtegrad und Expedition kommen im Kampf dazu.'), h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', h('b', t.name), ` ${t.text}`)))))))],
     ['Fundstücke', () => {
       const own = r?.relics ?? [];
