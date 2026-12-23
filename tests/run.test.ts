@@ -231,6 +231,17 @@ describe('Neu auslegen', () => {
     expect(a.reward!.boons).toHaveLength(3);
     expect(a.reward!.boons).not.toEqual(r.reward!.boons);
   });
+  test('verkauft nie dieselben Karten in anderer Reihenfolge, auch wenn fast alles verbessert ist', () => {
+    const ids = (r: R.RunState) => r.reward!.boons.map((b) => (b.kind === 'upgrade' ? b.id : b.heroId)).sort().join();
+    const done = Object.fromEntries(['kael_breach', 'kael_cover', 'kael_bastion', 'nyra_cut', 'nyra_trail', 'nyra_flurry', 'veyr_fragment', 'veyr_disrupt', 'veyr_redirect'].map((k) => [k, 'a' as const]));
+    let same = 0;
+    for (let i = 0; i < 60; i++) {
+      const start = { ...fresh(`dicht${i}`), upgrades: done };
+      const r = { ...win(R.enterNode(start, R.availableNodes(start)[0]!)), water: 60 };
+      if (ids(R.reroll(r)) === ids(r)) same++;
+    }
+    expect(same).toBe(0);
+  });
   test('geht nicht ohne Wasser, nicht nach der Wahl und nicht außerhalb der Beute', () => {
     const r = loot();
     const poor = { ...r, water: R.rerollCost(r) - 1 };

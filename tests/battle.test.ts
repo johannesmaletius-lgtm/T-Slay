@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createBattle, endRound, forecast, legalTargets, previewAction, skillInfo, useSkill, validateAction } from '../src/core/battle';
+import { chargedDamage, createBattle, endRound, forecast, legalTargets, previewAction, skillInfo, useSkill, validateAction } from '../src/core/battle';
 import type { BattleConfig } from '../src/core/battle';
 import type { BattleState, EnemyDef, Intent } from '../src/core/types';
 
@@ -309,5 +309,19 @@ describe('Vorschau', () => {
     const n = endRound(s).state;
     for (const h of n.heroes) expect(f[h.uid]!.hp).toBe(h.hp);
     expect(f['sera']).toMatchObject({ loss: 12, hp: 18, dies: false });
+  });
+});
+
+describe('Befunde aus dem unabhängigen Spieltest', () => {
+  const charger = dummy({ id: 'lader', script: [{ kind: 'charge', threshold: 30 }, { kind: 'attack', damage: 20 }] });
+  const booster = dummy({ id: 'taktgeberin', script: [{ kind: 'buff', amount: 3, all: true }, { kind: 'rest' }] });
+  test('angekündigter schwerer Schlag zählt die Verstärkung aus demselben Gegnerzug mit', () => {
+    for (const order of [[charger, booster], [booster, charger]]) {
+      const s = battle(order), i = order.indexOf(charger);
+      const shown = chargedDamage(s, foe(s, i));
+      const next = foe(endRound(s).state, i).intent;
+      expect(next).toMatchObject({ kind: 'attack', damage: 23 });
+      expect(shown).toBe(23);
+    }
   });
 });

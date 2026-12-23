@@ -1,5 +1,5 @@
 /** Alle Texte zu Regeln entstehen aus den Daten, damit Zahlen nie veralten. */
-import { MARK_BONUS, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_TICKS } from '../core/battle';
+import { MARK_BONUS, MARK_BONUS_OIL, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
 import type { BattleState, Effect, Intent, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
@@ -68,6 +68,14 @@ export const statusInfo: Record<string, { name: string; text: string }> = {
   jam: { name: 'Gestört', text: 'Die nächste Fähigkeit kostet 1 Energie mehr. Endet mit der Runde.' },
   strength: { name: 'Verstärkt', text: 'Alle künftigen Angriffe machen so viel mehr Schaden.' },
 };
+
+/** Regeltext mit den Zahlen, die mit den gesammelten Fundstücken wirklich gelten. */
+export function statusText(id: string, relics: readonly string[]): string {
+  const text = statusInfo[id]!.text;
+  if (id === 'marked' && relics.includes('klingenoel')) return text.replace(`+${MARK_BONUS}`, `+${MARK_BONUS_OIL}`);
+  if (id === 'wound' && relics.includes('salzkristall')) return text.replace(`${WOUND_DAMAGE} LP`, `${WOUND_DAMAGE_SALT} LP`);
+  return text;
+}
 
 export const nodeText: Record<NodeType, string> = { battle: 'Kampf', elite: 'Elite', rest: 'Lager', event: 'Ereignis', shop: 'Karawane', boss: 'Boss' };
 

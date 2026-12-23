@@ -9,7 +9,7 @@ import { figureEl, figureSize, portraitEl } from './art';
 import { icon } from './art/icons';
 import { clear, h } from './dom';
 import { sfx } from './sound';
-import { describeSkill, intentSentence, moveText, moveValue, statusInfo } from './text';
+import { describeSkill, intentSentence, moveText, moveValue, statusInfo, statusText } from './text';
 
 export interface BattleViewOptions {
   state: BattleState;
@@ -62,7 +62,7 @@ export class BattleView {
     [...this.s.heroes].reverse().forEach((u) => team.append(this.buildUnit(u)));
     this.s.enemies.forEach((u) => foes.append(this.buildUnit(u)));
     this.stage.append(this.threads, team, foes, this.banner, this.info);
-    this.el = h('section.battle', { class: `tier-${o.tier}` }, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
+    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
     this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info')) this.cancel(); });
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skip = true; });
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
@@ -88,7 +88,7 @@ export class BattleView {
     };
     e.bar.append(e.fill, e.loss);
     e.root.append(e.tag, h('div.body', h('i.shadow'), e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name', u.name), e.status), e.bar, h('div.row', e.hp, e.block)));
-    e.root.addEventListener('click', () => this.clickUnit(u.uid));
+    e.root.addEventListener('click', (ev) => { if (ev.detail > 0) e.root.blur(); this.clickUnit(u.uid); });
     e.root.addEventListener('pointerenter', () => { e.root.classList.add('hot'); this.drawThreads(); });
     e.root.addEventListener('pointerleave', () => { e.root.classList.remove('hot'); this.drawThreads(); });
     this.units.set(u.uid, e);
@@ -105,7 +105,8 @@ export class BattleView {
     if ('1234'.includes(k)) { const u = row[Number(k) - 1]; if (u) this.selectHero(u.uid); }
     else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const sk = heroById[this.hero]?.skills[KEYS.indexOf(k.toUpperCase())]; if (sk) this.clickSkill(sk.id); }
     else if (k === 'escape') this.cancel();
-    else if (k === ' ' && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.closest('.unit,.skill'))) { e.preventDefault(); void this.finishRound(); }
+    // Wer mit Tab auf einem Knopf steht, löst mit der Leertaste diesen Knopf aus. Sonst endet die Runde.
+    else if (k === ' ' && !document.activeElement?.matches('button:focus-visible')) { e.preventDefault(); void this.finishRound(); }
     else return;
   }
 
@@ -253,9 +254,21 @@ export class BattleView {
 
   private describeUnit(u: HeroUnit | EnemyUnit, f?: Forecast): string {
     if (u.hp <= 0) return `${u.name}, ausgefallen`;
-    const base = `${u.name}, ${u.hp} von ${u.maxHp} LP${u.block ? `, ${u.block} Block` : ''}`;
-    if (u.side === 'enemy') return `${base}, ${u.intent ? intentSentence(this.s, u.intent) : ''}`;
-    return f?.loss ? `${base}, verliert am Rundenende ${f.loss} LP` : base;
+    const parts = [u.name, `${u.hp} von ${u.maxHp} LP`];
+    if (u.block) parts.push(`${u.block} Block`);
+    if (u.side === 'enemy') {
+      if (u.marked) parts.push('markiert');
+      if (u.strength) parts.push(`verstärkt um ${u.strength}`);
+      if (u.intent) parts.push(intentSentence(this.s, u.intent));
+    } else {
+      if (u.wound) parts.push(`Wunde für ${u.wound} ${u.wound === 1 ? 'Runde' : 'Runden'}`);
+      if (u.jam) parts.push('gestört');
+      if (f?.dies) parts.push('fällt am Rundenende');
+      else if (f?.loss) parts.push(`verliert am Rundenende ${f.loss} LP`);
+    }
+    const preview = [...this.units.get(u.uid)!.chip.children].map((x) => x.textContent).join(', ');
+    if (preview) parts.push(`Vorschau: ${preview}`);
+    return parts.join(', ');
   }
 
   private setHp(e: UnitEls, hp: number, max: number): void {
@@ -286,7 +299,7 @@ export class BattleView {
       if (u.wound > 0) list.push(['wound', u.wound]);
       if (u.jam) list.push(['jam', '']);
     }
-    e.status.innerHTML = list.map(([id, v]) => `<span class="st st-${id}" title="${statusInfo[id]!.name}: ${statusInfo[id]!.text}">${icon(id)}${v}</span>`).join('');
+    e.status.innerHTML = list.map(([id, v]) => `<span class="st st-${id}" title="${statusInfo[id]!.name}: ${statusText(id, this.s.relics)}">${icon(id)}${v}</span>`).join('');
   }
 
   private setIntent(e: UnitEls, u: EnemyUnit, it: Intent | null): void {
@@ -347,7 +360,7 @@ export class BattleView {
       if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
       const a = u.intent, b = (after as EnemyUnit).intent;
       if (after.hp > 0 && a && b) {
-        if (b.kind === 'rest' && b.broken) lines.push('Schlag bricht ab');
+        if (a.kind === 'charge' && b.kind === 'rest' && b.broken) lines.push('Schlag bricht ab');
         else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
           if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
           if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || info.def.effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {
@@ -389,17 +402,18 @@ export class BattleView {
 
   private renderHud(): void {
     const s = this.s, hero = unitById(s, this.hero) as HeroUnit | undefined;
+    const focused = document.activeElement, back = this.hud.contains(focused) && focused!.matches(':focus-visible') ? focused!.getAttribute('data-key') : null;
     clear(this.hud);
     const row = h('div.portraits', { role: 'group', 'aria-label': 'Helden' });
     [...s.heroes].reverse().forEach((u, i) => {
       const usable = u.hp > 0 && heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id));
-      row.append(h('button.pick', { type: 'button', class: [u.uid === this.hero ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent'].join(' '), 'aria-pressed': u.uid === this.hero, 'aria-label': `${u.name} wählen, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
+      row.append(h('button.pick', { type: 'button', class: [u.uid === this.hero ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent'].join(' '), 'data-key': `held-${u.uid}`, 'aria-pressed': u.uid === this.hero, 'aria-label': `${u.name} wählen, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
     });
     const skills = h('div.skills', { role: 'group', 'aria-label': `Fähigkeiten von ${hero?.name ?? ''}` });
     if (hero) heroById[hero.defId]!.skills.forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id);
       const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
-      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
+      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
         h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def))),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
@@ -410,7 +424,8 @@ export class BattleView {
     const playable = !over && s.heroes.some((u) => u.hp > 0 && heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id)));
     this.hud.append(row, skills, h('div.end',
       h('div.energy', { html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
-      h('button.cta', { type: 'button', class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
+      h('button.cta', { type: 'button', 'data-key': 'ende', class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
+    if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
 
   private renderInfo(): void {

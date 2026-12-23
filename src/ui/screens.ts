@@ -5,7 +5,7 @@ import type { RunState } from '../core/run';
 import type { MapNode } from '../core/map';
 import { heroById, heroes, ownerOf, skillById } from '../content/heroes';
 import { upgradeById, upgrades } from '../content/upgrades';
-import { relicById } from '../content/relics';
+import { relicById, relics } from '../content/relics';
 import { enemies, enemyById } from '../content/enemies';
 import { eventById } from '../content/events';
 import { worlds } from '../content/worlds';
@@ -13,7 +13,7 @@ import { assetUrl, figureEl, portraitEl } from './art';
 import { icon } from './art/icons';
 import { h } from './dom';
 import { sfx } from './sound';
-import { describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo } from './text';
+import { describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo, statusText } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -24,7 +24,7 @@ const btn = (label: string, onclick: () => void, cls = '', disabled = false) => 
 
 export function relicRow(r: RunState): HTMLElement {
   const row = h('div.relics');
-  for (const id of r.relics) row.append(h('span.relic', { title: `${relicById[id]!.name}: ${relicById[id]!.text}`, tabindex: 0, role: 'img', 'aria-label': `${relicById[id]!.name}: ${relicById[id]!.text}`, html: icon(id) }));
+  for (const id of r.relics) row.append(h('button.relic', { type: 'button', title: `${relicById[id]!.name}: ${relicById[id]!.text}`, 'aria-label': `${relicById[id]!.name}: ${relicById[id]!.text}`, html: icon(id), onclick: (e: Event) => { sfx.tap(); e.currentTarget!.dispatchEvent(new CustomEvent('tslay:relics', { bubbles: true })); } }));
   return row;
 }
 
@@ -75,7 +75,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
   const label = h('span.diff-text');
   const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText.slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`; };
   show();
-  const pickDiff = o.meta.unlocked > 0 ? h('div.diff', ...Array.from({ length: o.meta.unlocked + 1 }, (_, i) => h('button', { type: 'button', class: i === diff ? 'on' : '', 'aria-label': `Härtegrad ${i}`, onclick: (e: Event) => { diff = i; (e.currentTarget as Element).parentElement!.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i)); show(); } }, String(i))), label) : null;
+  const pickDiff = o.meta.unlocked > 0 ? h('div.diff', ...Array.from({ length: o.meta.unlocked + 1 }, (_, i) => h('button', { type: 'button', class: i === diff ? 'on' : '', 'aria-label': `Härtegrad ${i}`, 'aria-pressed': i === diff, onclick: (e: Event) => { diff = i; (e.currentTarget as Element).parentElement!.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); }); show(); } }, String(i))), label) : null;
   return h('section.title-screen',
     h('h1.logo', { 'aria-label': 'T-Slay' }, 'T‑Slay'),
     h('p.lead', 'Vier Leute, vier Energie, drei Welten. Bringt das Wasser zurück.'),
@@ -217,7 +217,7 @@ export function endScreen(r: RunState, unlocked: number | null, again: () => voi
 
 // ---------- Handbuch ----------
 
-export function bookScreen(r: RunState | null, close: () => void): HTMLElement {
+export function bookScreen(r: RunState | null, close: () => void, start = 0): HTMLElement {
   const tabs: [string, () => HTMLElement][] = [
     ['Regeln', () => h('div.rules',
       h('p', h('b', 'Vier Energie, ein Team. '), 'Jede Runde habt ihr vier Energie zusammen. Wer handelt und in welcher Reihenfolge, ist frei. Jede Fähigkeit geht einmal pro Runde.'),
@@ -225,18 +225,24 @@ export function bookScreen(r: RunState | null, close: () => void): HTMLElement {
       h('p', h('b', 'Block '), 'fängt Schaden ab und verfällt zu Beginn der nächsten Runde. Wunden und Störung wirken nur, wenn der Treffer LP kostet.'),
       h('p', h('b', 'Schwere Schläge '), 'laden eine Runde auf. Verliert der Gegner in dieser Zeit genug LP, bricht der Schlag ab.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
-      h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', s.text)))),
+      h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
       h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Esc abbrechen.'))],
     ['Helden', () => h('div.roster', ...heroes.map((x) => h('article', figureEl(x.id), h('div', h('h2', x.displayName), h('p.sub', `${x.role} · ${r?.maxHp[x.id] ?? x.maxHp} LP`), ...x.skills.map((s) => {
       const now = r ? resolveSkill(s.id, r.upgrades)! : s, v = r?.upgrades[s.id];
       return h('div.sk', h('span.glyph', { html: icon(s.id) }), h('div', h('b', now.name), h('span', `${describeSkill(now)} ${skillMeta(now)}`), v ? null : h('small', upgrades.filter((u) => u.skillId === s.id).map((u) => `${u.name}: ${u.text}`).join(' ')))); }))))) ],
     ['Gegner', () => h('div.roster.foes', ...enemies.map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` })))))))],
+    ['Fundstücke', () => {
+      const own = r?.relics ?? [];
+      const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));
+      const rest = relics.filter((x) => !own.includes(x.id));
+      return h('div', ...(own.length ? [h('h2', 'Eure Fundstücke'), list(own.map((id) => relicById[id]!)), h('h2', 'Noch zu finden')] : []), h('div', { class: own.length ? 'dim' : '' }, list(rest)));
+    }],
   ];
   const body = h('div.book-body');
   const bar = h('div.tabs', { role: 'tablist' });
   const open = (i: number) => { body.replaceChildren(tabs[i]![1]()); body.scrollTop = 0; bar.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', i === j); b.setAttribute('aria-selected', String(i === j)); }); };
   tabs.forEach(([name], i) => bar.append(h('button', { type: 'button', role: 'tab', onclick: () => open(i) }, name)));
-  open(0);
+  open(start);
   return h('div.modal.book', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Handbuch' }, h('header', bar, h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })), body);
 }
 

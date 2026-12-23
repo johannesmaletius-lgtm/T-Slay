@@ -20,6 +20,9 @@ export class App {
   private back: Backdrop;
   private battle: BattleView | null = null;
   private returnFocus: Element | null = null;
+  private shownAt = 0;
+  /** Kampfende, das auf das Schließen des Menüs wartet. */
+  private pending: (() => void) | null = null;
 
   constructor(private root: HTMLElement) {
     const bg = h('div.backdrop');
@@ -29,6 +32,14 @@ export class App {
     addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector('.map')) this.show(this.withMenu(S.mapScreen(this.run, this.go)), false); });
     addEventListener('pointerdown', () => unlockSound(), { once: true });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layer.firstChild) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
+    // Der zweite Klick eines Doppelklicks darf nichts auf dem neuen Bildschirm auslösen.
+    let last = { t: -1e4, x: 0, y: 0 };
+    this.main.addEventListener('click', (e) => {
+      if (e.detail === 0) return;
+      const again = e.timeStamp - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30;
+      if (again && this.shownAt >= last.t) { e.stopPropagation(); e.preventDefault(); } else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    }, { capture: true });
+    this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.close, 3)); });
     const test = /^#szenario-(a[123])$/.exec(location.hash);
     if (test) this.playScenario(scenarios[test[1]!]!());
     else this.title();
@@ -55,20 +66,32 @@ export class App {
     this.main.replaceChildren(el);
     if (fade) el.classList.add('enter');
     this.main.scrollTop = 0;
+    this.shownAt = performance.now();
+    if (this.layer.firstChild) return;
+    // Screenreader und Tastatur beginnen beim neuen Bildschirm.
+    const start = el.querySelector<HTMLElement>('h1') ?? el;
+    start.tabIndex = -1;
+    start.focus({ preventScroll: true });
   }
 
   private repaint(): void {
-    const open = [...this.layer.childNodes];
+    if (this.pending) return;
+    const open = [...this.layer.childNodes], focus = document.activeElement;
     this.returnFocus = null;
     this.render(false);
     this.layer.replaceChildren(...open);
     this.main.inert = open.length > 0;
+    if (focus instanceof HTMLElement) focus.focus({ preventScroll: true });
   }
 
   // ---------- Titel ----------
 
   private title = (): void => {
+    const hadRun = !!this.run;
     this.close();
+    // Endete der Run gerade unter dem offenen Menü, bleibt das Ergebnis stehen.
+    if (hadRun && !this.run) return;
+    this.run ??= loadSavedRun();
     this.back.setScene('title');
     setMood('title');
     const saved = this.run && !['won', 'lost'].includes(this.run.screen) ? this.run : null;
@@ -139,7 +162,7 @@ export class App {
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
       tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r), this.menuButton()),
       onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },
-      onEnd: (battle) => this.afterBattle(battle),
+      onEnd: (battle) => { if (this.layer.firstChild) this.pending = () => this.afterBattle(battle); else this.afterBattle(battle); },
       onTutorialDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
     });
     this.show(view.el);
@@ -165,6 +188,7 @@ export class App {
 
   /** Einzelkampf aus der Testmatrix, ohne Run und ohne Speicherstand. */
   private playScenario(state: BattleState): void {
+    this.run = null;
     this.back.setScene('maren');
     const view = new BattleView({
       state, act: 0, tier: 'normal', speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tutorial: false,
@@ -195,10 +219,10 @@ export class App {
   }
 
   private open(el: HTMLElement): void {
-    if (!this.layer.firstChild) this.returnFocus = document.activeElement;
+    if (!this.layer.firstChild) this.returnFocus = document.activeElement?.matches(':focus-visible') ? document.activeElement : null;
     this.layer.replaceChildren(el);
     this.main.inert = true;
-    (el.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
+    (el.querySelector<HTMLElement>('[aria-selected="true"]') ?? el.querySelector('button'))?.focus({ preventScroll: true });
   }
 
   private close = (): void => {
@@ -207,5 +231,8 @@ export class App {
     this.main.inert = false;
     if (this.returnFocus instanceof HTMLElement && this.returnFocus.isConnected) this.returnFocus.focus({ preventScroll: true });
     this.returnFocus = null;
+    const then = this.pending;
+    this.pending = null;
+    then?.();
   };
 }

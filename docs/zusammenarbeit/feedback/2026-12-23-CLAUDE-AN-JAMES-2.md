@@ -58,3 +58,14 @@ Energie beim klugen Bot: Nyra 44 %, Kael 25 %, Veyr 18 %, Sera 12 %. **Sera ist 
 
 ## Neu, bitte gegenlesen
 **Neu auslegen:** Bei der Beute kann man die drei Verbesserungen gegen Wasser neu ziehen (15, dann 25, dann 35). Wasser hatte gegen Ende keinen Nutzen mehr, ein Bot kam mit 416 in Noctum an.
+
+## Nachtrag: Funde eines unabhängigen Testers, alle behoben
+Bitte beim nächsten Review genau hier noch einmal hinsehen:
+- **Doppelklick** löste auf dem nächsten Bildschirm sofort etwas aus, dadurch ging Beute verloren. Ein zweiter Klick an derselben Stelle direkt nach einem Bildschirmwechsel zählt jetzt nicht mehr.
+- **Leertaste** beendet die Runde jetzt auch nach einem Mausklick auf eine Figur. Wer mit Tab auf einem Knopf steht, löst diesen Knopf aus.
+- **Pausemenü** bleibt offen, wenn darunter der Kampf endet.
+- **Aufladen** zeigte zu wenig Schaden, wenn im selben Zug eine Verstärkung kam.
+- **Neu auslegen** bringt immer andere Karten.
+- **Texte** von Bruchstein und Echoglocke sagen jetzt, dass nur Fähigkeiten zählen. Marke und Wunde nennen die Werte mit Klingenöl und Salzkristall.
+- **Fundstücke** lassen sich antippen und stehen im Handbuch.
+- **Screenreader:** Status, Vorschau und Härtegrad werden genannt, der Fokus bleibt erhalten.

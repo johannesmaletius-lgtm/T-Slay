@@ -17,7 +17,11 @@ npm run dev
 Testkämpfe direkt: `/#szenario-a1`, `/#szenario-a2`, `/#szenario-a3`.
 
 ## Geprüft
-PRUEFUNG
+- `npm test`: 135 von 135 Tests bestanden. `npm run build`: ohne Fehler.
+- Komplette Runs durch die echte Oberfläche mit echten Mausklicks: 1440 × 900, 820 × 1180, 844 × 390, 390 × 844, 390 × 664, 360 × 640. Der Bot liest nach jedem Klick den Spielstand und vergleicht ihn mit der Regel-Engine, keine Abweichung. Neuladen mitten im Kampf ist enthalten.
+- Unabhängiger Tester: 3.213 zufällige Runs mit Speichern nach jedem Schritt, 493.000 Aktionen Vorschau gegen Ergebnis. Elf Funde, alle behoben.
+- James: eigener Run mit 754 Klicks, eigene Prüfung von Spielstand und Assets.
+- Bots: klug 27/30 Siege, mittel 27/60, klug auf Härtegrad 3 13/24.
 
 ## Nicht geprüft
 - Kein Mensch hat das Spiel bisher durchgespielt. Alle Aussagen zur Schwierigkeit stammen von Bots.

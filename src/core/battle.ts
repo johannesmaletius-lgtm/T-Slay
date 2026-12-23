@@ -10,7 +10,9 @@ import type {
 } from './types';
 
 export const MARK_BONUS = 4;
+export const MARK_BONUS_OIL = 7;
 export const WOUND_DAMAGE = 2;
+export const WOUND_DAMAGE_SALT = 1;
 export const WOUND_TICKS = 2;
 /** Störsignal gegen Flächenangriffe, falls die Fähigkeit nichts anderes angibt. */
 export const SWEEP_DISRUPT = 3;
@@ -109,9 +111,11 @@ export function validateAction(s: BattleState, a: Action): { ok: boolean; reason
   return { ok: true };
 }
 
-/** Schaden des angekündigten schweren Schlags inklusive Stärke und Takt der Folgerunde. */
+/** Schaden des angekündigten schweren Schlags. Die echte Gegnerphase zählt, damit auch Verstärkungen aus demselben Zug stimmen. */
 export function chargedDamage(s: BattleState, e: EnemyUnit): number {
   if (e.intent?.kind !== 'charge') return 0;
+  const then = s.phase === 'player' ? endRound(s).state.enemies.find((x) => x.uid === e.uid)?.intent : null;
+  if (then?.kind === 'attack' || then?.kind === 'sweep') return then.damage;
   const next = e.intent.next;
   return next.kind === 'attack' || next.kind === 'sweep' ? next.damage + e.strength + shiftDamage(s, s.round + 1) : 0;
 }
@@ -406,7 +410,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
         let raw = fx.amount;
         const marked = !!fx.direct && e.marked;
         if (marked) {
-          raw += has(s, 'klingenoel') ? 7 : MARK_BONUS;
+          raw += has(s, 'klingenoel') ? MARK_BONUS_OIL : MARK_BONUS;
           if (!fx.keepMark) {
             e.marked = false;
             ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'marked' });
@@ -568,7 +572,7 @@ export function endRound(state: BattleState): StepResult {
     }
     if (h.wound > 0) {
       h.wound -= 1;
-      hurt(s, ev, h.uid, h, has(s, 'salzkristall') ? 1 : WOUND_DAMAGE, 'wound');
+      hurt(s, ev, h.uid, h, has(s, 'salzkristall') ? WOUND_DAMAGE_SALT : WOUND_DAMAGE, 'wound');
       if (s.phase !== 'player') return { state: s, events: ev };
       if (h.wound === 0 && h.hp > 0) ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'wound' });
     }

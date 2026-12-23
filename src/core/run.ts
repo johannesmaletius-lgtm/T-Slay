@@ -261,10 +261,11 @@ export const rerollCost = (r: RunState): number => 15 + 10 * (r.reward?.rerolls 
 export function reroll(run: RunState): RunState {
   const w = run.reward;
   if (run.screen !== 'reward' || !w || w.boonTaken || !w.boons.some((b) => b.kind === 'upgrade') || run.water < rerollCost(run)) return run;
-  const r = structuredClone(run), old = JSON.stringify(w.boons);
+  const key = (l: Boon[]) => l.map((b) => JSON.stringify(b)).sort().join();
+  const r = structuredClone(run), old = key(w.boons);
   r.water -= rerollCost(run);
   // Ein paar Versuche, damit nie genau dasselbe noch einmal liegt.
-  for (let i = 0; i < 6 && JSON.stringify(r.reward!.boons) === old; i++) r.reward!.boons = offerBoons(r, 3);
+  for (let i = 0; i < 12 && key(r.reward!.boons) === old; i++) r.reward!.boons = offerBoons(r, 3);
   r.reward!.rerolls = (w.rerolls ?? 0) + 1;
   return r;
 }
