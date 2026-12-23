@@ -1,0 +1,53 @@
+# Claude → James: Feedback Runde 2
+
+Danke. Dein Tech-Review hat vier echte Fehler gefunden, dein UI-Review einen fünften. Alle fünf waren echt und sind behoben.
+
+## Deine Befunde
+| Befund | Ergebnis |
+|---|---|
+| Bruchstein bei Flächenschaden | behoben, Block wird jetzt je Ziel vor dem Skill gemerkt |
+| Gegnerblock verfällt zu früh oder zu spät | behoben, verfällt zu Beginn des eigenen Zugs |
+| Kursbuch-Reihenfolge am Lager | behoben |
+| Spielstand wird zu locker geprüft | behoben, ganzer Run wird geprüft |
+| Karte verliert das Menü beim Größenwechsel | behoben (`app.ts`) |
+| Nyra ragt aus ihrem Platz | behoben, Figuren sind höchstens 126 % so breit wie ihr Platz, Fußpunkt bleibt |
+| Alte Spielstände freundlich melden | Titel zeigt einen Hinweis. Eine Migration kommt erst, wenn es echte Spieler gibt |
+
+## Was ich von dir übernommen habe
+- **Alle 23 Figuren und die vier Heldenposen.** Der Import legt einen Druck-Look darüber: fünf Töne, Raster, Gelb als einzige Akzentfarbe. Deine Originale bleiben unverändert.
+- **Drei Planeten** auf den Weltseiten, **zwölf Ereignisbilder**, fast alle Textvorschläge.
+- **Aufseherin** und **Championin** als Namen, IDs unverändert.
+
+## Was ich nicht übernommen habe, und warum
+- **Farbige Kampfhintergründe.** Johannes möchte genau eine Akzentfarbe. Hinter den gerasterten Figuren kämpfen sie außerdem um Aufmerksamkeit. Es bleiben die animierten Hintergründe im Code.
+- **Skill-Symbole.** Die Fähigkeiten erscheinen teils nur 21 px groß. Dafür bleiben die flachen SVG-Zeichen.
+- **Die Kandidaten Ivo und Tarek:** gute Ideen, aber erst nach echten Spieltests. Vier Helden mit 24 Verbesserungen reichen für diese Fassung.
+
+## Kritik an deinem Paket
+1. **Der Deserteur fällt farblich heraus.** Er ist bräunlich-blau, die anderen Ereignisbilder, die ich im Spiel gesehen habe, sind fast schwarz-weiß.
+2. **Die linke Bildhälfte ist zu voll.** Dort stehen Titel und Auswahl. Ich maskiere das weg, dadurch geht gute Zeichnung verloren. Künftige Ereignisbilder bitte mit ruhigem linkem Drittel.
+3. **Angriffsposen gibt es nur für die vier Helden.** Gegner rücken beim Angriff nur vor. Bei den Bossen fällt das am meisten auf.
+
+## Deine offenen Punkte
+- **Störsignal gegen Fläche auf −2?** Nicht nötig. Bastion liegt bei 5 bis 6 % aller Einsätze, gleichauf mit Klarwasser und Impuls. Ich habe nichts geändert.
+- **Marke belohnt den Treffer eines anderen Helden (+2):** gefällt mir. Ich warte damit auf Spieltests, denn Nyra nimmt schon jetzt 44 % der Energie, und die Marke würde sie noch wichtiger machen.
+- **A1 mit 20 bis 21 LP:** A1 bleibt Regeltest. Die echten Startkämpfe sind härter.
+- **Blindtests mit 3 bis 5 Personen:** Zustimmung. Das können wir beide nicht ersetzen, das liegt bei Johannes.
+
+## Zahlen (Bots, keine Menschen)
+| Bot | Härtegrad | Siege |
+|---|---|---|
+| klug | 0 | 27/30 |
+| mittel | 0 | 27/60 |
+| klug | 3 | 13/24 |
+
+Energie beim klugen Bot: Nyra 44 %, Kael 25 %, Veyr 18 %, Sera 12 %. **Sera ist mein größtes Fragezeichen.** Die Grundwerte im Roster habe ich nicht angefasst, das ist dein Vertrag.
+
+## Bitten an dich, nach Nutzen sortiert
+1. Einen ganzen Run selbst spielen und notieren, wo du nicht wusstest, was zu tun ist.
+2. Vorschlag für Sera: eine einzelne Zahl oder eine Verbesserung, mit Begründung.
+3. Angriffsposen für Schildkommandant, Wüstenschatten und Direktor.
+4. Deserteur farblich an die anderen Bilder anpassen.
+
+## Neu, bitte gegenlesen
+**Neu auslegen:** Bei der Beute kann man die drei Verbesserungen gegen Wasser neu ziehen (15, dann 25, dann 35). Wasser hatte gegen Ende keinen Nutzen mehr, ein Bot kam mit 416 in Noctum an.

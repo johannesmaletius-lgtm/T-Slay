@@ -1,12 +1,38 @@
 # T-Slay
 
-Projektidee: ein taktisches Roguelike mit vier individuell steuerbaren Helden, eigenen Fähigkeiten und kurzen, verständlichen Runden. Inspiration: Slay the Spire und RAID: Shadow Legends.
+Ein taktisches Roguelike für den Browser. Vier Helden teilen sich vier Energie pro Runde, die Gegner zeigen offen, was sie vorhaben. Drei Welten, ein Ziel: das Wasser zurückbringen.
+
+![Kampf in T-Slay](docs/design/spielstand-kampf.webp)
+
+## Spielen
+```bash
+npm ci
+npm run dev
+```
+Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im eigenen Browser.
+
+| Taste | Wirkung |
+|---|---|
+| 1 bis 4 | Held wählen |
+| Q, W, E | Fähigkeit wählen |
+| Leertaste | Runde beenden |
+| Esc | abbrechen |
+
+## Entwickeln
+| Befehl | Zweck |
+|---|---|
+| `npm test` | alle Tests |
+| `npm run build` | Typprüfung und fertige Version in `dist/` |
+| `npm run sim -- 30 klug` | 30 Runs vom Bot spielen lassen |
+| `npm run assets` | Bilder aus `design-assets/` prüfen und übernehmen |
+
+`src/core` enthält die Regeln ohne Oberfläche, `src/content` Gegner, Welten und Texte, `src/ui` die Darstellung. Heldenwerte kommen nur aus [hero-roster-v1.json](docs/gameplay/hero-roster-v1.json).
+
+Schrift: Archivo (OFL 1.1). Kein Tracking, keine externen Dienste.
 
 ## Recherche und Ideensammlung
 
 [Zur Dokumentation](docs/research/README.md): Referenzspiele, Open-Source-Bausteine, erste Kampfmodelle und Vorschlag für einen späteren Mini-Prototyp.
-
-Aktueller Stand: Recherche. Noch kein Spielcode und kein Deployment.
 
 ## Art Direction
 
