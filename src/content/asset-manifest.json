@@ -14,6 +14,11 @@
   "w": 1536,
   "h": 864
  },
+ "boss/gezeitenrichter/arena": {
+  "path": "boss/gezeitenrichter/arena.webp",
+  "w": 1760,
+  "h": 990
+ },
  "boss/noctum/arena": {
   "path": "boss/noctum/arena.webp",
   "w": 1760,
@@ -60,6 +65,18 @@
   "path": "enemy/erntekoloss/idle-01.webp",
   "w": 415.9,
   "h": 540
+ },
+ "enemy/gezeitenrichter/idle-01": {
+  "path": "enemy/gezeitenrichter/idle-01.webp",
+  "w": 285.3,
+  "h": 410,
+  "pose": {
+   "path": "enemy/gezeitenrichter/attack-01.webp",
+   "x": -4.1,
+   "y": 0,
+   "w": 102.4,
+   "h": 100
+  }
  },
  "enemy/glasskorpion/idle-01": {
   "path": "enemy/glasskorpion/idle-01.webp",
