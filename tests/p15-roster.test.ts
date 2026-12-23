@@ -79,12 +79,12 @@ describe('Texte zu den neuen Techniken', () => {
     expect(describeSkill(skillById['ilyan_schutzgewebe']!)).toBe('6 Block. Bricht ein Angriff ihn, trifft Ilyan danach einmal mit +3.');
   });
   test('indirekter Schaden sagt, was mit der Marke passiert', () => {
-    expect(describeSkill(skillById['rask_schlacke']!)).toBe('4 Schaden an allen Gegnern. Indirekt: Eine Marke wirkt nicht und bleibt.');
+    expect(describeSkill(skillById['rask_schlacke']!)).toBe('5 Schaden an allen Gegnern. Indirekt: Eine Marke wirkt nicht und bleibt.');
     // Und genau das tut er auch.
     const s = fight(['rask', 'nyra', 'zahir', 'talia']);
     s.enemies.forEach((e) => { e.marked = true; e.block = 0; });
     const r = play(s, 'rask_schlacke', 'e0');
-    expect(r.state.enemies.map((e) => [e.maxHp - e.hp, e.marked])).toEqual([[4, true], [4, true]]);
+    expect(r.state.enemies.map((e) => [e.maxHp - e.hp, e.marked])).toEqual([[5, true], [5, true]]);
   });
   test('eigener Block und Block für den Schwächsten werden unterschieden', () => {
     const c = (id: string, v: 'a' | 'b') => skillChanges(skillById[id]!, resolveSkill(id, { [id]: v })!).map((x) => x.text);
@@ -98,6 +98,27 @@ describe('Texte zu den neuen Techniken', () => {
   });
 });
 
+describe('Balance der vier Neuen', () => {
+  test('der Schlackefächer kostet eine Energie, sonst kommt Rask gegen Gruppen nicht hinterher', () => {
+    expect(skillById['rask_schlacke']!.cost).toBe(1);
+    expect(play(fight(['rask', 'nyra', 'zahir', 'talia']), 'rask_schlacke', 'e0').state.energy).toBe(3);
+  });
+  test('Rasks indirekter Schaden wiegt auf, dass keine Marke ihn verstärkt', () => {
+    const s = fight(['rask', 'nyra', 'zahir', 'talia']); s.enemies[0]!.block = 3;
+    expect(play(s, 'rask_aetzkeil', 'e0').state.enemies[0]).toMatchObject({ hp: 994, block: 0 });
+    expect(play(play(s, 'rask_aetzkeil', 'e0').state, 'rask_aetzspur', 'e0').state.enemies[0]).toMatchObject({ hp: 990, marked: true });
+  });
+  test('keine Alternative ist in allem schlechter als die Technik, die sie ersetzt', () => {
+    const flat = (id: string) => Object.fromEntries(skillById[id]!.effects.flatMap((e) => Object.entries(e).filter(([, v]) => typeof v === 'number').map(([k, v]) => [`${e.type}/${'to' in e ? e.to : ''}/${k}`, v as number])));
+    const kinds = (id: string) => JSON.stringify(skillById[id]!.effects.map((e) => ({ ...e, ...Object.fromEntries(Object.entries(e).filter(([, v]) => typeof v === 'number').map(([k]) => [k, 0])) })).map((e) => { const x: Record<string, unknown> = { ...e }; for (const k in x) if (x[k] === 0) delete x[k]; return x; }));
+    const worse = alternatives.filter((a) => {
+      const x = skillById[a.id]!, base = skillById[a.replaces]!, n = flat(a.id), o = flat(a.replaces);
+      return kinds(a.id) === kinds(a.replaces) && x.cost >= base.cost && x.cooldown >= base.cooldown && (x.maxUsesPerBattle ?? 99) <= (base.maxUsesPerBattle ?? 99) && Object.keys(n).every((k) => n[k]! <= (o[k] ?? 0));
+    });
+    expect(worse.map((a) => a.id)).toEqual([]);
+  });
+});
+
 describe('Zusammenspiel über Fraktionen hinweg', () => {
   test('Ätzspur markiert, Dünenschnitt nutzt die Marke, Eidklinge setzt nach', () => {
     let s = fight(['rask', 'nyra', 'zahir', 'talia']);
@@ -106,7 +127,7 @@ describe('Zusammenspiel über Fraktionen hinweg', () => {
     expect(s.enemies[0]!.marked).toBe(true);
     const cut = play(s, 'nyra_cut', 'e0');
     expect(cut.events).toContainEqual(expect.objectContaining({ type: 'damage', raw: 10, marked: true }));
-    expect(play(cut.state, 'zahir_eidklinge', 'e0').events).toContainEqual(expect.objectContaining({ type: 'damage', raw: 6 }));
+    expect(play(cut.state, 'zahir_eidklinge', 'e0').events).toContainEqual(expect.objectContaining({ type: 'damage', raw: 8 }));
   });
   test('Deckung legt den Schild, Formation lenkt den Angriff dorthin', () => {
     let s = fight(['kael', 'ilyan', 'veyr', 'talia'], ['ilyan_formation']);
@@ -118,7 +139,7 @@ describe('Zusammenspiel über Fraktionen hinweg', () => {
     let s = fight(['sera', 'talia', 'kael', 'nyra']);
     Object.assign(hero(s, 'nyra'), { hp: 18, wound: 2, jam: true });
     s = play(s, 'talia_heilkranz', 'nyra').state;
-    expect(hero(s, 'nyra')).toMatchObject({ hp: 25, wound: 0, jam: true });
+    expect(hero(s, 'nyra')).toMatchObject({ hp: 27, wound: 0, jam: true });
     expect(hero(play(s, 'sera_clean', 'nyra').state, 'nyra').jam).toBe(false);
   });
   test('Vorahnung gehört nur Veyr, das zeigt der Kampf auch nur bei Veyr an', () => {

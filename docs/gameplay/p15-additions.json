@@ -115,7 +115,7 @@
             },
             {
               "type": "damage",
-              "amount": 3,
+              "amount": 6,
               "direct": false
             }
           ]
@@ -129,7 +129,7 @@
           "effects": [
             {
               "type": "damage",
-              "amount": 2,
+              "amount": 4,
               "direct": false
             },
             {
@@ -142,13 +142,13 @@
         {
           "id": "rask_schlacke",
           "name": "Schlackefächer",
-          "cost": 2,
+          "cost": 1,
           "cooldown": 1,
           "target": "living-enemy",
           "effects": [
             {
               "type": "damage",
-              "amount": 4,
+              "amount": 5,
               "direct": false,
               "to": "all-enemies"
             }
@@ -173,7 +173,7 @@
           "effects": [
             {
               "type": "damage",
-              "amount": 4,
+              "amount": 5,
               "direct": true
             }
           ]
@@ -187,7 +187,7 @@
           "effects": [
             {
               "type": "block",
-              "amount": 6
+              "amount": 7
             },
             {
               "type": "block",
@@ -205,7 +205,7 @@
           "effects": [
             {
               "type": "heal",
-              "amount": 5,
+              "amount": 7,
               "afflicted": 2
             },
             {
@@ -234,9 +234,9 @@
           "effects": [
             {
               "type": "damage",
-              "amount": 4,
+              "amount": 5,
               "direct": true,
-              "chain": 2
+              "chain": 3
             }
           ]
         },
@@ -249,8 +249,8 @@
           "effects": [
             {
               "type": "reduceIntentDamage",
-              "amount": 3,
-              "sweepAmount": 2,
+              "amount": 5,
+              "sweepAmount": 3,
               "stripRider": true
             }
           ]
@@ -264,7 +264,7 @@
           "effects": [
             {
               "type": "block",
-              "amount": 3
+              "amount": 5
             },
             {
               "type": "reduceCooldown",
@@ -1146,7 +1146,7 @@
       "effects": [
         {
           "type": "damage",
-          "amount": 5,
+          "amount": 6,
           "direct": true
         }
       ],
@@ -1200,8 +1200,8 @@
       "effects": [
         {
           "type": "reduceIntentDamage",
-          "amount": 5,
-          "sweepAmount": 3,
+          "amount": 7,
+          "sweepAmount": 4,
           "stripRider": true
         }
       ],
@@ -2457,7 +2457,7 @@
           },
           {
             "type": "damage",
-            "amount": 3,
+            "amount": 6,
             "direct": false
           }
         ]
@@ -2477,7 +2477,7 @@
           },
           {
             "type": "damage",
-            "amount": 3,
+            "amount": 6,
             "direct": false
           },
           {
@@ -2498,7 +2498,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 4,
+            "amount": 6,
             "direct": false
           },
           {
@@ -2519,7 +2519,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 2,
+            "amount": 4,
             "direct": false
           },
           {
@@ -2545,7 +2545,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 5,
+            "amount": 6,
             "direct": false,
             "to": "all-enemies"
           }
@@ -2562,7 +2562,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 4,
+            "amount": 5,
             "direct": false,
             "to": "all-enemies"
           },
@@ -2901,7 +2901,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 6,
+            "amount": 7,
             "direct": true
           }
         ]
@@ -2917,7 +2917,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 4,
+            "amount": 5,
             "direct": true
           },
           {
@@ -2938,7 +2938,7 @@
         "effects": [
           {
             "type": "block",
-            "amount": 9
+            "amount": 10
           },
           {
             "type": "block",
@@ -2968,7 +2968,7 @@
         "effects": [
           {
             "type": "heal",
-            "amount": 8,
+            "amount": 10,
             "afflicted": 2
           },
           {
@@ -2988,7 +2988,7 @@
         "effects": [
           {
             "type": "heal",
-            "amount": 5,
+            "amount": 7,
             "afflicted": 2
           },
           {
@@ -3273,9 +3273,9 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 6,
+            "amount": 7,
             "direct": true,
-            "chain": 2
+            "chain": 3
           }
         ]
       }
@@ -3290,9 +3290,9 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 4,
+            "amount": 5,
             "direct": true,
-            "chain": 2
+            "chain": 3
           },
           {
             "type": "block",
@@ -3312,8 +3312,8 @@
         "effects": [
           {
             "type": "reduceIntentDamage",
-            "amount": 5,
-            "sweepAmount": 3,
+            "amount": 7,
+            "sweepAmount": 4,
             "stripRider": true
           }
         ]
@@ -3329,8 +3329,8 @@
         "effects": [
           {
             "type": "reduceIntentDamage",
-            "amount": 3,
-            "sweepAmount": 2,
+            "amount": 5,
+            "sweepAmount": 3,
             "stripRider": true
           },
           {
@@ -3351,7 +3351,7 @@
         "effects": [
           {
             "type": "block",
-            "amount": 6
+            "amount": 8
           },
           {
             "type": "reduceCooldown",
@@ -3380,7 +3380,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 7,
+            "amount": 8,
             "direct": true
           }
         ]
@@ -3396,7 +3396,7 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 5,
+            "amount": 6,
             "direct": true
           },
           {
@@ -3498,8 +3498,8 @@
         "effects": [
           {
             "type": "reduceIntentDamage",
-            "amount": 7,
-            "sweepAmount": 4,
+            "amount": 9,
+            "sweepAmount": 5,
             "stripRider": true
           }
         ]
@@ -3515,8 +3515,8 @@
         "effects": [
           {
             "type": "reduceIntentDamage",
-            "amount": 5,
-            "sweepAmount": 3,
+            "amount": 7,
+            "sweepAmount": 4,
             "stripRider": true
           },
           {
