@@ -6,7 +6,10 @@ describe('Fraktionsidentität', () => {
     const ids = new Set(enemies.flatMap(e => [e.id, ...(e.summon ? [e.summon.unit.id] : []), ...(e.oath?.call ? [e.oath.call.id] : [])]));
     expect(Object.keys(factionByEnemy).sort()).toEqual([...ids].sort());
     for (const id of ids) expect(factions[factionByEnemy[id]!]).toBeDefined();
-    expect(factionFor('wachposten')?.name).toBe('Haus Aster');
+    expect(factionFor('wachposten')?.name).toBe('Haus Collas');
+    expect(factionFor('wasserdieb')?.name).toBe('Drakaren');
+    expect(factionFor('nebellaeufer')?.name).toBe('Haus Varr');
+    expect(factionFor('signaltraeger')?.name).toBe('Haus Ozai');
     expect(factionFor('wuestenschatten_linke_klaue')?.name).toBe('Wildnis');
     expect(factionFor('wuestenschatten_rechte_klaue')?.name).toBe('Wildnis');
   });
