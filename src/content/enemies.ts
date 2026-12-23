@@ -38,8 +38,8 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Sahr: der Sturm trifft alle ----------
   {
-    id: 'staubreiter', name: 'Staubreiter', maxHp: 30, tier: 'normal', line: 'Schnell, und schnell bei den Verwundeten.',
-    script: [{ kind: 'attack', damage: 14, pick: 'lowest' }, { kind: 'attack', damage: 10, rider: 'wound' }, { kind: 'attack', damage: 16 }],
+    id: 'staubreiter', name: 'Staubreiter', maxHp: 30, tier: 'normal', line: 'Schnell bei den Verwundeten. Seine Staubspur stört den nächsten Griff.',
+    script: [{ kind: 'attack', damage: 14, pick: 'lowest' }, { kind: 'attack', damage: 10, rider: 'jam' }, { kind: 'attack', damage: 16 }],
   },
   {
     id: 'glasskorpion', name: 'Glasskorpion', maxHp: 34, startBlock: 10, tier: 'normal', line: 'Der Panzer zuerst. Dann der Rest.',
@@ -74,8 +74,8 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Noctum: im Takt der Presse ----------
   {
-    id: 'schichtlaeufer', name: 'Schichtläufer', maxHp: 26, tier: 'normal', line: 'Kämpft, weil die Schicht es verlangt.',
-    script: [{ kind: 'attack', damage: 12 }, { kind: 'attack', damage: 10, rider: 'jam' }, { kind: 'rest' }],
+    id: 'schichtlaeufer', name: 'Schichtläufer', maxHp: 26, tier: 'normal', line: 'Kämpft, weil die Schicht es verlangt. Sein Druckschlag hinterlässt Ätzspuren.',
+    script: [{ kind: 'attack', damage: 12 }, { kind: 'attack', damage: 10, rider: 'wound' }, { kind: 'rest' }],
   },
   {
     id: 'stanzdrohne', name: 'Stanzdrohne', maxHp: 44, startBlock: 8, tier: 'normal', line: 'Presst im Takt. Zählt mit.',

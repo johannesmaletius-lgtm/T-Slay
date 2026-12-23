@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { enemies } from '../src/content/enemies';
+import { enemies, enemyById } from '../src/content/enemies';
 import { factionByEnemy, factionFor, factions } from '../src/content/factions';
 describe('Fraktionsidentität', () => {
   test('alle normalen Gegner, Eliten, Bosse und Nachrücker sind eindeutig zugeordnet', () => {
@@ -9,5 +9,9 @@ describe('Fraktionsidentität', () => {
     expect(factionFor('wachposten')?.name).toBe('Haus Aster');
     expect(factionFor('wuestenschatten_linke_klaue')?.name).toBe('Wildnis');
     expect(factionFor('wuestenschatten_rechte_klaue')?.name).toBe('Wildnis');
+  });
+  test('zwei bestehende Attacken tragen die lesbaren Familien-Effekte', () => {
+    expect(enemyById.staubreiter!.script.some(m => m.kind === 'attack' && m.rider === 'jam')).toBe(true);
+    expect(enemyById.schichtlaeufer!.script.some(m => m.kind === 'attack' && m.rider === 'wound')).toBe(true);
   });
 });
