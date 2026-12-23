@@ -1,0 +1,185 @@
+/** Gemeinsame Datentypen für Kampf und Run. Reine Daten, kein DOM. */
+
+export type TargetRule =
+  | 'living-enemy'
+  | 'living-ally'
+  | 'all-living-allies'
+  | 'enemy-with-direct-attack-intent'
+  | 'enemy-with-single-target-attack-intent';
+
+export type StatusId = 'marked' | 'wound' | 'jam';
+
+export type Effect =
+  | { type: 'removeBlock'; amount: number }
+  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number }
+  | { type: 'block'; amount: number; to?: 'target' | 'self' | 'lowest-ally' }
+  | { type: 'heal'; amount: number }
+  | { type: 'status'; statusId: string; stacks?: number; to?: 'target' | 'all-enemies' }
+  | { type: 'cleanse'; count: number }
+  | { type: 'reduceIntentDamage'; amount: number; sweepAmount?: number; stripRider?: boolean }
+  | { type: 'redirectIntent'; targetRule: string; blockBonus: number }
+  | { type: 'reflectIntent' }
+  | { type: 'reduceCooldown'; amount: number };
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  cost: number;
+  cooldown: number;
+  target: TargetRule;
+  maxUsesPerBattle?: number;
+  effects: Effect[];
+}
+
+export interface HeroDef {
+  id: string;
+  displayName: string;
+  role: string;
+  origin: string;
+  maxHp: number;
+  skills: SkillDef[];
+}
+
+export interface UpgradeDef {
+  id: string;
+  skillId: string;
+  variant: 'a' | 'b';
+  name: string;
+  text: string;
+  patch: Partial<Omit<SkillDef, 'id'>>;
+}
+
+// ---------- Gegner ----------
+
+export type TargetPick = 'random' | 'lowest' | 'highest' | 'wounded' | 'front';
+export type Rider = 'wound' | 'jam';
+
+export type Move =
+  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean }
+  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean }
+  | { kind: 'block'; amount: number }
+  | { kind: 'guard'; amount: number }
+  | { kind: 'buff'; amount: number; all?: boolean }
+  /** Lädt den unmittelbar folgenden Zug im Skript; genug LP-Verlust in dieser Runde bricht ihn ab. */
+  | { kind: 'charge'; threshold: number }
+  | { kind: 'rest' };
+
+export interface EnemyDef {
+  id: string;
+  name: string;
+  maxHp: number;
+  startBlock?: number;
+  tier: 'normal' | 'elite' | 'boss';
+  script: Move[];
+  /** Ab diesem LP-Anteil läuft `script2`. */
+  phaseAt?: number;
+  script2?: Move[];
+  /** Skript, sobald dieser Gegner allein steht. */
+  scriptAlone?: Move[];
+  line: string;
+}
+
+export type Intent =
+  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string }
+  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean }
+  | { kind: 'block'; amount: number }
+  | { kind: 'guard'; amount: number; targetId: string }
+  | { kind: 'buff'; amount: number; all?: boolean }
+  | { kind: 'charge'; threshold: number; next: Move }
+  | { kind: 'rest'; broken?: boolean };
+
+// ---------- Kampfzustand ----------
+
+export interface Unit {
+  uid: string;
+  side: 'hero' | 'enemy';
+  defId: string;
+  name: string;
+  slot: number;
+  hp: number;
+  maxHp: number;
+  block: number;
+}
+
+export interface HeroUnit extends Unit {
+  side: 'hero';
+  /** Verbleibende Wund-Ticks. */
+  wound: number;
+  jam: boolean;
+}
+
+export interface EnemyUnit extends Unit {
+  side: 'enemy';
+  marked: boolean;
+  strength: number;
+  intent: Intent | null;
+  step: number;
+  phase: 0 | 1 | 2;
+  lostThisRound: number;
+}
+
+export interface SkillState {
+  readyRound: number;
+  usedRound: number;
+  uses: number;
+}
+
+export type HazardDef = { kind: 'storm'; every: number; damage: number } | { kind: 'shift'; block: number; damage: number };
+
+export interface BattleStats {
+  energyByHero: Record<string, number>;
+  usesBySkill: Record<string, number>;
+  damageByHero: Record<string, number>;
+  hpLost: number;
+}
+
+export interface BattleState {
+  rng: number;
+  round: number;
+  phase: 'player' | 'won' | 'lost';
+  energy: number;
+  maxEnergy: number;
+  heroes: HeroUnit[];
+  enemies: EnemyUnit[];
+  skills: Record<string, SkillState>;
+  upgrades: Record<string, 'a' | 'b'>;
+  relics: string[];
+  hazard: HazardDef | null;
+  /** Einmal-Schalter der Fundstücke und Kampfhelfer. */
+  flags: Record<string, number>;
+  acted: string[];
+  stats: BattleStats;
+  /** Gegnerdaten je Einheit, damit ein Kampf allein aus seinem Zustand weiterläuft. */
+  defs: Record<string, EnemyDef>;
+}
+
+export interface Action {
+  actorId: string;
+  skillId: string;
+  targetId?: string;
+}
+
+export type BattleEvent =
+  | { type: 'roundStarted'; round: number }
+  | { type: 'enemyPhase' }
+  | { type: 'skillUsed'; actorId: string; skillId: string; targetId?: string; cost: number }
+  | { type: 'enemyActed'; actorId: string; kind: Intent['kind']; targetId?: string; heavy?: boolean }
+  | { type: 'damage'; sourceId: string; targetId: string; raw: number; blocked: number; amount: number; hp: number; block: number; cause: 'skill' | 'attack' | 'wound' | 'storm' | 'relic'; marked?: boolean }
+  | { type: 'blockRemoved'; targetId: string; amount: number; block: number }
+  | { type: 'block'; targetId: string; amount: number; block: number }
+  | { type: 'healed'; targetId: string; amount: number; hp: number }
+  | { type: 'statusApplied'; targetId: string; statusId: string; value: number }
+  | { type: 'statusRemoved'; targetId: string; statusId: string }
+  | { type: 'intentChanged'; actorId: string; intent: Intent | null; reason: 'planned' | 'weakened' | 'redirected' | 'retarget' | 'broken' | 'defeated' }
+  | { type: 'energy'; amount: number; energy: number }
+  | { type: 'storm'; damage: number }
+  | { type: 'relic'; relicId: string }
+  | { type: 'saved'; targetId: string }
+  | { type: 'defeated'; targetId: string }
+  | { type: 'battleWon' }
+  | { type: 'battleLost' };
+
+export interface StepResult {
+  state: BattleState;
+  events: BattleEvent[];
+}

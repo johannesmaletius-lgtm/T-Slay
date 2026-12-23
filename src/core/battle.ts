@@ -1,0 +1,666 @@
+/**
+ * Kampfkern. Reine Zustandslogik ohne DOM und ohne Zeit.
+ * Jede öffentliche Funktion lässt ihren Eingabezustand unverändert.
+ */
+import { heroById, ownerOf, skillById, teamEnergy } from '../content/heroes';
+import { upgradeById } from '../content/upgrades';
+import { pick, type HasRng } from './rng';
+import type {
+  Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, HazardDef, HeroUnit, Intent, Move, SkillDef, StepResult, TargetPick, Unit,
+} from './types';
+
+export const MARK_BONUS = 4;
+export const WOUND_DAMAGE = 2;
+export const WOUND_TICKS = 2;
+/** Störsignal gegen Flächenangriffe, falls die Fähigkeit nichts anderes angibt. */
+export const SWEEP_DISRUPT = 3;
+
+export interface BattleConfig {
+  seed: number;
+  team: string[];
+  enemies: EnemyDef[];
+  hp?: Record<string, number>;
+  maxHp?: Record<string, number>;
+  upgrades?: Record<string, 'a' | 'b'>;
+  relics?: string[];
+  hazard?: HazardDef | null;
+}
+
+export type Reason = 'phase' | 'actor' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target';
+
+export const reasonText: Record<Reason, string> = {
+  phase: 'Gerade nicht möglich',
+  actor: 'Held ist ausgefallen',
+  skill: 'Unbekannte Fähigkeit',
+  cooldown: 'Noch nicht bereit',
+  uses: 'In diesem Kampf aufgebraucht',
+  energy: 'Zu wenig Energie',
+  target: 'Kein gültiges Ziel',
+};
+
+// ---------- Abfragen ----------
+
+export const has = (s: BattleState, relic: string): boolean => s.relics.includes(relic);
+export const alive = <T extends Unit>(list: T[]): T[] => list.filter((u) => u.hp > 0);
+export const unitById = (s: BattleState, uid: string | undefined): HeroUnit | EnemyUnit | undefined =>
+  s.heroes.find((h) => h.uid === uid) ?? s.enemies.find((e) => e.uid === uid);
+
+export function resolveSkill(skillId: string, upgrades: Record<string, 'a' | 'b'>): SkillDef | undefined {
+  const base = skillById[skillId];
+  const variant = upgrades[skillId];
+  if (!base || !variant) return base;
+  const up = upgradeById[`${skillId}_${variant}`]!;
+  return { ...base, ...up.patch, name: up.name };
+}
+
+export interface SkillInfo {
+  def: SkillDef;
+  owner: string;
+  cost: number;
+  lockedRounds: number;
+  usedNow: boolean;
+  usesLeft: number;
+  ready: boolean;
+  affordable: boolean;
+}
+
+export function skillInfo(s: BattleState, skillId: string): SkillInfo {
+  const def = resolveSkill(skillId, s.upgrades);
+  if (!def) throw new Error(`Unbekannte Fähigkeit ${skillId}`);
+  const owner = ownerOf[skillId]!;
+  const st = s.skills[skillId] ?? { readyRound: 0, usedRound: 0, uses: 0 };
+  const hero = s.heroes.find((h) => h.uid === owner);
+  const cost = def.cost + (hero?.jam ? 1 : 0);
+  const usedNow = st.usedRound === s.round;
+  const lockedRounds = Math.max(0, st.readyRound - s.round);
+  const usesLeft = def.maxUsesPerBattle === undefined ? Infinity : Math.max(0, def.maxUsesPerBattle - st.uses);
+  return { def, owner, cost, lockedRounds, usedNow, usesLeft, ready: lockedRounds === 0 && !usedNow && usesLeft > 0, affordable: s.energy >= cost };
+}
+
+export function legalTargets(s: BattleState, skillId: string): string[] {
+  const def = resolveSkill(skillId, s.upgrades);
+  switch (def?.target) {
+    case 'living-enemy':
+      return alive(s.enemies).map((e) => e.uid);
+    case 'living-ally':
+    case 'all-living-allies':
+      return alive(s.heroes).map((h) => h.uid);
+    case 'enemy-with-direct-attack-intent':
+      return alive(s.enemies).filter((e) => e.intent?.kind === 'attack' || e.intent?.kind === 'sweep').map((e) => e.uid);
+    case 'enemy-with-single-target-attack-intent':
+      return alive(s.enemies).filter((e) => e.intent?.kind === 'attack').map((e) => e.uid);
+    default:
+      return [];
+  }
+}
+
+export function validateAction(s: BattleState, a: Action): { ok: boolean; reason?: Reason } {
+  if (s.phase !== 'player') return { ok: false, reason: 'phase' };
+  if (!skillById[a.skillId]) return { ok: false, reason: 'skill' };
+  const hero = s.heroes.find((h) => h.uid === a.actorId);
+  if (!hero || hero.hp <= 0 || ownerOf[a.skillId] !== a.actorId) return { ok: false, reason: 'actor' };
+  const info = skillInfo(s, a.skillId);
+  if (info.usesLeft <= 0) return { ok: false, reason: 'uses' };
+  if (!info.ready) return { ok: false, reason: 'cooldown' };
+  if (!info.affordable) return { ok: false, reason: 'energy' };
+  const targets = legalTargets(s, a.skillId);
+  const free = info.def.target === 'all-living-allies';
+  if (targets.length === 0 || (!free && !targets.includes(a.targetId ?? ''))) return { ok: false, reason: 'target' };
+  return { ok: true };
+}
+
+/** Schaden des angekündigten schweren Schlags inklusive Stärke und Takt der Folgerunde. */
+export function chargedDamage(s: BattleState, e: EnemyUnit): number {
+  if (e.intent?.kind !== 'charge') return 0;
+  const next = e.intent.next;
+  return next.kind === 'attack' || next.kind === 'sweep' ? next.damage + e.strength + shiftDamage(s, s.round + 1) : 0;
+}
+
+/** Runden bis zum nächsten Sturm, 1 = am Ende dieser Runde. */
+export function stormIn(s: BattleState): number {
+  if (s.hazard?.kind !== 'storm') return 0;
+  return s.hazard.every - ((s.round - 1) % s.hazard.every);
+}
+
+export const shiftIsFire = (round: number): boolean => round % 2 === 0;
+function shiftDamage(s: BattleState, round: number): number {
+  return s.hazard?.kind === 'shift' && shiftIsFire(round) && !has(s, 'sandanker') ? s.hazard.damage : 0;
+}
+
+// ---------- Aufbau ----------
+
+export function createBattle(cfg: BattleConfig): StepResult {
+  const relics = [...(cfg.relics ?? [])];
+  const count: Record<string, number> = {};
+  const total: Record<string, number> = {};
+  for (const e of cfg.enemies) total[e.id] = (total[e.id] ?? 0) + 1;
+  const s: BattleState = {
+    rng: cfg.seed | 0,
+    round: 0,
+    phase: 'player',
+    energy: 0,
+    maxEnergy: teamEnergy,
+    heroes: cfg.team.map((id, slot) => {
+      const def = heroById[id]!;
+      const maxHp = cfg.maxHp?.[id] ?? def.maxHp;
+      return { uid: id, side: 'hero', defId: id, name: def.displayName, slot, hp: Math.min(maxHp, cfg.hp?.[id] ?? maxHp), maxHp, block: 0, wound: 0, jam: false };
+    }),
+    enemies: cfg.enemies.map((def, slot) => {
+      const n = (count[def.id] = (count[def.id] ?? 0) + 1);
+      const name = total[def.id]! > 1 ? `${def.name} ${'ABCD'[n - 1]}` : def.name;
+      return { uid: `e${slot}`, side: 'enemy', defId: def.id, name, slot, hp: def.maxHp, maxHp: def.maxHp, block: def.startBlock ?? 0, marked: false, strength: 0, intent: null, step: 0, phase: 0, lostThisRound: 0 };
+    }),
+    skills: {},
+    upgrades: { ...(cfg.upgrades ?? {}) },
+    relics,
+    hazard: cfg.hazard ?? null,
+    flags: {},
+    acted: [],
+    stats: { energyByHero: {}, usesBySkill: {}, damageByHero: {}, hpLost: 0 },
+    defs: Object.fromEntries(cfg.enemies.map((def, slot) => [`e${slot}`, def])),
+  };
+  const ev: BattleEvent[] = [];
+  if (has(s, 'schulterplatte')) {
+    ev.push({ type: 'relic', relicId: 'schulterplatte' });
+    for (const h of alive(s.heroes)) gainBlock(ev, h, 4);
+  }
+  if (has(s, 'messlinse')) {
+    const big = [...s.enemies].sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0];
+    if (big) {
+      ev.push({ type: 'relic', relicId: 'messlinse' });
+      setMark(ev, big);
+    }
+  }
+  beginRound(s, ev, 0);
+  return { state: s, events: ev };
+}
+
+/** Tiefe Kopie; die unveränderlichen Gegnerdaten werden geteilt. */
+function clone(s: BattleState): BattleState {
+  const { defs, ...rest } = s;
+  return { ...structuredClone(rest), defs };
+}
+
+// ---------- Rundenbeginn ----------
+
+function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): void {
+  s.round += 1;
+  s.acted = [];
+  s.flags['echo'] = 0;
+  if (s.round > 1) {
+    const keep = has(s, 'sturmmantel') ? 4 : 0;
+    for (const h of s.heroes) h.block = Math.min(h.block, keep);
+  }
+  let energy = s.maxEnergy + bonusEnergy;
+  if (s.round === 1 && has(s, 'windkompass')) energy += relicEvent(ev, 'windkompass');
+  if (s.round % 3 === 0 && has(s, 'resonanzkern')) energy += relicEvent(ev, 'resonanzkern');
+  s.energy = energy;
+  ev.push({ type: 'roundStarted', round: s.round });
+  if (s.hazard?.kind === 'shift' && !shiftIsFire(s.round)) for (const e of alive(s.enemies)) gainBlock(ev, e, s.hazard.block);
+  for (const e of alive(s.enemies)) {
+    e.lostThisRound = 0;
+    planIntent(s, e);
+    ev.push({ type: 'intentChanged', actorId: e.uid, intent: e.intent, reason: 'planned' });
+  }
+  if (has(s, 'wasserwaage')) {
+    const low = lowestHero(s);
+    if (low) {
+      relicEvent(ev, 'wasserwaage');
+      gainBlock(ev, low, 3);
+    }
+  }
+}
+
+function relicEvent(ev: BattleEvent[], relicId: string): 1 {
+  ev.push({ type: 'relic', relicId });
+  return 1;
+}
+
+function scriptOf(s: BattleState, e: EnemyUnit): Move[] {
+  const def = s.defs[e.uid]!;
+  if (e.phase === 2) return def.scriptAlone!;
+  if (e.phase === 1) return def.script2!;
+  return def.script;
+}
+
+function planIntent(s: BattleState, e: EnemyUnit): void {
+  const prev = e.intent;
+  const def = s.defs[e.uid]!;
+  let move: Move;
+  if (prev?.kind === 'charge') {
+    // Ein angekündigter Schlag kommt immer, auch wenn gerade die Phase wechselt.
+    move = prev.next;
+    e.step += 1;
+  } else {
+    const alone = alive(s.enemies).length === 1;
+    if (def.scriptAlone && alone && e.phase !== 2) {
+      e.phase = 2;
+      e.step = 0;
+    } else if (def.script2 && e.phase === 0 && e.hp <= e.maxHp * (def.phaseAt ?? 0.5)) {
+      e.phase = 1;
+      e.step = 0;
+    }
+    const script = scriptOf(s, e);
+    move = script[e.step % script.length]!;
+    e.step += 1;
+  }
+  e.intent = toIntent(s, e, move);
+}
+
+function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
+  const weak = s.round === 1 && has(s, 'funkstoerer') ? 3 : 0;
+  const total = (n: number) => Math.max(0, n + e.strength + shiftDamage(s, s.round) - weak);
+  switch (m.kind) {
+    case 'attack': {
+      const target = pickHero(s, m.pick ?? 'random');
+      return { kind: 'attack', targetId: target.uid, damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }) };
+    }
+    case 'sweep':
+      return { kind: 'sweep', damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }) };
+    case 'guard': {
+      const others = alive(s.enemies).filter((o) => o.uid !== e.uid);
+      if (others.length === 0) return { kind: 'block', amount: m.amount };
+      return { kind: 'guard', amount: m.amount, targetId: [...others].sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0]!.uid };
+    }
+    case 'charge': {
+      const script = scriptOf(s, e);
+      return { kind: 'charge', threshold: m.threshold, next: script[e.step % script.length]! };
+    }
+    case 'buff':
+      return { kind: 'buff', amount: m.amount, ...(m.all && { all: true }) };
+    case 'block':
+      return { kind: 'block', amount: m.amount };
+    case 'rest':
+      return { kind: 'rest' };
+  }
+}
+
+function lowestHero(s: BattleState): HeroUnit | undefined {
+  return alive(s.heroes).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
+}
+
+function pickHero(s: BattleState & HasRng, how: TargetPick): HeroUnit {
+  const list = alive(s.heroes);
+  switch (how) {
+    case 'front':
+      return list[0]!;
+    case 'lowest':
+      return lowestHero(s)!;
+    case 'highest':
+      return [...list].sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0]!;
+    case 'wounded': {
+      const w = list.filter((h) => h.wound > 0);
+      return pick(s, w.length ? w : list);
+    }
+    case 'random':
+      return pick(s, list);
+  }
+}
+
+// ---------- Grundwirkungen ----------
+
+function gainBlock(ev: BattleEvent[], u: Unit, amount: number): void {
+  if (u.hp <= 0 || amount <= 0) return;
+  u.block += amount;
+  ev.push({ type: 'block', targetId: u.uid, amount, block: u.block });
+}
+
+function setMark(ev: BattleEvent[], e: EnemyUnit): void {
+  if (e.hp <= 0) return;
+  e.marked = true;
+  ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'marked', value: 1 });
+}
+
+function setIntent(ev: BattleEvent[], e: EnemyUnit, intent: Intent | null, reason: Extract<BattleEvent, { type: 'intentChanged' }>['reason']): void {
+  e.intent = intent;
+  ev.push({ type: 'intentChanged', actorId: e.uid, intent, reason });
+}
+
+type Cause = Extract<BattleEvent, { type: 'damage' }>['cause'];
+
+function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit | EnemyUnit, raw: number, cause: Cause, marked = false): number {
+  if (u.hp <= 0) return 0;
+  const pierce = cause === 'wound' || cause === 'relic';
+  const blocked = pierce ? 0 : Math.min(u.block, raw);
+  const before = u.hp;
+  u.block -= blocked;
+  u.hp = Math.max(0, u.hp - (raw - blocked));
+  let saved = false;
+  if (u.hp === 0 && u.side === 'hero' && has(s, 'letzter_atem') && !s.flags['atem']) {
+    s.flags['atem'] = 1;
+    u.hp = 1;
+    saved = true;
+  }
+  const amount = before - u.hp;
+  ev.push({ type: 'damage', sourceId, targetId: u.uid, raw, blocked, amount, hp: u.hp, block: u.block, cause, ...(marked && { marked: true }) });
+  if (saved) {
+    relicEvent(ev, 'letzter_atem');
+    ev.push({ type: 'saved', targetId: u.uid });
+  }
+  if (u.side === 'hero') s.stats.hpLost += amount;
+  else {
+    u.lostThisRound += amount;
+    if (u.hp > 0 && u.intent?.kind === 'charge' && u.lostThisRound >= u.intent.threshold) {
+      u.step += 1;
+      setIntent(ev, u, { kind: 'rest', broken: true }, 'broken');
+    }
+  }
+  if (u.hp === 0) defeat(s, ev, u);
+  return amount;
+}
+
+function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): void {
+  u.block = 0;
+  if (u.side === 'hero') {
+    u.wound = 0;
+    u.jam = false;
+  } else {
+    u.marked = false;
+  }
+  ev.push({ type: 'defeated', targetId: u.uid });
+  if (u.side === 'enemy') setIntent(ev, u, null, 'defeated');
+  if (checkEnd(s, ev)) return;
+  for (const e of alive(s.enemies)) {
+    const it = e.intent;
+    if (it?.kind === 'attack' && it.targetId === u.uid) {
+      const orig = s.heroes.find((h) => h.uid === it.origTargetId && h.hp > 0);
+      const target = orig ?? lowestHero(s);
+      if (target) {
+        const { origTargetId: _drop, ...rest } = it;
+        setIntent(ev, e, { ...rest, targetId: target.uid }, 'retarget');
+      }
+    } else if (it?.kind === 'guard' && it.targetId === u.uid) {
+      setIntent(ev, e, { kind: 'block', amount: it.amount }, 'retarget');
+    }
+  }
+}
+
+function checkEnd(s: BattleState, ev: BattleEvent[]): boolean {
+  if (s.phase !== 'player') return true;
+  if (alive(s.heroes).length === 0) {
+    s.phase = 'lost';
+    ev.push({ type: 'battleLost' });
+  } else if (alive(s.enemies).length === 0) {
+    s.phase = 'won';
+    ev.push({ type: 'battleWon' });
+  }
+  return s.phase !== 'player';
+}
+
+// ---------- Spieleraktion ----------
+
+function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean): void {
+  switch (fx.type) {
+    case 'removeBlock': {
+      if (target?.side !== 'enemy' || target.hp <= 0) return;
+      const amount = Math.min(target.block, fx.amount);
+      if (amount === 0) return;
+      target.block -= amount;
+      ev.push({ type: 'blockRemoved', targetId: target.uid, amount, block: target.block });
+      return;
+    }
+    case 'damage': {
+      const list = fx.to === 'all-enemies' ? alive(s.enemies) : target?.side === 'enemy' ? [target] : [];
+      for (const e of list) {
+        if (e.hp <= 0 || s.phase !== 'player') continue;
+        let raw = fx.amount;
+        const marked = !!fx.direct && e.marked;
+        if (marked) {
+          raw += has(s, 'klingenoel') ? 7 : MARK_BONUS;
+          if (!fx.keepMark) {
+            e.marked = false;
+            ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'marked' });
+          }
+        }
+        if (fx.direct && has(s, 'korallfaden') && !s.flags['korall']) {
+          s.flags['korall'] = 1;
+          relicEvent(ev, 'korallfaden');
+          raw += 5;
+        }
+        const had = s.flags['blockBefore'] ?? 0;
+        const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked);
+        s.stats.damageByHero[actor.uid] = (s.stats.damageByHero[actor.uid] ?? 0) + lost;
+        if (e.hp > 0 && e.block === 0 && had > 0 && e.uid === target?.uid && has(s, 'bruchstein')) {
+          relicEvent(ev, 'bruchstein');
+          hurt(s, ev, actor.uid, e, 4, 'relic');
+        }
+        if (e.hp <= 0 && s.phase === 'player') {
+          if (fx.killEnergy) gainEnergy(s, ev, fx.killEnergy);
+          if (has(s, 'echoglocke') && !s.flags['echo']) {
+            s.flags['echo'] = 1;
+            relicEvent(ev, 'echoglocke');
+            gainEnergy(s, ev, 1);
+          }
+        }
+      }
+      return;
+    }
+    case 'block': {
+      if (fx.to === 'self') return gainBlock(ev, actor, fx.amount);
+      if (fx.to === 'lowest-ally') {
+        const low = lowestHero(s);
+        if (low) gainBlock(ev, low, fx.amount);
+        return;
+      }
+      if (group) alive(s.heroes).forEach((h) => gainBlock(ev, h, fx.amount));
+      else if (target) gainBlock(ev, target, fx.amount);
+      return;
+    }
+    case 'heal': {
+      if (target?.side !== 'hero' || target.hp <= 0) return;
+      const amount = Math.min(fx.amount, target.maxHp - target.hp);
+      target.hp += amount;
+      ev.push({ type: 'healed', targetId: target.uid, amount, hp: target.hp });
+      return;
+    }
+    case 'status': {
+      if (fx.statusId !== 'marked') return;
+      const list = fx.to === 'all-enemies' ? alive(s.enemies) : target?.side === 'enemy' ? [target] : [];
+      list.forEach((e) => setMark(ev, e));
+      return;
+    }
+    case 'cleanse': {
+      if (target?.side !== 'hero') return;
+      let left = fx.count;
+      if (left > 0 && target.wound > 0) {
+        target.wound = 0;
+        left -= 1;
+        ev.push({ type: 'statusRemoved', targetId: target.uid, statusId: 'wound' });
+      }
+      if (left > 0 && target.jam) {
+        target.jam = false;
+        ev.push({ type: 'statusRemoved', targetId: target.uid, statusId: 'jam' });
+      }
+      return;
+    }
+    case 'reduceIntentDamage': {
+      if (target?.side !== 'enemy') return;
+      const it = target.intent;
+      if (it?.kind !== 'attack' && it?.kind !== 'sweep') return;
+      const by = it.kind === 'sweep' ? (fx.sweepAmount ?? SWEEP_DISRUPT) : fx.amount;
+      const next = { ...it, damage: Math.max(0, it.damage - by) };
+      if (fx.stripRider) delete next.rider;
+      setIntent(ev, target, next, 'weakened');
+      return;
+    }
+    case 'redirectIntent': {
+      if (target?.side !== 'enemy' || target.intent?.kind !== 'attack') return;
+      const to = alive(s.heroes).sort((a, b) => b.block - a.block || a.slot - b.slot)[0]!;
+      const { origTargetId: _drop, ...rest } = target.intent;
+      setIntent(ev, target, { ...rest, targetId: to.uid }, 'redirected');
+      gainBlock(ev, to, fx.blockBonus);
+      return;
+    }
+    case 'reflectIntent': {
+      if (target?.side !== 'enemy' || target.intent?.kind !== 'attack') return;
+      const others = alive(s.enemies).filter((e) => e.uid !== target.uid).sort((a, b) => a.hp - b.hp || a.slot - b.slot);
+      const it = target.intent;
+      const wasHero = s.heroes.some((h) => h.uid === it.targetId);
+      setIntent(ev, target, { ...it, targetId: (others[0] ?? target).uid, origTargetId: wasHero ? it.targetId : it.origTargetId }, 'redirected');
+      return;
+    }
+    case 'reduceCooldown': {
+      if (target?.side !== 'hero') return;
+      for (const sk of heroById[target.defId]!.skills) {
+        const st = s.skills[sk.id];
+        if (st) st.readyRound -= fx.amount;
+      }
+      return;
+    }
+  }
+}
+
+function gainEnergy(s: BattleState, ev: BattleEvent[], amount: number): void {
+  s.energy += amount;
+  ev.push({ type: 'energy', amount, energy: s.energy });
+}
+
+export interface UseResult extends StepResult {
+  ok: boolean;
+  reason?: Reason;
+}
+
+export function useSkill(state: BattleState, a: Action): UseResult {
+  const check = validateAction(state, a);
+  if (!check.ok) return { ok: false, reason: check.reason, state, events: [] };
+  const s = clone(state);
+  const ev: BattleEvent[] = [];
+  const info = skillInfo(s, a.skillId);
+  const actor = s.heroes.find((h) => h.uid === a.actorId)!;
+  const group = info.def.target === 'all-living-allies';
+  const target = group ? undefined : unitById(s, a.targetId);
+  s.energy -= info.cost;
+  const st = s.skills[a.skillId] ?? { readyRound: 0, usedRound: 0, uses: 0 };
+  s.skills[a.skillId] = { readyRound: s.round + info.def.cooldown + 1, usedRound: s.round, uses: st.uses + 1 };
+  s.stats.energyByHero[actor.uid] = (s.stats.energyByHero[actor.uid] ?? 0) + info.cost;
+  s.stats.usesBySkill[a.skillId] = (s.stats.usesBySkill[a.skillId] ?? 0) + 1;
+  if (!s.acted.includes(actor.uid)) s.acted.push(actor.uid);
+  ev.push({ type: 'skillUsed', actorId: actor.uid, skillId: a.skillId, targetId: target?.uid, cost: info.cost });
+  if (actor.jam) {
+    actor.jam = false;
+    ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'jam' });
+  }
+  s.flags['blockBefore'] = target?.side === 'enemy' ? target.block : 0;
+  for (const fx of info.def.effects) {
+    if (s.phase !== 'player') break;
+    applyEffect(s, ev, actor, fx, target, group);
+  }
+  delete s.flags['blockBefore'];
+  return { ok: true, state: s, events: ev };
+}
+
+// ---------- Gegnerphase ----------
+
+export function endRound(state: BattleState): StepResult {
+  if (state.phase !== 'player') return { state, events: [] };
+  const s = clone(state);
+  const ev: BattleEvent[] = [{ type: 'enemyPhase' }];
+  let bonus = 0;
+  if (has(s, 'taktgeber') && s.energy > 0) bonus += relicEvent(ev, 'taktgeber');
+  if (has(s, 'doppelschluessel') && s.acted.length >= 4) bonus += relicEvent(ev, 'doppelschluessel');
+  s.energy = 0;
+
+  for (const h of s.heroes) {
+    if (h.hp <= 0) continue;
+    if (h.jam) {
+      h.jam = false;
+      ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'jam' });
+    }
+    if (h.wound > 0) {
+      h.wound -= 1;
+      hurt(s, ev, h.uid, h, has(s, 'salzkristall') ? 1 : WOUND_DAMAGE, 'wound');
+      if (s.phase !== 'player') return { state: s, events: ev };
+      if (h.wound === 0 && h.hp > 0) ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'wound' });
+    }
+  }
+
+  for (const e of alive(s.enemies)) e.block = 0;
+  for (const e of s.enemies) {
+    if (e.hp <= 0 || !e.intent) continue;
+    enemyTurn(s, ev, e, e.intent);
+    if (s.phase !== 'player') return { state: s, events: ev };
+  }
+
+  if (s.hazard?.kind === 'storm' && stormIn(s) === 1) {
+    ev.push({ type: 'storm', damage: s.hazard.damage });
+    const list = has(s, 'sandanker') ? alive(s.enemies) : [...alive(s.heroes), ...alive(s.enemies)];
+    for (const u of list) {
+      hurt(s, ev, 'storm', u, s.hazard.damage, 'storm');
+      if (s.phase !== 'player') return { state: s, events: ev };
+    }
+  }
+  beginRound(s, ev, bonus);
+  return { state: s, events: ev };
+}
+
+function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent): void {
+  const strike = (target: HeroUnit | EnemyUnit, damage: number, rider?: string) => {
+    const lost = hurt(s, ev, e.uid, target, damage, 'attack');
+    if (lost > 0 && target.side === 'hero' && target.hp > 0 && rider) {
+      if (rider === 'wound') target.wound = WOUND_TICKS;
+      if (rider === 'jam') target.jam = true;
+      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: rider, value: rider === 'wound' ? WOUND_TICKS : 1 });
+    }
+  };
+  ev.push({ type: 'enemyActed', actorId: e.uid, kind: it.kind, ...('targetId' in it && { targetId: it.targetId }), ...('heavy' in it && it.heavy && { heavy: true }) });
+  switch (it.kind) {
+    case 'attack': {
+      const target = unitById(s, it.targetId);
+      if (target && target.hp > 0) strike(target, it.damage, it.rider);
+      return;
+    }
+    case 'sweep':
+      for (const h of alive(s.heroes)) {
+        if (s.phase !== 'player') return;
+        strike(h, it.damage, it.rider);
+      }
+      return;
+    case 'block':
+      return gainBlock(ev, e, it.amount);
+    case 'guard': {
+      const ally = s.enemies.find((o) => o.uid === it.targetId && o.hp > 0) ?? e;
+      return gainBlock(ev, ally, it.amount);
+    }
+    case 'buff':
+      for (const o of it.all ? alive(s.enemies) : [e]) {
+        o.strength += it.amount;
+        ev.push({ type: 'statusApplied', targetId: o.uid, statusId: 'strength', value: o.strength });
+      }
+      return;
+    case 'charge':
+    case 'rest':
+      return;
+  }
+}
+
+// ---------- Vorschau ----------
+
+export interface Preview {
+  ok: boolean;
+  reason?: Reason;
+  after?: BattleState;
+  events?: BattleEvent[];
+}
+
+/** Dieselbe Routine wie `useSkill`; der Aufrufer übernimmt das Ergebnis nur nicht als neuen Zustand. */
+export function previewAction(s: BattleState, a: Action): Preview {
+  const r = useSkill(s, a);
+  return r.ok ? { ok: true, after: r.state, events: r.events } : { ok: false, reason: r.reason };
+}
+
+export interface Forecast {
+  hp: number;
+  loss: number;
+  dies: boolean;
+}
+
+/** Was passiert, wenn der Spieler jetzt die Runde beendet. */
+export function forecast(s: BattleState): Record<string, Forecast> {
+  const n = endRound(s).state;
+  const out: Record<string, Forecast> = {};
+  for (const u of [...s.heroes, ...s.enemies]) {
+    const hp = unitById(n, u.uid)!.hp;
+    out[u.uid] = { hp, loss: Math.max(0, u.hp - hp), dies: u.hp > 0 && hp <= 0 };
+  }
+  return out;
+}

@@ -1,0 +1,56 @@
+import type { HazardDef } from '../core/types';
+
+export type Tier = 'easy' | 'normal' | 'elite' | 'boss';
+
+export interface WorldDef {
+  id: 'maren' | 'sahr' | 'noctum';
+  name: string;
+  subtitle: string;
+  intro: string;
+  outro: string;
+  rule: string | null;
+  hazard: HazardDef | null;
+  layers: number;
+  encounters: Record<Tier, string[][]>;
+}
+
+export const worlds: WorldDef[] = [
+  {
+    id: 'maren', name: 'Maren', subtitle: 'Küste. Regen seit neun Wochen.',
+    intro: 'Das Direktorat zählt jeden Tropfen. In der Festung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Vier Leute sollten es bewachen. Heute Nacht nehmen sie es mit.',
+    outro: 'Hinter euch schließt sich das Tor. Vor euch liegt ein Schiff, das niemand gemeldet hat.',
+    rule: null, hazard: null, layers: 6,
+    encounters: {
+      easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
+      normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier']],
+      elite: [['klippenwaechter']],
+      boss: [['schildkommandant']],
+    },
+  },
+  {
+    id: 'sahr', name: 'Sahr', subtitle: 'Wüste. Der erste Brunnen ist trocken.',
+    intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
+    outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie führt nach oben, zu einer Welt ohne Tag.',
+    rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
+    hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7,
+    encounters: {
+      easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
+      normal: [['glasskorpion', 'staubreiter'], ['wasserdieb', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
+      elite: [['erntekoloss']],
+      boss: [['wuestenschatten']],
+    },
+  },
+  {
+    id: 'noctum', name: 'Noctum', subtitle: 'Werkwelt. Hier endet das Wasser.',
+    intro: 'Alle Leitungen laufen hier zusammen. Das Werk trinkt drei Welten leer und schläft nie. Oben sitzt einer, der die Hähne kennt. Ihr kennt jetzt auch seine Liste.',
+    outro: 'Der Takt setzt aus. Zum ersten Mal hört man es: Wasser, das in die andere Richtung läuft.',
+    rule: 'Takt: In ungeraden Runden erhalten Gegner 3 Block, in geraden machen sie 2 Schaden mehr.',
+    hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7,
+    encounters: {
+      easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
+      normal: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher'], ['lichtschneider', 'lichtschneider']],
+      elite: [['arenachampion']],
+      boss: [['klammer', 'direktor']],
+    },
+  },
+];

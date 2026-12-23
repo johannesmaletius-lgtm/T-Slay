@@ -1,0 +1,38 @@
+import type { UpgradeDef } from '../core/types';
+
+const u = (skillId: string, variant: 'a' | 'b', name: string, text: string, patch: UpgradeDef['patch']): UpgradeDef => ({
+  id: `${skillId}_${variant}`, skillId, variant, name, text, patch,
+});
+const dmg = (amount: number, more = {}) => ({ type: 'damage' as const, amount, direct: true, ...more });
+
+/** Zwei Varianten je Fähigkeit, pro Run nur eine davon. */
+export const upgrades: UpgradeDef[] = [
+  u('kael_breach', 'a', 'Rammstoß', 'Entfernt 8 Block, dann 6 Schaden.', { effects: [{ type: 'removeBlock', amount: 8 }, dmg(6)] }),
+  u('kael_breach', 'b', 'Gegenhalt', 'Kael erhält zusätzlich 4 Block.', { effects: [{ type: 'removeBlock', amount: 3 }, dmg(5), { type: 'block', amount: 4, to: 'self' }] }),
+  u('kael_cover', 'a', 'Schwerer Schild', '12 statt 8 Block.', { effects: [{ type: 'block', amount: 12 }] }),
+  u('kael_cover', 'b', 'Stehende Wache', '7 Block, dafür jede Runde bereit.', { cooldown: 0, effects: [{ type: 'block', amount: 7 }] }),
+  u('kael_bastion', 'a', 'Vorposten', 'Kostet nur 1 Energie, 3 Block für alle.', { cost: 1, effects: [{ type: 'block', amount: 3 }] }),
+  u('kael_bastion', 'b', 'Zitadelle', '7 Block für alle.', { effects: [{ type: 'block', amount: 7 }] }),
+
+  u('nyra_cut', 'a', 'Scharfer Grat', '9 statt 6 Schaden.', { effects: [dmg(9)] }),
+  u('nyra_cut', 'b', 'Seitschritt', 'Nyra erhält zusätzlich 4 Block.', { effects: [dmg(6), { type: 'block', amount: 4, to: 'self' }] }),
+  u('nyra_trail', 'a', 'Tiefe Spur', '4 Schaden und Marke, jede Runde bereit.', { cooldown: 0, effects: [dmg(4), { type: 'status', statusId: 'marked', stacks: 1 }] }),
+  u('nyra_trail', 'b', 'Nadelregen', 'Markiert alle Gegner.', { effects: [dmg(2), { type: 'status', statusId: 'marked', stacks: 1, to: 'all-enemies' }] }),
+  u('nyra_flurry', 'a', 'Orkan', '16 statt 11 Schaden.', { effects: [dmg(16)] }),
+  u('nyra_flurry', 'b', 'Sturmlauf', 'Besiegt sie das Ziel, kommen 2 Energie zurück.', { effects: [dmg(12, { killEnergy: 2 })] }),
+
+  u('veyr_fragment', 'a', 'Splitterfächer', '4 Schaden an allen Gegnern.', { effects: [dmg(4, { to: 'all-enemies' })] }),
+  u('veyr_fragment', 'b', 'Resonanz', '6 Schaden. Verbraucht keine Marke.', { effects: [dmg(6, { keepMark: true })] }),
+  u('veyr_disrupt', 'a', 'Rauschen', 'Angriff −9 (Fläche −5). Wunde und Störung entfallen.', { effects: [{ type: 'reduceIntentDamage', amount: 9, sweepAmount: 5, stripRider: true }] }),
+  u('veyr_disrupt', 'b', 'Rückkopplung', 'Angriff −5 und das Ziel ist markiert.', { effects: [{ type: 'reduceIntentDamage', amount: 5 }, { type: 'status', statusId: 'marked', stacks: 1 }] }),
+  u('veyr_redirect', 'a', 'Kurzer Weg', 'Kostet nur 1 Energie.', { cost: 1 }),
+  u('veyr_redirect', 'b', 'Spiegelbahn', 'Der Angriff trifft einen anderen Gegner. Steht er allein, trifft er sich selbst.', { effects: [{ type: 'reflectIntent' }] }),
+
+  u('sera_pulse', 'a', 'Druckwelle', '7 statt 4 Schaden.', { effects: [dmg(7)] }),
+  u('sera_pulse', 'b', 'Kreislauf', 'Wer die wenigsten LP hat, erhält 4 Block.', { effects: [dmg(4), { type: 'block', amount: 4, to: 'lowest-ally' }] }),
+  u('sera_clean', 'a', 'Quellwasser', '9 Block, entfernt alle negativen Zustände.', { effects: [{ type: 'block', amount: 9 }, { type: 'cleanse', count: 9 }] }),
+  u('sera_clean', 'b', 'Kühlung', 'Verkürzt zusätzlich alle Abklingzeiten des Ziels um 1.', { effects: [{ type: 'block', amount: 6 }, { type: 'cleanse', count: 1 }, { type: 'reduceCooldown', amount: 1 }] }),
+  u('sera_reserve', 'a', 'Tiefbrunnen', 'Heilt 12 statt 7 LP.', { effects: [{ type: 'heal', amount: 12 }] }),
+  u('sera_reserve', 'b', 'Notration', 'Zweimal je Kampf einsetzbar.', { maxUsesPerBattle: 2 }),
+];
+export const upgradeById: Record<string, UpgradeDef> = Object.fromEntries(upgrades.map((x) => [x.id, x]));
