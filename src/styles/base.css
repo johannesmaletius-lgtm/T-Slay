@@ -184,3 +184,25 @@ main { overflow: hidden auto; }
 .info .faction-emblem, .roster .faction-emblem { width:24px; height:24px; }
 .info .faction-badge, .roster .faction-badge { max-width:100%; align-self:start; }
 @media (max-width:480px) { .name-group { gap:3px; } .name-group .faction-emblem { width:13px; height:13px; } }
+
+/* Spielhilfe bleibt absichtlich eine eigene, sichere Auswahl. */
+.help-tools { display: flex; gap: 6px; flex: none; pointer-events: auto; }
+.help-toggle { font-weight: 850; color: var(--acc); }
+.help-toggle[aria-pressed="true"] { background: var(--acc); color: var(--ink); }
+.help-notice { position: absolute; z-index: 8; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); max-width: min(440px, 85vw); width: max-content; padding: 8px 12px; color: var(--ink); background: var(--acc); font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; box-shadow: 0 4px 16px #0007; }
+main.help-mode, main.help-mode button { cursor: help; }
+main.help-mode button:not(.help-toggle):hover, main.help-mode [data-help]:hover { outline: 1px dashed var(--acc); outline-offset: 2px; }
+main.help-mode .help-locked { opacity: .48; }
+[data-help-direct] { cursor: help; pointer-events: auto; }
+.stage.targeting [data-help-direct] { pointer-events: none; }
+.help-mode .stage.targeting [data-help-direct] { pointer-events: auto; }
+.context-help { overflow: auto; }
+.help-panel { width: min(100%, 520px); max-height: 100%; overflow: auto; padding: 18px clamp(18px, 4vw, 32px) 25px; background: var(--coal); border: 1px solid var(--stone); box-shadow: 0 20px 70px #0009; display: grid; gap: 13px; }
+.help-panel-top { display: flex; align-items: center; justify-content: space-between; }
+.help-panel .kicker { color: var(--acc); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .12em; }
+.help-panel .help-copy { font-size: 15px; line-height: 1.5; color: var(--bone); white-space: pre-line; }
+.help-panel .cta { justify-self: stretch; margin-top: 6px; }
+@media (max-width: 620px) { .help-tools { gap: 4px; } .help-notice { top: 54px; font-size: 11px; } }
+/* Kampfregeln setzen die Tag-Fläche sonst auf pointer-events:none. */
+main .battle .tag[data-help-direct] { pointer-events: auto; }
+main:not(.help-mode) .stage.targeting .tag[data-help-direct] { pointer-events: none; }

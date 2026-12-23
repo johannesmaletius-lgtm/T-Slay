@@ -12,6 +12,7 @@ import { factionBadge } from './faction';
 import { figureEl, figureSize, portraitEl } from './art';
 import { icon } from './art/icons';
 import { clear, h } from './dom';
+import { help, describeBattleSkill } from './context-help';
 import { sfx } from './sound';
 import { bonusNote, describeSkill, flankText, hasPartner, intentSentence, moveText, moveValue, openingHint, reactionTrait, statusInfo, statusText, traits } from './text';
 
@@ -25,6 +26,10 @@ export interface BattleViewOptions {
   topRight: HTMLElement;
   onChange(state: BattleState): void;
   onEnd(state: BattleState): void;
+  /** Die Bewegung nach einer Aktion ist zu Ende. */
+  onSettled?(): void;
+  /** Ein Gegner wurde zum Ansehen angetippt. */
+  onInspect?(): void;
   /** Erklärt beim ersten Treffen die Eigenart eines Gegners. */
   intro?: string | undefined;
   /** Großes Bild eines Bosskampfs. */
@@ -273,6 +278,7 @@ export class BattleView {
     this.inspect = this.inspect === uid ? null : uid;
     sfx.tap();
     this.sync();
+    this.o.onInspect?.();
   }
 
   private turn(to: Flank): void {
@@ -305,6 +311,8 @@ export class BattleView {
     b.classList.toggle('used', x.used);
     b.setAttribute('aria-disabled', String(!can));
     b.setAttribute('aria-label', x.used ? `Schleuse offen. Welle ${x.to} statt ${x.from} je Held` : `Schleuse öffnen für ${x.cost} Energie, Taste S. Welle ${x.from} wird ${x.to} je Held`);
+    b.dataset.helpTitle = 'Schleuse';
+    b.dataset.help = `Die Schleuse kostet ${x.cost} Energie und senkt den angekündigten Wellenschaden je Held von ${x.from} auf ${x.to}.` + (x.used ? ' Bereits geöffnet.' : '');
     b.innerHTML = x.used ? `${icon('sluice')}<span><b>Abgeleitet</b><small>Welle ${x.to} statt ${x.from}</small></span>`
       : `${icon('sluice')}<span><b>Schleuse öffnen</b><small>Welle ${x.from} → ${x.to} je&nbsp;Held</small></span><i>${icon('energy')}${x.cost}</i>`;
   }
@@ -317,7 +325,7 @@ export class BattleView {
     });
   }
 
-  private cancel(): void {
+  cancel(): void {
     if (this.busy || (!this.skill && this.item === null && !this.inspect)) return;
     this.drop();
     this.inspect = null;
@@ -366,6 +374,7 @@ export class BattleView {
         if ((unitById(this.s, this.hero)?.hp ?? 0) <= 0) this.hero = alive(this.s.heroes)[0]?.uid ?? '';
         this.aimed = null;
         this.sync();
+        this.o.onSettled?.();
         if (this.s.phase !== 'player') this.o.onEnd(this.s);
         else for (const run of this.queue.splice(0)) run();
       }
@@ -400,6 +409,9 @@ export class BattleView {
       this.setLoss(e, u, f?.loss ?? 0);
       if (targets.includes(u.uid)) this.setPreview(e, u, fc);
       e.root.setAttribute('aria-label', this.describeUnit(u, f));
+      e.root.dataset.helpTitle = u.name;
+      e.root.dataset.help = [this.describeUnit(u, f), ...[...e.status.querySelectorAll<HTMLElement>('[title]')].map(x => x.title),
+        ...(u.side === 'enemy' ? traits(this.s.defs[u.uid]!).map(t => t.name + ': ' + t.text) : skillsOf(s, u.defId).map(k => { const i = skillInfo(s, k.id); return i.def.name + ': ' + describeBattleSkill(i, s.energy, this.whyNot(k.id)); }))].join('\n\n');
     }
     this.renderTop();
     this.renderHud();
@@ -448,6 +460,9 @@ export class BattleView {
   private setHp(e: UnitEls, hp: number, max: number): void {
     e.fill.style.width = `${(100 * hp) / max}%`;
     e.hp.textContent = `${hp}/${max}`;
+    e.hp.dataset.helpTitle = 'Lebenspunkte (LP)';
+    e.hp.dataset.help = `${hp} von ${max} LP. Schaden, der durch den Block kommt, kostet LP. Bei 0 LP fällt die Figur aus.`;
+    e.hp.dataset.helpDirect = '';
     e.root.dataset.hp = String(hp);
     e.root.dataset.max = String(max);
   }
@@ -455,6 +470,9 @@ export class BattleView {
   private setBlock(e: UnitEls, block: number): void {
     e.block.innerHTML = block > 0 ? `${icon('block')}<b>${block}</b>` : '';
     e.root.classList.toggle('shielded', block > 0);
+    e.block.dataset.helpTitle = 'Block';
+    e.block.dataset.help = `${block} Block fängt so viel eingehenden Schaden ab. Block verfällt zu Beginn der nächsten Runde. Schaden durch bereits bestehende Wunden umgeht Block.`;
+    e.block.dataset.helpDirect = '';
   }
 
   private setLoss(e: UnitEls, u: { hp: number; maxHp: number }, loss: number, active = false): void {
@@ -487,12 +505,13 @@ export class BattleView {
     }
     e.status.innerHTML = list.map(([cls, v, title]) => {
       const id = cls.split(' ')[0]!;
-      return `<span class="st st-${cls}" title="${title ?? `${statusInfo[id]!.name}: ${statusText(id, this.s.relics)}`}">${icon(id)}${v}</span>`;
+      return `<span data-help-direct class="st st-${cls}" title="${title ?? `${statusInfo[id]!.name}: ${statusText(id, this.s.relics)}`}">${icon(id)}${v}</span>`;
     }).join('');
   }
 
   private setIntent(e: UnitEls, u: EnemyUnit, it: Intent | null): void {
     clear(e.tag);
+    delete e.tag.dataset.help; delete e.tag.dataset.helpDirect; e.tag.removeAttribute('title');
     e.tag.className = 'tag intent';
     if (!it || u.hp <= 0) return;
     e.tag.classList.add(`k-${it.kind}`);
@@ -529,6 +548,9 @@ export class BattleView {
     const small = e.tag.querySelector('small');
     if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
     e.tag.title = `${u.name} ${intentSentence(this.s, it)}${this.flankNote(u, it)}.`;
+    e.tag.dataset.helpTitle = 'Absicht: ' + u.name;
+    e.tag.dataset.help = e.tag.title + (hits && n ? ` Angezeigter Schaden jetzt: ${n}.` : '') + (it.kind === 'charge' ? ` Noch ${Math.max(0, it.threshold - u.lostThisRound)} LP Schaden nötig, um die Aufladung abzubrechen.` : '') + ' Die Absicht wird ausgeführt, wenn ihr die Runde beendet. Schütze das Ziel oder verhindere die Aktion.';
+    e.tag.dataset.helpDirect = '';
   }
 
   private threatened(uid: string): boolean {
@@ -538,6 +560,12 @@ export class BattleView {
   private setIncoming(e: UnitEls, u: HeroUnit, f?: Forecast): void {
     clear(e.tag);
     e.tag.className = 'tag incoming';
+    delete e.tag.dataset.help; delete e.tag.dataset.helpDirect;
+    if (f && (f.loss > 0 || this.threatened(u.uid))) {
+      e.tag.dataset.helpTitle = 'Schadensvorschau: ' + u.name;
+      e.tag.dataset.help = `Wenn du jetzt die Runde beendest, verliert ${u.name} ${f.loss} LP. Durch weitere Aktionen kannst du die Vorschau verändern.`;
+      e.tag.dataset.helpDirect = '';
+    }
     if (!f || u.hp <= 0) return;
     if (f.dies) { e.tag.classList.add('fatal'); e.tag.innerHTML = `<span class="main">${icon('skull_free_ko')}<b>fällt</b></span>`; }
     else if (f.loss > 0) e.tag.innerHTML = `<span class="main"><b>−${f.loss}</b></span>`;
@@ -606,6 +634,8 @@ export class BattleView {
       rule = `<span class="rule" title="${w.rule}">${icon(fire ? 'shift_fire' : 'shift_steel')}${fire ? `Drucktakt: Angriffe ${has(s, 'sandanker') ? 'unverändert' : `+${s.hazard.damage}`}` : `Stahltakt: Gegner +${s.hazard.block} Block`}</span>`;
     }
     this.roundEl.innerHTML = `<b>${s.round}</b><span>Runde<br>${w.name}</span>${rule}`;
+    const ruleEl = this.roundEl.querySelector<HTMLElement>('.rule');
+    if (ruleEl) { ruleEl.dataset.helpDirect = ''; ruleEl.dataset.helpTitle = 'Weltregel: ' + w.name; ruleEl.dataset.help = (ruleEl.title || '') + ' ' + ruleEl.textContent; ruleEl.setAttribute('role', 'button'); ruleEl.tabIndex = 0; }
   }
 
   private renderHud(): void {
@@ -623,7 +653,7 @@ export class BattleView {
     const skills = h('div.skills', { role: 'group', 'aria-label': this.bag ? 'Beutel' : `Fähigkeiten von ${hero?.name ?? ''}` });
     if (this.bag) bag.forEach((id, i) => {
       const item = itemById[id]!, why = this.whyNoItem(i);
-      skills.append(h('button.skill', { type: 'button', class: [this.item === i ? 'on' : '', why ? 'off' : ''].join(' '), 'data-item': i, 'data-key': `item-${i}`, 'aria-disabled': !!why, 'aria-pressed': this.item === i, onclick: () => this.clickItem(i) },
+      skills.append(h('button.skill', { type: 'button', class: [this.item === i ? 'on' : '', why ? 'off' : ''].join(' '), 'data-item': i, ...help(item.name, item.text + ' Ein Gegenstand pro Runde; keine Energiekosten.' + (why ? ' Zurzeit: ' + why : '')), 'data-key': `item-${i}`, 'aria-disabled': !!why, 'aria-pressed': this.item === i, onclick: () => this.clickItem(i) },
         h('span.glyph', { html: icon(id) }), h('span.txt', h('span.title', item.name), h('span.desc', item.text)),
         why ? h('span.lock', s.itemRound === s.round ? 'nächste Runde' : 'kein Ziel') : h('kbd', KEYS[i]!)));
     });
@@ -631,7 +661,7 @@ export class BattleView {
     if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
       const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
-      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
+      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
         h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null)),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
@@ -641,8 +671,8 @@ export class BattleView {
     const over = s.phase !== 'player';
     const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
     this.hud.append(row, skills, h('div.end',
-      h('div.energy', { html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
-      h('button.cta', { type: 'button', 'data-key': 'ende', class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
+      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt.`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
+      h('button.cta', { type: 'button', 'data-key': 'ende', ...help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.'), class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
     if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
 

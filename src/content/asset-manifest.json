@@ -282,6 +282,11 @@
   "w": 1280,
   "h": 853
  },
+ "guide/rovan/figure": {
+  "path": "guide/rovan/figure.webp",
+  "w": 294.1,
+  "h": 500
+ },
  "hero/kael/idle-01": {
   "path": "hero/kael/idle-01.webp",
   "w": 300.8,

@@ -26,6 +26,7 @@ const YELLOW = { from: 42, to: 56, sat: 0.6, val: 0.6 };
 const GOLD = { from: 27, to: 58, sat: 0.35, val: 0.42 };
 const ACCENT = {
   ...Object.fromEntries(['hafenbastion', 'nebelschleuser', 'siegelwache', 'duenenlaeufer', 'salzsammler', 'sandglasmotte', 'druckmeister', 'vollstreckerin', 'relaiswaechter', 'musterleser', 'samenhueterin'].map((id) => [id, GOLD])),
+  rovan: { from: 28.4, to: 40, sat: 0.5, val: 0.58 },
   kael: { from: 28, to: 48, sat: 0.55, val: 0.45, x0: 0.62 },
   nyra: { from: 345, to: 12, sat: 0.5, val: 0.35 },
   veyr: { from: 160, to: 205, sat: 0.22, val: 0.3 },
@@ -137,6 +138,11 @@ const jobs = Object.values(all).map(async (a) => {
   } else if (kind === 'hero' && part === 'portrait') {
     await figure(a, name, { left: 0, top: 0, width: a.width, height: a.height }, 240, 6);
     out[a.id] = { path, w: 240, h: 240 };
+  } else if (kind === 'guide' && part === 'figure') {
+    // Dialogfiguren kämpfen nicht, tragen aber denselben Druck-Look: ein Gelb, sonst Tinte und Knochen.
+    const box = bounds(await sharp(join(ROOT, a.path)).ensureAlpha().raw().toBuffer(), a.width, a.height);
+    await figure(a, name, box, 1000, 9);
+    out[a.id] = { path, w: r1((500 * box.width) / box.height), h: 500 };
   } else if (kind === 'event' || kind === 'screen') {
     await save(a.id, sharp(join(ROOT, a.path)).resize({ width: 1280 }).webp({ quality: 70, effort: 6 }));
     out[a.id] = { path, w: 1280, h: Math.round((1280 * a.height) / a.width) };

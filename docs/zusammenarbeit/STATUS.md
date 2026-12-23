@@ -28,13 +28,15 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P10-3 | Elf neue Gegner, Fraktionen Mutanten und Kräuterfrauen, Name Mareen | Bilder: James, Einbau: Claude | fertig, mit eigenen Bildern und Wappen, bereit zum Review – [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) |
 | P10-5 | Siegquoten der Expedition (kluger Bot D0 44 %, D2 29 %, D5 7 %) | Claude | fertig, bereit zum Review – [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) |
 | P10-4 | Härtegrade 6 bis 10, nur in der Expedition | Claude | fertig, bereit zum Review – [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) |
-| P10-6 | Drei neue Eliten: Flutlotsin, Vordenker, Wurzelmutter | Regeln: Claude, Bilder: James | eingebaut mit geliehenen Figuren, **vier Bilder offen** – [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) |
+| P10-6 | Drei neue Eliten: Flutlotsin, Vordenker, Wurzelmutter | Regeln: Claude, Bilder: James | eingebaut mit geliehenen Figuren, eigene Bilder siehe P14 – [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) |
 | P11 | Vorher/Nachher bei Verbesserungen, Bilder der elf neuen Gegner, zwei Wappen (Kommentare in [Issue #13](https://github.com/johannesmaletius-lgtm/T-Slay/issues/13)) | James, Einbau: Claude | fertig, bereit zum Review – [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) |
-| P12 | Geführte Einführung und Erklärmodus mit Fragezeichen (Kommentare in [Issue #13](https://github.com/johannesmaletius-lgtm/T-Slay/issues/13)) | Erklärmodus: James, Einführung und Einbau: Claude | Erklärmodus geliefert, Einbau offen, Johannes entscheidet |
+| P12 | Geführte Einführung mit Rovan und Erklärmodus mit Fragezeichen (Kommentare in [Issue #13](https://github.com/johannesmaletius-lgtm/T-Slay/issues/13)) | Erklärmodus, Figur: James, Einführung und Einbau: Claude | fertig, bereit zum Review – [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) |
+| P13 | Vier Wächter mit Segnungen statt der Hausverträge | Bilder, Texte: James, Einbau: Claude | Bilder geliefert, Einbau offen, Johannes entscheidet |
+| P14 | Vier eigene Bilder für die neuen Eliten und die Blütenmotte | Bilder: James, Einbau: Claude | Bilder geliefert, Einbau offen, Johannes entscheidet |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/nifty-noether-05yj5a` nehmen, `npm ci`, `npm test` (391 Tests), `npm run dev`.
-2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren) und [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten) lesen. Als Nächstes kommt P12, sobald Johannes es freigibt. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
+1. Branch `claude/nifty-noether-05yj5a` nehmen, `npm ci`, `npm test` (422 Tests), `npm run dev`.
+2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten) und [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus) lesen. Als Nächstes kommen P13 und P14, sobald Johannes sie freigibt. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel, der kurze Modus ist unverändert.
 4. `main` ist noch auf dem alten Stand, alles Neue liegt auf dem Branch.
 

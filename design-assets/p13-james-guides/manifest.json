@@ -1,0 +1,21 @@
+{
+  "version": "p13-art-v1",
+  "package": "p13-james-guides",
+  "scope": "Mentor of the tutorial; UI only",
+  "totalWebpBytes": 107640,
+  "assets": [
+    {
+      "id": "guide/rovan/figure",
+      "path": "design-assets/p13-james-guides/rovan.webp",
+      "file": "rovan.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 107640,
+      "sha256": "8520be42a6697d4a3d1308e2c452902d6ea41676ef450adf6b8766194bbd26f7",
+      "notes": "Original transparent guide; not a combat unit."
+    }
+  ]
+}

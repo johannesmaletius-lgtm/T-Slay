@@ -9,6 +9,8 @@ import { stationArtId } from './art/world-visuals';
 import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
+import { ContextHelp } from './context-help';
+import { Training, way } from './training-view';
 import { introduce } from './text';
 import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
@@ -21,6 +23,8 @@ export class App {
   private layer = h('div.layer');
   private back: Backdrop;
   private battle: BattleView | null = null;
+  private contextHelp: ContextHelp;
+  private training: Training | null = null;
   private returnFocus: Element | null = null;
   private shownAt = 0;
   /** Kampfende, das auf das Schließen des Menüs wartet. */
@@ -30,9 +34,14 @@ export class App {
     const bg = h('div.backdrop');
     root.append(bg, h('div.grain', { 'aria-hidden': 'true' }), this.main, this.layer);
     this.back = createBackdrop(bg);
+    this.contextHelp = new ContextHelp(this.main, (el, on, asked) => { this.open(el); if (asked) this.training?.signal('help'); else if (on.closest('.unit.enemy')) this.training?.signal('inspect'); }, this.close);
     this.applySettings();
     // Neu gezeichnet wird nur beim Drehen, sonst spränge die gescrollte Karte.
-    addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector<HTMLElement>('.map .plot')?.dataset.portrait === String(!S.isPortrait())) this.show(this.withMenu(S.mapScreen(this.run, this.go)), false); });
+    addEventListener('resize', () => {
+      this.back.resize();
+      if (this.main.querySelector<HTMLElement>('.map .plot')?.dataset.portrait !== String(!S.isPortrait())) return;
+      if (this.training) this.training.redraw(); else if (this.run?.screen === 'map') this.show(this.withMenu(S.mapScreen(this.run, this.go)), false);
+    });
     addEventListener('pointerdown', () => unlockSound(), { once: true });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layer.firstChild) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
     // Der zweite Klick eines Doppelklicks darf nichts auf dem neuen Bildschirm auslösen.
@@ -60,12 +69,15 @@ export class App {
     saveMeta(this.meta);
     this.applySettings();
     // Figuren sofort austauschen. Der Kampf liegt vollständig im Run und wird einfach neu aufgebaut.
-    if ('illustrated' in m && this.run && !this.main.querySelector('.title-screen')) this.repaint();
+    if ('illustrated' in m && this.training) this.training.redraw();
+    else if ('illustrated' in m && this.run && !this.main.querySelector('.title-screen')) this.repaint();
   };
 
   private show(el: HTMLElement, fade = true): void {
+    this.contextHelp.reset();
     this.battle?.destroy();
     this.battle = null;
+    if (this.training?.el !== el) { this.training?.destroy(); this.training = null; }
     this.main.replaceChildren(el);
     if (fade) el.classList.add('enter');
     this.main.scrollTop = 0;
@@ -99,18 +111,49 @@ export class App {
     this.back.setScene('title');
     setMood('title');
     const saved = this.run && !['won', 'lost'].includes(this.run.screen) ? this.run : null;
-    this.show(S.titleScreen({
+    const title = S.titleScreen({
       meta: this.meta, saved, broken: hasBrokenRun(),
       onContinue: () => { sfx.select(); this.render(); },
       onNew: (d, mode) => {
         sfx.select();
-        if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', () => this.start(d, mode), this.close));
-        else this.start(d, mode);
+        // Vor dem allerersten Run stellt sich Rovan vor. Wer nicht üben will, geht gleich los.
+        const go = () => (this.meta.tutorialDone ? this.start(d, mode) : this.teach({ d, mode }));
+        if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', go, this.close));
+        else go();
       },
+      onLearn: () => { sfx.select(); this.teach(null); },
       onBook: () => this.open(S.bookScreen(null, this.close)),
       onSettings: () => this.open(S.settingsModal(this.meta, this.change, this.close)),
-    }));
+    });
+    title.append(h('div.corner', this.contextHelp.button()));
+    this.show(title);
   };
+
+  /** Die Einführung. `first` ist der Run, der danach beginnen soll. Ein laufender Run wartet unberührt, er wird weder gelesen noch gespeichert. */
+  private teach(first: { d: number; mode: R.RunMode } | null): void {
+    const kept = this.run, inside = !this.main.querySelector('.title-screen');
+    this.close();
+    // Endete der Run gerade unter dem offenen Menü, bleibt das Ergebnis stehen.
+    if (kept && !this.run) return;
+    const run = this.run;
+    this.run = null;
+    const back = () => { this.run = run; if (inside && run) { this.back.setScene(worlds[run.act]!.id); this.render(); } else this.title(); };
+    const begin = (mode: R.RunMode) => { this.run = run; this.start(Math.min(first?.d ?? 0, R.maxDifficulty[mode]), mode); };
+    const view = new Training({
+      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tools: () => this.menuButton(),
+      later: first ? 'Direkt aufbrechen' : 'Zurück',
+      ways: () => (first || !run
+        ? [way('Expedition', () => begin('expedition'), true, 'expedition'), way('Kurzer Run', () => begin('kurz'), false, 'kurz'), ...(first ? [] : [way('Zum Titel', back, false)])]
+        : [way('Zurück zum Run', () => { this.run = run; this.render(); }, true), way('Zum Titel', () => { this.run = run; this.title(); }, false)]),
+      onSwap: (el) => { this.contextHelp.reset(); this.shownAt = performance.now(); S.centerMap(el); },
+      onLeave: () => (first ? begin(first.mode) : back()),
+      onDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
+    });
+    this.training = view;
+    this.back.setScene('maren');
+    setMood('maren');
+    this.show(view.el);
+  }
 
   private start(difficulty: number, mode: R.RunMode): void {
     this.close();
@@ -147,17 +190,11 @@ export class App {
       setMood(worlds[r.act]!.id);
     }
     switch (r.screen) {
-      case 'map': return this.show(this.withMenu(S.mapScreen(r, this.go)), fade);
       case 'battle': return this.playBattle();
-      case 'reward': return this.show(this.withMenu(S.rewardScreen(r, this.go)), fade);
-      case 'contract': return this.show(this.withMenu(S.contractScreen(r, this.go)), fade);
-      case 'learn': return this.show(this.withMenu(S.learnScreen(r, this.go)), fade);
-      case 'rest': return this.show(this.withMenu(S.restScreen(r, this.go)), fade);
-      case 'shop': return this.show(this.withMenu(S.shopScreen(r, this.go)), fade);
-      case 'event': return this.show(this.withMenu(S.eventScreen(r, this.go)), fade);
       case 'interlude': return this.enterWorld(false);
       case 'won':
       case 'lost': return this.finish();
+      default: return this.show(this.withMenu(S.screenFor(r, this.go)), fade);
     }
   }
 
@@ -210,7 +247,7 @@ export class App {
   // ---------- Überlagerungen ----------
 
   private menuButton(): HTMLElement {
-    return h('button.icon-btn', { type: 'button', 'aria-label': 'Pause und Einstellungen', html: icon('menu'), onclick: () => this.menu() });
+    return h('div.help-tools', this.contextHelp.button(), h('button.icon-btn', { type: 'button', 'aria-label': 'Pause und Einstellungen', html: icon('menu'), onclick: () => this.menu() }));
   }
 
   private withMenu(el: HTMLElement): HTMLElement {
@@ -222,6 +259,7 @@ export class App {
     sfx.tap();
     this.open(S.settingsModal(this.meta, this.change, this.close, [
       { label: 'Handbuch', run: () => this.open(S.bookScreen(this.run, this.close)) },
+      ...(this.training ? [] : [{ label: 'Einführung', run: () => this.teach(null) }]),
       { label: 'Zum Titel', run: () => { if (location.hash) history.replaceState(null, '', location.pathname); this.title(); } },
     ]));
   }

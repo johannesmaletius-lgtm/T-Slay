@@ -21,6 +21,7 @@ import { assetUrl, figureEl, portraitEl } from './art';
 import { icon } from './art/icons';
 import { stationArtId, worldVisuals } from './art/world-visuals';
 import { h } from './dom';
+import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
 import { bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, traits } from './text';
@@ -34,14 +35,14 @@ const btn = (label: string, onclick: () => void, cls = '', disabled = false) => 
 
 export function relicRow(r: RunState): HTMLElement {
   const row = h('div.relics');
-  for (const id of r.relics) row.append(h('button.relic', { type: 'button', title: `${relicById[id]!.name}: ${relicById[id]!.text}`, 'aria-label': `${relicById[id]!.name}: ${relicById[id]!.text}`, html: icon(id), onclick: (e: Event) => { sfx.tap(); e.currentTarget!.dispatchEvent(new CustomEvent('tslay:relics', { bubbles: true })); } }));
+  for (const id of r.relics) row.append(h('button.relic', { type: 'button', ...help(relicById[id]!.name, relicById[id]!.text, true), title: `${relicById[id]!.name}: ${relicById[id]!.text}`, 'aria-label': `${relicById[id]!.name}: ${relicById[id]!.text}`, html: icon(id), onclick: (e: Event) => { sfx.tap(); e.currentTarget!.dispatchEvent(new CustomEvent('tslay:relics', { bubbles: true })); } }));
   return row;
 }
 
 /** Was im Beutel steckt, nur zum Ansehen. */
 function bagRow(r: RunState): HTMLElement | null {
   if (!r.items?.length) return null;
-  return h('div.relics.bag', { role: 'group', 'aria-label': 'Beutel' }, ...r.items.map((id) => { const x = itemById[id]!; return h('span.relic', { title: `${x.name}: ${x.text}`, role: 'img', 'aria-label': `${x.name}: ${x.text}`, html: icon(id) }); }));
+  return h('div.relics.bag', { role: 'group', 'aria-label': 'Beutel' }, ...r.items.map((id) => { const x = itemById[id]!; return h('span.relic', { ...help(x.name, x.text + ' Ein Gegenstand je Runde, ohne Energiekosten; danach verbraucht.', true), title: `${x.name}: ${x.text}`, role: 'button', tabindex: 0, 'aria-label': `${x.name}: ${x.text}`, html: icon(id) }); }));
 }
 
 export function teamStrip(r: RunState): HTMLElement {
@@ -49,13 +50,15 @@ export function teamStrip(r: RunState): HTMLElement {
   for (const id of [...r.team].reverse()) {
     const hp = r.hp[id]!, max = r.maxHp[id]!;
     const n = R.skillsOfHero(r, id).filter((s) => r.upgrades[s.id]).length;
-    el.append(h('div.mate', { class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: `${n} von 3 Fähigkeiten verbessert`, 'aria-label': `${n} von 3 Fähigkeiten verbessert`, role: 'img' }, '◆'.repeat(n)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
+    el.append(h('div.mate', { ...help(heroById[id]!.displayName, `${heroById[id]!.role}. ${hp} von ${max} Lebenspunkten (LP). ${n} von 3 Fähigkeiten verbessert.
+
+${R.skillsOfHero(r, id).map((s) => { const d = resolveSkill(s.id, r.upgrades)!; return d.name + ': ' + describeSkill(d) + ' ' + skillMeta(d); }).join('\n\n')}`, true), role: 'button', tabindex: 0, class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: `${n} von 3 Fähigkeiten verbessert`, 'aria-label': `${n} von 3 Fähigkeiten verbessert`, role: 'img' }, '◆'.repeat(n)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
   }
   return el;
 }
 
 function water(r: RunState): HTMLElement {
-  return h('span.water', { html: `${icon('water')}<b>${r.water}</b>`, title: 'Wasser', 'aria-label': `${r.water} Wasser` });
+  return h('span.water', { html: `${icon('water')}<b>${r.water}</b>`, ...help('Wasser', `${r.water} Wasser im Vorrat. Wasser ist das Zahlungsmittel beim Markt und zum Neuauslegen von Belohnungen. Es ist nicht mit der Kampfenergie identisch.`, true), role: 'button', tabindex: 0, title: 'Wasser', 'aria-label': `${r.water} Wasser` });
 }
 
 function shell(cls: string, r: RunState, title: string, sub: string, body: (Node | null)[], foot: (Node | null)[] = []): HTMLElement {
@@ -66,6 +69,11 @@ function shell(cls: string, r: RunState, title: string, sub: string, body: (Node
 }
 
 const GONE = 'Fähigkeit ist nicht mehr dabei';
+const comparisonHelp = (now: SkillDef, next: SkillDef) => [
+  'Jetzt: ' + now.name + '. ' + describeSkill(now) + ' ' + skillMeta(now) + '.',
+  'Danach: ' + next.name + '. ' + describeSkill(next) + ' ' + skillMeta(next) + '.',
+  skillChanges(now, next).map(c => c.text).join(' · '),
+].join('\n\n');
 
 const side = (cls: string, label: string, text: string, meta: string) => h('span.vs', { class: cls }, h('b', label), h('span', text), meta ? h('small', meta) : null);
 
@@ -79,7 +87,7 @@ const versus = (now: SkillDef, next: SkillDef): HTMLElement => h('span.versus',
 function upgradeCard(r: RunState, id: string, onclick: () => void, extra?: Node, off = false, sold = false): HTMLElement {
   const { skillId, variant, name } = upgradeById[id]!, mod = sold ? undefined : modById[r.mods?.[skillId] ?? ''];
   const why = sold || R.canUpgrade(r, id) ? null : R.equipped(r, skillId) ? 'Schon verbessert' : GONE;
-  return h('button.card', { type: 'button', onclick, disabled: off || !!why, 'data-boon': id },
+  return h('button.card', { type: 'button', onclick, disabled: off || !!why, 'data-boon': id, ...help(name, why ?? comparisonHelp(resolveSkill(skillId, sold ? {} : r.upgrades)!, resolveSkill(skillId, { [skillId]: variant })!) + (mod ? '\n\nGravur ' + mod.name + ' bleibt.' : '')) },
     ownerTag(ownerOf[skillId]!), h('span.glyph', { html: icon(skillId) }), h('span.name', name), why ? h('span.lost', why) : null,
     why ? null : versus(resolveSkill(skillId, sold ? {} : r.upgrades)!, resolveSkill(skillId, { [skillId]: variant })!),
     mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
@@ -96,7 +104,7 @@ function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, d
   // Geht etwas Verdientes verloren, braucht der Tausch zwei Tipps auf dieselbe Karte.
   const warn = (sure: boolean) => sure ? `Nochmal tippen, ${lost}` : lost;
   const lostEl = lost ? h('span.lost', warn(false)) : null;
-  const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-lost': lost || undefined, onclick: () => {
+  const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-lost': lost || undefined, ...help(now.name, 'Techniktausch (nicht automatisch stärker).\n\n' + comparisonHelp(old, now) + (lost ? '\n\n' + lost : '')), onclick: () => {
     if (!lost || card.classList.contains('sure')) return onclick();
     card.closest('.content')?.querySelectorAll<HTMLElement>('.card.sure').forEach((x) => { x.classList.remove('sure'); x.querySelector('.lost')!.textContent = x.dataset.lost!; });
     card.classList.add('sure');
@@ -110,27 +118,27 @@ function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, d
 
 function itemCard(id: string, onclick: () => void, extra?: Node, disabled = false, was?: string): HTMLElement {
   const x = itemById[id]!;
-  return h('button.card.rel', { type: 'button', onclick, disabled, 'data-item-card': id }, h('span.owner', h('span', 'Beutel')), h('span.glyph', { html: icon(id) }), h('span.name', x.name), was ? h('span.was', was) : null, h('span.text', x.text), extra ?? null);
+  return h('button.card.rel', { type: 'button', onclick, disabled, 'data-item-card': id, ...help(x.name, x.text + ' Ein Gegenstand je Runde, ohne Energiekosten; danach verbraucht.') }, h('span.owner', h('span', 'Beutel')), h('span.glyph', { html: icon(id) }), h('span.name', x.name), was ? h('span.was', was) : null, h('span.text', x.text), extra ?? null);
 }
 
 function waterCard(amount: number, onclick: () => void): HTMLElement {
-  return h('button.card.rel', { type: 'button', onclick, 'data-boon': 'water' }, h('span.owner', h('span', 'Vorrat')), h('span.glyph', { html: icon('water') }), h('span.name', 'Wasser'), h('span.text', `+${amount} Wasser für den nächsten Markt.`));
+  return h('button.card.rel', { type: 'button', onclick, 'data-boon': 'water', ...help('Wasser', `+${amount} Wasser als Vorrat. Auf dem Markt und zum Neuauslegen von Belohnungen ausgeben.`) }, h('span.owner', h('span', 'Vorrat')), h('span.glyph', { html: icon('water') }), h('span.name', 'Wasser'), h('span.text', `+${amount} Wasser für den nächsten Markt.`));
 }
 
 function modCard(r: RunState, m: R.Engraving, onclick: () => void): HTMLElement {
   const x = modById[m.mod]!, gone = !R.equipped(r, m.skillId), now = resolveSkill(m.skillId, r.upgrades)!;
-  return h('button.card', { type: 'button', onclick, disabled: gone, 'data-mod': m.skillId }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), gone ? h('span.lost', GONE) : null,
+  return h('button.card', { type: 'button', onclick, disabled: gone, 'data-mod': m.skillId, ...help(x.name, gone ? GONE : `Gravur für ${now.name}. ${x.text} Bleibt bis zum Techniktausch oder Run-Ende.`) }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), gone ? h('span.lost', GONE) : null,
     h('span.versus', side('now', `Jetzt: ${now.name}`, describeSkill(now), skillMeta(now)), side('next', 'Dazu', x.text, '')));
 }
 
 function relicCard(id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
   const x = relicById[id]!;
-  return h('button.card.rel', { type: 'button', onclick, disabled, 'data-relic': id }, h('span.owner', h('span', 'Fundstück')), h('span.glyph', { html: icon(id) }), h('span.name', x.name), h('span.text', x.text), extra ?? null);
+  return h('button.card.rel', { type: 'button', onclick, disabled, 'data-relic': id, ...help(x.name, x.text) }, h('span.owner', h('span', 'Fundstück')), h('span.glyph', { html: icon(id) }), h('span.name', x.name), h('span.text', x.text), extra ?? null);
 }
 
 // ---------- Titel ----------
 
-export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onBook(): void; onSettings(): void }): HTMLElement {
+export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onLearn(): void; onBook(): void; onSettings(): void }): HTMLElement {
   // `wish` bleibt beim Wechsel der Länge erhalten, auch wenn der kurze Run nur bis 5 geht.
   let wish = o.meta.unlocked;
   let mode: R.RunMode = 'expedition';
@@ -160,7 +168,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
-      btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+      btn('Einführung', o.onLearn, 'text'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
     pickDiff,
@@ -221,7 +229,7 @@ export function mapScreen(r: RunState, go: Go): HTMLElement {
     const p = pos(n), can = open.includes(n.id);
     const boss = n.type === 'boss' ? bossTitle(R.bossOf(r)) : null;
     const locality = n.type === 'rest' || n.type === 'shop' ? worldVisuals[w.id][n.type].title : boss && `${boss}. ${bossNote(r)}`;
-    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', boss ?? nodeText[n.type])));
+    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, ...help(nodeText[n.type], [locality, nodeHelp[n.type], can ? 'Diesen Ort kannst du als Nächstes besuchen.' : 'Dieser Ort ist derzeit nicht erreichbar.'].filter(Boolean).join('\n\n')), title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', boss ?? nodeText[n.type])));
   }
   return h('section.screen.map', { class: trip ? 'long' : '' }, h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), aims(r), trip && trek(trip)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
 }
@@ -250,16 +258,16 @@ function trek(p: R.Progress): HTMLElement {
 function aims(r: RunState): HTMLElement {
   const q = questById[r.quest?.id ?? ''], c = contractById[r.contract ?? ''];
   return h('p.aims',
-    h('span.aim', h('i', { html: icon('node_boss'), 'aria-hidden': true }), h('span', h('b', `${bossTitle(R.bossOf(r))}. `), bossNote(r))),
+    h('span.aim', { ...help(bossTitle(R.bossOf(r)), bossNote(r), true), role: 'button', tabindex: 0 }, h('i', { html: icon('node_boss'), 'aria-hidden': true }), h('span', h('b', `${bossTitle(R.bossOf(r))}. `), bossNote(r))),
     R.isMaster(r, 8) ? h('span.aim', h('i', { html: icon('node_battle'), 'aria-hidden': true }), h('span', h('b', 'Festung. '), 'Schwerere Gruppen.')) : null,
-    q ? h('span.aim', { class: r.quest!.done ? 'done' : '', title: 'Nebenaufgabe, optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren.' }, h('i', { html: icon('quest'), 'aria-hidden': true }), h('span', `${q.text}. `, h('b', r.quest!.done ? 'Erledigt' : `${r.quest!.n}/${q.goal}`))) : null,
-    c ? h('span.aim', { title: `${c.gain} ${c.price}` }, factionEmblem(c.id), h('span', h('b', `${c.name}. `), `${c.gain} ${c.price}`)) : null);
+    q ? h('span.aim', { class: r.quest!.done ? 'done' : '', ...help('Nebenaufgabe', `${q.text}. ${r.quest!.n}/${q.goal}. Optional: Bei Erfüllung kannst du eine ausgerüstete Fähigkeit gravieren.`, true), role: 'button', tabindex: 0, title: 'Nebenaufgabe, optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren.' }, h('i', { html: icon('quest'), 'aria-hidden': true }), h('span', `${q.text}. `, h('b', r.quest!.done ? 'Erledigt' : `${r.quest!.n}/${q.goal}`))) : null,
+    c ? h('span.aim', { ...help(c.name, `${c.gain} ${c.price} Gilt für diese Welt.`, true), role: 'button', tabindex: 0, title: `${c.gain} ${c.price}` }, factionEmblem(c.id), h('span', h('b', `${c.name}. `), `${c.gain} ${c.price}`)) : null);
 }
 
 // ---------- Vertrag ----------
 
 export function contractScreen(r: RunState, go: Go): HTMLElement {
-  const card = (c: ContractDef) => h('button.card.deal', { type: 'button', 'data-contract': c.id, onclick: () => { sfx.select(); go(R.chooseContract(r, c.id)); } },
+  const card = (c: ContractDef) => h('button.card.deal', { type: 'button', 'data-contract': c.id, ...help(c.name, `${c.gain}\n\nPreis: ${c.price}\n\nDer Vertrag ist freiwillig und gilt eine Welt lang.`), onclick: () => { sfx.select(); go(R.chooseContract(r, c.id)); } },
     h('span.owner', factions[c.id].name), h('span.glyph', factionEmblem(c.id)), h('span.name', c.name), h('span.text', c.gain), h('span.lost', c.price));
   return shell('contract', r, 'Wer hilft euch?', `Wählt freiwillig einen Vertrag für ${worlds[r.act]!.name}. Er hat Vorteil und Nachteil.`, [
     h('div.cards', ...(r.offers ?? []).map((id) => card(contractById[id]!)))], [btn('Ohne Vertrag weiter', () => { sfx.tap(); go(R.chooseContract(r, null)); }, 'quiet')]);
@@ -311,9 +319,9 @@ export function restScreen(r: RunState, go: Go): HTMLElement {
     h('div.station-panel',
       h('div.station-heading', h('h2', 'Zeit für die Gruppe'), h('span.station-count', `${Math.max(0, actionsLeft)} ${actionsLeft === 1 ? 'Aktion' : 'Aktionen'} frei`)),
       h('div.cards.station-rest',
-        h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
-        h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.')),
-        h('button.card.wide', { type: 'button', disabled: used.includes('learn'), onclick: () => { sfx.select(); go(R.restRelearn(r)); } }, h('span.glyph', { html: icon('rest_swap') }), h('span.name', 'Umlernen'), h('span.text', 'Tauscht eine Fähigkeit gegen eine andere.'))),
+        h('button.card.wide', { type: 'button', disabled: used.includes('heal'), ...help('Ruhen', `Alle heilen ${Math.round(p * 100)} % ihrer LP. ${heals}. Verbraucht eine Lageraktion.`), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
+        h('button.card.wide', { type: 'button', disabled: used.includes('train'), ...help('Üben', 'Wählt eine von drei Verbesserungen. Die Karte zeigt die aktuelle und die neue Wirkung und Kosten an. Verbraucht eine Lageraktion.'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.')),
+        h('button.card.wide', { type: 'button', disabled: used.includes('learn'), ...help('Umlernen', 'Tauscht eine Technik gegen eine andere, kann auch bestehende Verbesserungen und Gravuren verwerfen. Verbraucht eine Lageraktion.'), onclick: () => { sfx.select(); go(R.restRelearn(r)); } }, h('span.glyph', { html: icon('rest_swap') }), h('span.name', 'Umlernen'), h('span.text', 'Tauscht eine Fähigkeit gegen eine andere.'))),
       teamStrip(r))], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]));
   screen.dataset.world = world.id;
   return screen;
@@ -338,7 +346,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     // Verkauftes bleibt liegen, wie es angeboten war, auch wenn ihr es inzwischen könnt.
     if (it.kind === 'skill') return skillCard(it.sold ? { ...r, learned: [], upgrades: {}, mods: {} } : r, it.id, buy, price, off);
     if (it.kind === 'item') return itemCard(it.id, buy, price, off, !it.sold && R.bagFull(r) ? 'Der Beutel ist voll' : undefined);
-    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off, 'data-shop-kind': 'heal' }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', place.meal), h('span.text', `Alle heilen ${it.amount} LP.`), price);
+    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off, 'data-shop-kind': 'heal', ...help(place.meal, `Alle heilen ${it.amount} LP. Preis: ${it.price} Wasser.`) }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', place.meal), h('span.text', `Alle heilen ${it.amount} LP.`), price);
   });
   const mine = (id: ShelfId) => stock.map((x, i) => ({ x, i })).filter(({ x }) => shelfOf(x).id === id);
   const goods = shelves.map((s) => h('div.market-goods', { role: 'tabpanel', id: `regal-${s.id}`, 'aria-label': s.name }, ...mine(s.id).map(({ i }) => cards[i]!)));
@@ -393,7 +401,7 @@ function eventBody(r: RunState, go: Go): HTMLElement {
     const c = e.choices[r.eventChoice]!;
     return shell('event', r, e.title, '', [h('p.story', c.after), h('p.result', outcomeText(c.outcome)), teamStrip(r)], [btn(c.outcome.fight ? 'In den Kampf' : 'Weiter', () => go(R.leaveEvent(r)), 'main')]);
   }
-  return shell('event', r, e.title, '', [h('p.story', e.text), h('div.choices', ...e.choices.map((c, i) => h('button.choice', { type: 'button', disabled: !R.canChoose(r, i), onclick: () => { sfx.select(); go(R.chooseEvent(r, i)); } }, h('b', c.label), h('span', outcomeText(c.outcome))))), teamStrip(r)]);
+  return shell('event', r, e.title, '', [h('p.story', e.text), h('div.choices', ...e.choices.map((c, i) => h('button.choice', { type: 'button', disabled: !R.canChoose(r, i), ...help(c.label, outcomeText(c.outcome) + (R.canChoose(r, i) ? '' : ' Zurzeit nicht verfügbar.')), onclick: () => { sfx.select(); go(R.chooseEvent(r, i)); } }, h('b', c.label), h('span', outcomeText(c.outcome))))), teamStrip(r)]);
 }
 
 // ---------- Ende ----------
@@ -468,4 +476,17 @@ export function settingsModal(meta: Meta, change: (m: Partial<Meta>) => void, cl
 
 export function confirmModal(text: string, yes: string, onYes: () => void, close: () => void): HTMLElement {
   return h('div.modal', { role: 'alertdialog', 'aria-modal': 'true' }, h('div.sheet', h('p.story', text), h('div.actions', btn(yes, onYes, 'main'), btn('Zurück', close, 'quiet'))));
+}
+
+/** Der passende Bildschirm zum Stand. Kampf, Weltentitel und Ende haben eigene Wege. */
+export function screenFor(r: RunState, go: Go): HTMLElement {
+  switch (r.screen) {
+    case 'reward': return rewardScreen(r, go);
+    case 'contract': return contractScreen(r, go);
+    case 'learn': return learnScreen(r, go);
+    case 'rest': return restScreen(r, go);
+    case 'shop': return shopScreen(r, go);
+    case 'event': return eventScreen(r, go);
+    default: return mapScreen(r, go);
+  }
 }
