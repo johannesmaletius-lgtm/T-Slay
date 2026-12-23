@@ -21,3 +21,5 @@ Aktueller Stand: Recherche. Noch kein Spielcode und kein Deployment.
 **[Entwicklungsleitfaden für Claude und James](docs/zusammenarbeit/LEITFADEN.md)** · [Projektstatus](docs/zusammenarbeit/STATUS.md) · [Claude: erster Kampfprototyp](docs/zusammenarbeit/AUFTRAG-01-CLAUDE.md)
 
 [Figurenbibel](docs/gameplay/FIGUREN.md) · [Kampfvertrag V1](docs/gameplay/KAMPFVERTRAG-V1.md) · [Hero-Roster als JSON](docs/gameplay/hero-roster-v1.json)
+
+[Design-Risikoanalyse und Stärken](docs/gameplay/DESIGN-RISIKOCHECK.md) · [P1-Testmatrix mit drei Kampfsituationen](docs/gameplay/TEST-MATRIX-P1.md)

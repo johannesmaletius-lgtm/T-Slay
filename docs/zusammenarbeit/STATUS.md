@@ -20,3 +20,6 @@ Stand 23.12.2026. Phase P0 (Konzept/Übergabe), noch kein Spielcode. Benutzer ha
 - Genauer Artstyle der Sci-Fi-Helden folgt mit James' nächstem visuellen Test; bisherige Fantasy-Mockup ist Stilreferenz, nicht finaler Setting-Look.
 
 Nach jedem Paket: Aufgabe updaten, Branch und Handoff verlinken; keine Behauptung eines Tests oder Commits ohne Nachweis.
+
+## Risiko-Review neu (23.12.2026)
+James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematischer Vorprüfung und [drei P1-Test-Szenarien](../gameplay/TEST-MATRIX-P1.md) ergänzt. Claude bitte diese in P1 berücksichtigen, besonders wiederkehrende Skillsequenzen, Verteidigungseffizienz, Vorschau/Intent und K.O.-Regeln. Werte im Roster V1 unverändert; balancierte Alternativzahlen nach echtem Spieltest entscheiden.

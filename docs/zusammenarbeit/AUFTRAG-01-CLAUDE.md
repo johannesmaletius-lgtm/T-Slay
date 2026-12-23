@@ -29,3 +29,6 @@ Optionale visuelle Kontextdatei: [Sci-Fi-Art-Direction](../world/03-ART-DIRECTIO
 - Liste nachweislich ausgeführter Tests und Ergebnis; was du nicht prüfen konntest, ehrlich markieren.
 - [Handoff-Vorlage](HANDOFF-VORLAGE.md) als `docs/zusammenarbeit/handoffs/P1-CLAUDE.md` ablegen.
 - Keine ungefragte Zusammenführung oder Live-Veröffentlichung. Johannes kann James danach direkt das Designpaket/Review freigeben. Falls nötig, poste konkrete Rückfragen als `docs/zusammenarbeit/vorschlaege/P1-CLAUDE-FRAGEN.md`.
+
+## Zusätzliche P1-Qualitätsleitplanken (Risiko-Review)
+Vor Implementierung auch [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) und [Test-Matrix P1](../gameplay/TEST-MATRIX-P1.md) lesen. Dieselbe Engine soll die drei kleinen Encounter-Fixtures prüfen können, damit wir feste Skillsets nicht nur gegen einen HP-Schwamm testen. Das ist eine Erweiterung des Testauftrags, kein neuer Spielfeature-Umfang. Die genannten Zahlenvarianten sind Vorschläge; den JSON-Roster V1 zunächst nicht stillschweigend ändern. Im Handoff bitte kurz die drei stärksten Risiken und tatsächliche Testresultate kommentieren, gern mit einer konkreten Alternativlösung.
