@@ -32,6 +32,7 @@ Testkämpfe direkt: `/#szenario-a1`, `/#szenario-a2`, `/#szenario-a3`.
 ## Geprüft
 - `npm test`: 233 von 233 Tests bestanden. `npm run build`: ohne Fehler.
 - P7, vier ganze Runs mit echten Klicks (1440 × 900 zweimal, 390 × 844, 390 × 664), zwei Siege, zwei Niederlagen, keine Abweichung von der Regel-Engine. Das war vor dem Einbau von P8. Danach liefen die Tests, ein weiterer ganzer Run quer auf 844 × 390 (Niederlage, keine Abweichung), und die Orte in Maren und Noctum wurden als Bildschirmfotos geprüft. Der Querlauf fand verdeckte Blick-Knöpfe im Sahr-Boss, behoben.
+- Endstand mit P8 und PR #9: zwei weitere ganze Runs mit echten Klicks (1440 × 900 und 390 × 844), beide gewonnen, keine Abweichung. Dazu der Tausch mit zwei Tipps in drei Größen.
 - Ältere Prüfungen auf dem Stand vor P4:
 - Komplette Runs durch die echte Oberfläche mit echten Mausklicks: 1440 × 900, 820 × 1180, 844 × 390, 390 × 844, 390 × 664, 360 × 640. Der Bot liest nach jedem Klick den Spielstand und vergleicht ihn mit der Regel-Engine, keine Abweichung. Neuladen mitten im Kampf ist enthalten. Nach der letzten Änderung (Auswahl während Animationen) liefen 1440 × 900 und 390 × 664 noch einmal, die anderen vier Größen auf dem Stand direkt davor.
 - Unabhängiger Tester: 3.213 zufällige Runs mit Speichern nach jedem Schritt, 493.000 Aktionen Vorschau gegen Ergebnis. Elf Funde, alle behoben.
