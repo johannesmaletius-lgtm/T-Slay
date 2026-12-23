@@ -165,4 +165,8 @@ main { overflow: hidden auto; }
 .finds dt { font-size: 38px; display: grid; }
 .finds b { display: block; font-weight: 800; }
 .finds span { color: var(--ash); font-size: 14px; line-height: 1.4; }
-.dim { opacity: 0.6; }
+.dim { opacity: 0.78; }
+@media (max-width: 480px) {
+  .tabs { gap: 14px; }
+  .tabs button { font-size: 13.5px; font-stretch: 104%; }
+}
