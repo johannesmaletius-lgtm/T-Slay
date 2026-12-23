@@ -1,0 +1,24 @@
+{
+  "name": "t-slay",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Rundenbasiertes Roguelike mit vier Helden, gemeinsamer Energie und offenen Gegnerabsichten.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "sim": "vite-node scripts/simulate.ts",
+    "assets": "node scripts/import-assets.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}
