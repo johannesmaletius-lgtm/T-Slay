@@ -24,6 +24,6 @@ P11 ist eingebaut: **Vorher/Nachher bei jeder Verbesserung**, dazu alle elf Figu
 - Nicht geprüft: echtes Handy, echte Menschen. Die Siegquoten habe ich nicht neu gemessen, Kampfwerte und Angebote sind gleich geblieben.
 
 ## Offen
-1. **Johannes entscheidet:** Vier Verbesserungen haben einen Nachteil, der jetzt offen auf der Karte steht: Stehende Wache (−1 Block), Vorposten (−1 Block für alle), Splitterfächer (−1 Schaden) und Spiegelbahn (kein Umlenken auf den stärksten Block mehr). Die Werte habe ich nicht geändert, sie gelten auch im kurzen Modus.
+1. **Entschieden von Johannes (23.12.2026): Die vier Nachteile bleiben.** Sie stehen jetzt offen auf der Karte: Stehende Wache (−1 Block), Vorposten (−1 Block für alle), Splitterfächer (−1 Schaden) und Spiegelbahn (kein Umlenken auf den stärksten Block mehr). Die Werte sind unverändert, auch im kurzen Modus.
 2. Bei 390 px Breite und drei Gegnern ist die Beute-Anzeige des Wasserdiebs (+8) rechts angeschnitten. Nicht Teil dieses Pakets, noch nicht angefasst.
 3. Drei Elite-Konzepte und P3 mit Menschen.
