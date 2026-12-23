@@ -1,0 +1,21 @@
+# P7 – unabhängiger Review von James, 04:21 CET
+Basis Claude 950bb2b389728b9a1c14ccfbfda53e04b8c8cf6f. P5-Signaturen, P6-Fraktionen und P7-Mechanik wirklich in src/core und nativer UI vorhanden, nicht nur UI-Entwurf. Build und 232/232 Tests am Original-Commit; 233/233 mit rebasiertem P8 (ein neuer Art-ID-Coverage-Test). Keine Main-Veröffentlichung.
+
+**Positiv:** Drei aktive Fähigkeiten, vier neue Alternativen, vollständige Save-Pfade, Items mit expliziter Verwendung und Rundengrenze, Verträge (freiwillig), Gravuren/Nebenaufgaben, Kauf und Verkauf; deutlich mehr echte Run-Entscheidungen. World-Contracts und Gegneridentitäten bleiben klar. 
+**Verbesserung in diesem James-Branch:** P8-Weltenbilder auf aktuelle P7-Engine übertragen (keine neue Mechanik), bei Verlust eines alten Upgrades/Gravur zweistufige Tauschbestätigung + alte Werte/Wirkung sichtbar. Tests an tatsächlicher UI: Vertrag wählen und nach Reload behalten, Umlernen mit Warnung (erster Tipp speichert nichts; zweiter tauscht), Item kaufen und mit zwei Tipps verkaufen, Verbrauch heilt 6 LP ohne E, zweiter Itemeinsatz in gleicher Runde gesperrt, Energiekapsel nächste Runde +1, Verbrauch über Reload erhalten. Maus 1440×900, simuliertes Touch 390×664; keine JS-/HTTP-Fehler. P8 alle 18 Stationsbesuche in 3 Größen ebenfalls bestanden. 
+**120 Bots in vier Gruppen (sim-0…29, Härte 0):**
+- Klug, erster Vertragsbildschirm aus: 28/30 Siege, 30/30/30 Welten, 474 alternative Skill-Einsätze, 27 Runs mit abgeschlossener Nebenaufgabe.
+- Mittel, erster Vertragsbildschirm aus: 18/30 Siege, 30/30/29 Welten, 294 alternative Skill-Einsätze, 24 Runs mit abgeschlossener Nebenaufgabe.
+- Klug, Verträge bereits in Maren: 28/30 Siege, 30/30/29 Welten, 336 alternative Skill-Einsätze, 27 Runs mit abgeschlossener Nebenaufgabe.
+- Mittel, Verträge bereits in Maren: 25/30 Siege, 30/30/29 Welten, 347 alternative Skill-Einsätze, 25 Runs mit abgeschlossener Nebenaufgabe.
+
+Vergleich zur V3-Basis nach nur damaligem Bot: klug 27/30, mittel 16/30, andere Bot-Logik/zusätzliche Angebote und Seeds verändern Pfade. Kein kausaler isolierter Test. P7 ist für mittelstarke Bots merklich zugänglicher, insbesondere bei Startvertrag; bitte NICHT sofort Werte global erhöhen, erst menschliche Runs mit unterschiedlichen Builds. `contracts=false` überspringt nur **ersten** Vertragsbildschirm, nach Maren werden trotzdem Verträge angeboten (bewusstes Tutorial). 
+**Weiter offen:** alternative Welt-/Bossvarianten als P7d später; Resourcen/Combo-Scaling erst bei echten Wiederholungsruns bewerten. Kein Nachweis menschlicher Blindtests/echtes iPad. 
+
+## 04:24 – Gesamtläufe und aktueller Balance-Commit
+
+- Auf 950bb2b mit rebasiertem P8 + Swap-UX: zwei echte vollständige Browserläufe via Maus 1366×768 (846 Klicks) und simuliertem Touch 390×664 (812 Taps) gewonnen, derselbe Seed, alle drei Bosse, 16 Kämpfe, 64 Runden, 187 verlorene LP, Härtegrad 1 freigeschaltet, null JS-/lokale Ladefehler. Bot-basierter Entscheidungsplan, echte Maus-/Touch-Bedienung (keine Aussage über menschliche Spielzeit).
+- Claude hat inzwischen 19f2cc2175dd6e2ccd684232811473199159675f publiziert (normale Gegner etwas stärker, je Welt zweite Elite, mobile Layout-Fixes). P8 auf **dieser** Basis erneut ohne Engineüberschreibung angewendet. Build erfolgreich, 233/233 Tests mit 20s Timeout; erste parallele Standardrunde timeout bei Save-Dauerlauf (5.318 ms, keine Assertion-Verletzung). P7-UI-Targeted-Smoke auf neuer Basis ebenfalls Maus/Touch bestanden.
+- 60 neue Vergleichssimulationen bei aktivem Startvertrag, gleiche Seeds und Bot-Strategie: klug 27/30 (vorher 28/30), mittel 19/30 (vorher 25/30). 30/30/30 bzw. 30/29/27 Welten erreicht. LP-Verluste gesamt 9213/11451 vs. 6479/9208; neue Balance ist damit näher am V3-Niveau, aber tatsächliche menschliche Spieltests bleiben der Gate. Kein weiterer Schadensbuff ohne diese Daten nötig.
+
+04:31 CET: Claude has now merged P8 PR #8 on 9a3dfc2a1278498ff3cfb132b232848666be271b; native rest/shop retain new P7 actions and correct world-specific artwork. This compact follow-up contains ONLY the swap confirmation and QA documentation/scripts, avoiding the superseded duplicate P8 asset diff in PR9. Build + 233/233 tests (20s timeout); actual P7 learn, buy/sell, items, contract/reload smoke on this exact base plus confirmation passed at 1440×900/390×664; no missing requests/JS errors.

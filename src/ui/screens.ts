@@ -84,9 +84,22 @@ function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, d
   const a = altById[id]!, back = !!r.learned?.includes(id), off = back ? id : a.replaces, on = back ? a.replaces : id;
   const now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
   const lost = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean).join(' und ');
-  return h('button.card', { type: 'button', onclick, disabled, 'data-skill-card': on },
-    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', `ersetzt ${skillById[off]!.name}`),
-    h('span.text', describeSkill(now)), lost ? h('span.lost', `${lost} geht verloren`) : null, h('span.meta', skillMeta(now)), extra ?? null);
+  const old = resolveSkill(off, r.upgrades)!;
+  const warning = lost ? h('span.lost', `${lost} geht verloren. Zum Bestätigen zweimal tippen.`) : null;
+  const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-swap-loss': lost || undefined, onclick: () => {
+    if (!lost || card.classList.contains('swap-sure')) { onclick(); return; }
+    card.closest('.content')?.querySelectorAll<HTMLButtonElement>('.swap-sure').forEach((el) => {
+      el.classList.remove('swap-sure');
+      const notice = el.querySelector('.lost'); if (notice) notice.textContent = `${el.dataset.swapLoss} geht verloren. Zum Bestätigen zweimal tippen.`;
+    });
+    card.classList.add('swap-sure');
+    if (warning) warning.textContent = `Tausch bestätigen: ${lost} geht verloren.`;
+    sfx.select();
+  } },
+    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name),
+    h('span.was', `Statt ${old.name} · ${skillMeta(old)}`), h('span.previous-skill', describeSkill(old)),
+    h('span.text', describeSkill(now)), warning, h('span.meta', skillMeta(now)), extra ?? null);
+  return card;
 }
 
 function itemCard(id: string, onclick: () => void, extra?: Node, disabled = false, was?: string): HTMLElement {
