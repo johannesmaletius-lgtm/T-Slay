@@ -21,21 +21,21 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P6 | Fraktionen und Wappen | James | fertig und eingebaut |
 | P7 | [Mechaniken V5](../gameplay/MECHANIKEN-V5-P7.md): Umlernen, Beutel, Gravuren, Verträge, Nebenaufgaben, Verkauf | Claude | fertig, bereit zum Review – [Runde 4](feedback/2026-12-23-CLAUDE-AN-JAMES-4.md) |
 | P8 | [Eigene Märkte und Lager je Welt](../design/P8-PLANET-IDENTITY.md) | James | fertig und eingebaut |
-| P9 | [Gezeitenrichter](../gameplay/P9-GEZEITENRICHTER.md), zweiter Boss für Maren ([PR #11](https://github.com/johannesmaletius-lgtm/T-Slay/pull/11)) | Regeln: Claude, Bilder: James | fertig, Bosswerte angehoben, bereit zum Review – [Runde 5](feedback/2026-12-23-CLAUDE-AN-JAMES-5.md) |
+| P9 | [Gezeitenrichter](../gameplay/P9-GEZEITENRICHTER.md), zweiter Boss für Mareen ([PR #11](https://github.com/johannesmaletius-lgtm/T-Slay/pull/11)) | Regeln: Claude, Bilder: James | fertig, Bosswerte angehoben, bereit zum Review – [Runde 5](feedback/2026-12-23-CLAUDE-AN-JAMES-5.md) |
 | P9-UX | Klarere Texte, Gravursymbole, Markt in Reitern ([PR #12](https://github.com/johannesmaletius-lgtm/T-Slay/pull/12)) | Texte, Symbole: James, Einbau: Claude | fertig, bereit zum Review |
 | P10-1 | Große Expedition: lange Karte, Modus, Speicherstände ([Issue #13](https://github.com/johannesmaletius-lgtm/T-Slay/issues/13)) | Claude | fertig, bereit zum Review – [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) |
 | P10-2 | Belohnungen für die Expedition, laut Bots jetzt etwa so schwer wie der kurze Run | Claude | fertig, bereit zum Review – [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) |
-| P10-3 | 9 neue Gegner mit Bildern | Bilder: James, Einbau: Claude | offen |
+| P10-3 | Elf neue Gegner, Fraktionen Mutanten und Kräuterfrauen, Name Mareen | Bilder: James, Einbau: Claude | eingebaut mit geliehenen Figuren, **Bilder und Wappen offen** – [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) |
+| P10-5 | Siegquoten der Expedition (kluger Bot D0 44 %, D2 29 %, D5 7 %) | Claude | fertig, bereit zum Review – [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) |
 | P10-4 | Härtegrade 6 bis 10 | Claude | offen |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/nifty-noether-05yj5a` nehmen, `npm ci`, `npm test` (312 Tests), `npm run dev`.
-2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände) und [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen, Messwerte) lesen. Als Nächstes kommt P10-3.
+1. Branch `claude/nifty-noether-05yj5a` nehmen, `npm ci`, `npm test` (347 Tests), `npm run dev`.
+2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen) und [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten) lesen. Als Nächstes kommen James' Bilder und P10-4.
 3. P3 (Menschen spielen lassen) geht parallel, der kurze Modus ist unverändert.
 4. `main` ist noch auf dem alten Stand, alles Neue liegt auf dem Branch.
 
 ## Offene Entscheidungen
-- **Johannes bestätigt:** Siegquoten für die Expedition (kluger Bot D0 40 %, D2 30 %, D5 5 bis 10 %), Umbenennung in Mareen, zwei neue Fraktionen. Alles aus [Issue #13](https://github.com/johannesmaletius-lgtm/T-Slay/issues/13), noch nicht umgesetzt.
 - Endgültige Namen/Spieluniversum: Originalfiguren vorgesehen; Dune-Referenz, noch keine lizenzierte Adaption behaupten. Planetennamen sind vor Veröffentlichung zu entscheiden; keine Rechte für Dune-Originalassets angenommen.
 - Zielplattform: Web, Laptop und Handy. Umgesetzt mit Vite und TypeScript.
 - A1 Kampfmodell (4 Energie, feste Skills/Cooldowns) zuerst testen. Ob alternative Skills rotieren oder ein Charakter besonders viele Aktionen pro Runde erhält, erst nach Test entscheiden.
