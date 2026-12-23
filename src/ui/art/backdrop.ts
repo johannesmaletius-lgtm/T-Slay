@@ -504,7 +504,7 @@ function topShade(p: Press, s: Sheet, a = 0.7): void {
   ]);
 }
 
-// ---------------------------------------------------------------- Maren
+// ---------------------------------------------------------------- Mareen
 
 function maren(p: Press): Scene {
   const { W, H } = p;

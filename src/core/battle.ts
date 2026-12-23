@@ -334,8 +334,10 @@ function planIntent(s: BattleState, e: EnemyUnit): void {
       e.phase = 1;
       e.step = 0;
     }
-    const script = scriptOf(s, e);
-    move = script[e.step % script.length]!;
+    const script = scriptOf(s, e), at = (n: number) => script[(e.step + n) % script.length]!;
+    // Nach der Heilung fällt sie samt ihrer Ankündigung aus dem Muster.
+    if (e.mended && at(0).kind === 'charge' && at(1).kind === 'mend') e.step += 2;
+    move = at(0);
     e.step += 1;
   }
   e.intent = toIntent(s, e, move);
@@ -365,6 +367,8 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       const script = scriptOf(s, e);
       return { kind: 'charge', threshold: m.threshold, next: script[e.step % script.length]! };
     }
+    case 'mend':
+      return mendIntent(s, e, m.amount);
     case 'buff':
       return { kind: 'buff', amount: m.amount, ...(m.all && { all: true }) };
     case 'block':
@@ -374,6 +378,13 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
     case 'rest':
       return { kind: 'rest' };
   }
+}
+
+/** Zielt auf den am stärksten verletzten Verbündeten. Ist niemand verletzt, wartet er. */
+function mendIntent(s: BattleState, e: EnemyUnit, amount: number): Intent {
+  const missing = (u: EnemyUnit) => u.maxHp - u.hp;
+  const target = alive(s.enemies).filter((o) => o.uid !== e.uid && missing(o) > 0).sort((a, b) => missing(b) - missing(a) || a.slot - b.slot)[0];
+  return target ? { kind: 'mend', amount, targetId: target.uid } : { kind: 'rest' };
 }
 
 /** Die im Kampf bisher meistgenutzte Fähigkeit, die gerade bereit ist. */
@@ -525,6 +536,8 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
       }
     } else if (it?.kind === 'guard' && it.targetId === u.uid) {
       setIntent(ev, e, { kind: 'block', amount: it.amount }, 'retarget');
+    } else if (it?.kind === 'mend' && it.targetId === u.uid) {
+      setIntent(ev, e, mendIntent(s, e, it.amount), 'retarget');
     }
   }
 }
@@ -945,6 +958,15 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
         ev.push({ type: 'statusApplied', targetId: o.uid, statusId: 'strength', value: o.strength });
       }
       return;
+    case 'mend': {
+      const ally = s.enemies.find((o) => o.uid === it.targetId && o.hp > 0);
+      if (!ally) return;
+      const amount = Math.min(it.amount, ally.maxHp - ally.hp);
+      ally.hp += amount;
+      e.mended = true;
+      ev.push({ type: 'healed', targetId: ally.uid, amount, hp: ally.hp });
+      return;
+    }
     case 'summon':
       return spawn(s, ev, s.defs[e.uid]!.summon!.unit, e);
     case 'flee':

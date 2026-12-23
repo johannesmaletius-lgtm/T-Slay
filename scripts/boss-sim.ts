@@ -1,6 +1,6 @@
 /**
  * npm run sim:boss -- [Läufe]
- * Vergleicht die beiden Bosse von Maren mit denselben Teams: Bots spielen bis vor das Tor, ab dort läuft jeder Fall vom gleichen Stand.
+ * Vergleicht die beiden Bosse von Mareen mit denselben Teams: Bots spielen bis vor das Tor, ab dort läuft jeder Fall vom gleichen Stand.
  */
 import { enemyById } from '../src/content/enemies';
 import { endRound, openSluice } from '../src/core/battle';

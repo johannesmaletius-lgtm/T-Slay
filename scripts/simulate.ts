@@ -9,7 +9,7 @@ import type { Move } from '../src/core/types';
 const knob = (name: string) => (process.env[name] ?? '1,1,1').split(',').map(Number);
 const DMG = knob('DMG'), HP = knob('HP');
 worlds.forEach((w, i) => {
-  for (const id of new Set(Object.values(w.encounters).flat(2))) {
+  for (const id of new Set([...Object.values(w.encounters), w.expedition.mid, w.expedition.late].flat(2))) {
     const e = enemyById[id]!;
     e.maxHp = Math.round(e.maxHp * HP[i]!);
     for (const script of [e.script, e.script2, e.scriptAlone]) script?.forEach((m: Move) => { if (m.kind === 'attack' || m.kind === 'sweep') m.damage = Math.round(m.damage * DMG[i]!); });

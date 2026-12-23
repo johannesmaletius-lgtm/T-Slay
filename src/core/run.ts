@@ -181,7 +181,7 @@ export function enterNode(run: RunState, nodeId: string): RunState {
   r.path.push(nodeId);
   switch (node.type) {
     case 'battle':
-      startBattle(r, r.act === 0 ? (r.fights < 2 ? 'easy' : 'normal') : node.layer < 2 ? 'easy' : 'normal');
+      startBattle(r, laterSets(r) ? 'normal' : r.act === 0 ? (r.fights < 2 ? 'easy' : 'normal') : node.layer < 2 ? 'easy' : 'normal');
       break;
     case 'elite':
       startBattle(r, 'elite');
@@ -226,9 +226,23 @@ function scaleDef(d: EnemyDef, difficulty: number, tough: number): EnemyDef {
   };
 }
 
+/** Gruppen der Expedition ab dem zweiten Abschnitt. */
+function laterSets(r: RunState): string[][] | null {
+  const p = progress(r);
+  return p && p.section > 0 ? world(r).expedition[p.section === 1 ? 'mid' : 'late'] : null;
+}
+
+/** Eigener Würfel je Abschnitt: jede Ebene bekommt eine andere Gruppe, so wiederholt sich keine. */
+function sectionSet(r: RunState): string[] | undefined {
+  const sets = laterSets(r), p = progress(r);
+  if (!sets || !p) return undefined;
+  const layer = r.map.nodes.find((n) => n.id === r.pos)!.layer;
+  return shuffle({ rng: hashSeed(`${r.seed}/kampf/${r.act}/${p.section}`) }, sets)[(layer - p.sections[p.section]!.from) % sets.length];
+}
+
 function startBattle(r: RunState, tier: Tier, fixed?: string[]): void {
   // Auch vor einem Boss wird gewürfelt, sonst liefe der Run danach mit anderen Zahlen weiter als bisher.
-  const rolled = fixed ?? pick(r, world(r).encounters[tier]), ids = tier === 'boss' ? bossOf(r) : rolled;
+  const rolled = fixed ?? (tier === 'normal' ? sectionSet(r) : undefined) ?? pick(r, world(r).encounters[tier]), ids = tier === 'boss' ? bossOf(r) : rolled;
   const { state } = createBattle({
     seed: randInt(r, 2 ** 31),
     team: r.team,

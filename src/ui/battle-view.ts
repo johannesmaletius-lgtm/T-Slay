@@ -514,7 +514,8 @@ export class BattleView {
     } else if (it.kind === 'block') n = String(it.amount);
     else if (it.kind === 'guard') { n = String(it.amount); sub = unitById(this.s, it.targetId)?.name ?? ''; }
     else if (it.kind === 'buff') { n = `+${it.amount}`; sub = it.all ? 'alle' : ''; }
-    else if (it.kind === 'charge') { n = it.next.kind === 'buff' ? `+${it.next.amount}` : String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
+    else if (it.kind === 'mend') { n = `+${it.amount}`; sub = unitById(this.s, it.targetId)?.name ?? ''; }
+    else if (it.kind === 'charge') { n = it.next.kind === 'buff' ? `+${it.next.amount}` : it.next.kind === 'mend' ? `+${it.next.amount} LP` : String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'summon') { n = String(it.hp); sub = `ruft ${it.name}`; }
     else if (it.kind === 'flee') sub = 'zieht ab';
     else sub = it.broken ? 'aus dem Takt' : 'wartet';
@@ -526,7 +527,7 @@ export class BattleView {
     if (extra) extra.textContent = note;
     e.tag.classList.toggle('charged', bonusOf(this.s, u) > 0 || (it.kind === 'attack' && !!it.order));
     const small = e.tag.querySelector('small');
-    if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' ? `→ ${sub}` : sub;
+    if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
     e.tag.title = `${u.name} ${intentSentence(this.s, it)}${this.flankNote(u, it)}.`;
   }
 
@@ -558,7 +559,7 @@ export class BattleView {
       if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
       const a = u.intent, b = (after as EnemyUnit).intent;
       if (after.hp > 0 && a && b) {
-        if (a.kind === 'charge' && b.kind === 'rest' && b.broken) lines.push('Schlag bricht ab');
+        if (a.kind === 'charge' && b.kind === 'rest' && b.broken) lines.push(`${a.next.kind === 'mend' ? 'Heilung' : 'Schlag'} bricht ab`);
         else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
           if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
           if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {

@@ -5,6 +5,8 @@ export const factions = {
   varr: { name: 'Haus Varr', short: 'Varr', identity: 'Ätzspur · Wunden & Industrie', counter: 'LP-Treffer verhindern, Wunden reinigen.' },
   ozai: { name: 'Haus Ozai', short: 'Ozai', identity: 'Befehl · Bindung & Verstärkung', counter: 'Den angekündigten Befehl und seinen Urheber lesen.' },
   wildnis: { name: 'Wildnis', short: 'Wildnis', identity: 'Natur · Panzer & Flanken', counter: 'Individuelle Angriffsabsicht und Schwachstelle lesen.' },
+  mutanten: { name: 'Mutanten', short: 'Mutanten', identity: 'Vorausberechnung · Muster & Ziele', counter: 'Energie auf mehrere Helden verteilen, das Ziel vorher decken.' },
+  kraeuterfrauen: { name: 'Kräuterfrauen', short: 'Kräuterfrauen', identity: 'Regeneration · Einfluss & Pflege', counter: 'Die angekündigte Heilung mit Schaden abbrechen.' },
 } as const;
 
 export type FactionId = keyof typeof factions;
@@ -14,6 +16,9 @@ export const factionByEnemy: Readonly<Record<string, FactionId>> = {
   nebellaeufer: 'varr', erntekoloss: 'varr', schichtlaeufer: 'varr', stanzdrohne: 'varr', lichtschneider: 'varr', arenachampion: 'varr',
   signaltraeger: 'ozai', aufseher: 'ozai', klammer: 'ozai', direktor: 'ozai',
   glasskorpion: 'wildnis', wuestenschatten_linke_klaue: 'wildnis', wuestenschatten_rechte_klaue: 'wildnis',
+  hafenbastion: 'collas', nebelschleuser: 'drakaren', siegelwache: 'ozai', samenhueterin: 'kraeuterfrauen',
+  duenenlaeufer: 'drakaren', salzsammler: 'varr', sandglasmotte: 'wildnis', musterleser: 'mutanten',
+  druckmeister: 'varr', vollstreckerin: 'ozai', relaiswaechter: 'wildnis',
 };
 export const factionId = (enemyId: string): FactionId | undefined => factionByEnemy[enemyId];
 export const factionFor = (enemyId: string) => {

@@ -132,9 +132,9 @@ describe('Inhalte sind in sich stimmig', () => {
   test('jede Begegnung nennt existierende Gegner', () => {
     for (const w of worlds) for (const tier of Object.values(w.encounters)) for (const enc of tier) for (const id of enc) expect(enemyById[id], `${w.id}: ${id}`).toBeDefined();
   });
-  test('auf jede Aufladung folgt ein Angriff oder eine Verstärkung', () => {
+  test('auf jede Aufladung folgt ein Angriff, eine Verstärkung oder eine Heilung', () => {
     for (const e of enemies) for (const script of [e.script, e.script2, e.scriptAlone]) script?.forEach((m, i) => {
-      if (m.kind === 'charge') expect(['attack', 'sweep', 'buff']).toContain(script[(i + 1) % script.length]!.kind);
+      if (m.kind === 'charge') expect(['attack', 'sweep', 'buff', 'mend']).toContain(script[(i + 1) % script.length]!.kind);
     });
   });
   test('keine Dune-Namen in Spieltexten', () => {

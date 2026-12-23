@@ -44,6 +44,7 @@ export function moveText(m: Move): string {
     case 'block': return `Block ${m.amount}`;
     case 'guard': return `Schützt Verbündeten ${m.amount}`;
     case 'buff': return `${m.all ? 'Alle' : 'Selbst'} +${m.amount} Schaden`;
+    case 'mend': return `Heilt Verbündeten ${m.amount}`;
     case 'charge': return `Lädt auf, Abbruch ab ${m.threshold} LP`;
     case 'flee': return 'Zieht ab';
     case 'rest': return 'Wartet';
@@ -62,7 +63,8 @@ export function intentSentence(s: BattleState, it: Intent): string {
     case 'block': return `erhält ${it.amount} Block`;
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;
     case 'buff': return `gibt ${it.all ? 'allen Gegnern' : 'sich selbst'} dauerhaft +${it.amount} Schaden`;
-    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
+    case 'mend': return `heilt ${name(it.targetId)} um bis zu ${it.amount} LP`;
+    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt eine Heilung um ${it.next.amount} LP an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
     case 'flee': return 'zieht sich zurück. Danach ist er weg, ohne Schaden zu machen';
     case 'summon': return `ruft Verstärkung: ${it.name} mit ${it.hp} LP. In dieser Runde greift er nicht an`;
     case 'rest': return it.broken ? 'ist aus dem Takt und setzt aus' : 'wartet ab';
@@ -130,10 +132,13 @@ export function traits(d: EnemyDef): Trait[] {
   if (d.reacts) out.push(reactionTrait(d.reacts));
   const bonus = attacks.find((m) => m.bonus)?.bonus;
   if (bonus) out.push(bonusTrait[bonus.when](bonus.amount));
-  if (attacks.some((m) => m.pick === 'busiest')) out.push({ name: 'Messwerk', text: 'Der schwere Schlag trifft den Helden, der in der Runde am meisten Energie eingesetzt hat.' });
+  const tracked = attacks.find((m) => m.pick === 'busiest');
+  if (tracked) out.push({ name: 'Messwerk', text: `${tracked.heavy ? 'Der schwere Schlag' : `Der Angriff mit ${tracked.damage}`} trifft den Helden, der in der Runde am meisten Energie eingesetzt hat.` });
   if (attacks.some((m) => m.order)) out.push({ name: 'Taktbefehl', text: 'Verbietet einmal eure meistgenutzte Fähigkeit. Setzt ihr sie trotzdem ein, braucht sie 1 Runde länger.' });
   const call = d.script.find((m, i) => m.kind === 'charge' && d.script[i + 1]?.kind === 'buff');
   if (call?.kind === 'charge') out.push({ name: 'Rufcode', text: `Kündigt eine Verstärkung für alle an. ${call.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
+  const seed = d.script.find((m, i) => m.kind === 'charge' && d.script[i + 1]?.kind === 'mend'), mend = d.script.find((m) => m.kind === 'mend');
+  if (seed?.kind === 'charge' && mend?.kind === 'mend') out.push({ name: 'Samenkorn', text: `Kündigt eine Heilung an: bis zu ${mend.amount} LP für den am stärksten verletzten Verbündeten, einmal im Kampf. ${seed.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
   if (d.bounty) out.push({ name: 'Wasserpfand', text: `Zieht nach zwei Angriffen ab. Besiegt ihr ihn vorher, gibt es ${d.bounty} Wasser extra.` });
   if (d.sluice) out.push({ name: 'Schleuse', text: `Lädt er die Flut, könnt ihr einmal für ${d.sluice.cost} Energie Wasser ableiten: Welle −${d.sluice.less} für jeden. Oder ihr brecht sie mit Schaden.` });
   if (d.shifts) out.push({ name: 'Wechselschicht', text: 'Mehrere arbeiten versetzt: Einer schlägt, einer stört, einer ruht.' });

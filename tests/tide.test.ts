@@ -148,7 +148,7 @@ describe('Gezeitenrichter', () => {
   });
 });
 
-describe('Welcher Boss in Maren wartet', () => {
+describe('Welcher Boss in Mareen wartet', () => {
   const veteran = (seed: string) => R.newRun({ seed, contracts: true });
   const seeds = Array.from({ length: 200 }, (_, i) => `boss-${i}`);
   const toBoss = (r: R.RunState) => {

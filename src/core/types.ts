@@ -80,6 +80,8 @@ export type Move =
   | { kind: 'buff'; amount: number; all?: boolean }
   /** Lädt den unmittelbar folgenden Zug im Skript; genug LP-Verlust in dieser Runde bricht ihn ab. */
   | { kind: 'charge'; threshold: number }
+  /** Heilt den am stärksten verletzten Verbündeten, nie sich selbst. Gelingt höchstens einmal im Kampf. */
+  | { kind: 'mend'; amount: number }
   /** Verlässt das Feld und nimmt seine Beute mit. */
   | { kind: 'flee' }
   | { kind: 'rest' };
@@ -122,6 +124,7 @@ export type Intent =
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number; targetId: string }
   | { kind: 'buff'; amount: number; all?: boolean }
+  | { kind: 'mend'; amount: number; targetId: string }
   | { kind: 'charge'; threshold: number; next: Move }
   | { kind: 'summon'; name: string; hp: number }
   | { kind: 'flee' }
@@ -172,6 +175,8 @@ export interface EnemyUnit extends Unit {
   /** Helden, deren Fähigkeiten ihm in dieser Runde LP genommen haben. */
   hitBy?: string[];
   foreseen?: boolean;
+  /** Hat seine eine Heilung schon gegeben. */
+  mended?: boolean;
 }
 
 export interface SkillState {

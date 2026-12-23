@@ -124,7 +124,7 @@ export class App {
 
   private enterWorld(first: boolean): void {
     const r = this.run!;
-    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
+    preload([...r.team, ...new Set([...Object.values(worlds[r.act]!.encounters), ...(r.mode === 'expedition' ? [worlds[r.act]!.expedition.mid, worlds[r.act]!.expedition.late] : [])].flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     this.back.setScene(worlds[r.act]!.id);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
