@@ -1,0 +1,235 @@
+{
+  "version": "0.1.0",
+  "status": "proposal-for-first-playtest",
+  "teamEnergyPerRound": 4,
+  "teamSize": 4,
+  "heroes": [
+    {
+      "id": "kael",
+      "displayName": "Kael",
+      "role": "Schildbrecher",
+      "origin": "Küstenwelt / Caladan-inspiriert",
+      "maxHp": 38,
+      "skills": [
+        {
+          "id": "kael_breach",
+          "name": "Schildbrecher",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "removeBlock",
+              "amount": 3
+            },
+            {
+              "type": "damage",
+              "amount": 5,
+              "direct": true
+            }
+          ]
+        },
+        {
+          "id": "kael_cover",
+          "name": "Deckung",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {
+              "type": "block",
+              "amount": 8
+            }
+          ]
+        },
+        {
+          "id": "kael_bastion",
+          "name": "Bastion",
+          "cost": 2,
+          "cooldown": 2,
+          "target": "all-living-allies",
+          "effects": [
+            {
+              "type": "block",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nyra",
+      "displayName": "Nyra",
+      "role": "Dünenläuferin",
+      "origin": "Wüstenwelt / Arrakis-inspiriert",
+      "maxHp": 28,
+      "skills": [
+        {
+          "id": "nyra_cut",
+          "name": "Dünenschnitt",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 6,
+              "direct": true
+            }
+          ]
+        },
+        {
+          "id": "nyra_trail",
+          "name": "Nadelspur",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 2,
+              "direct": true
+            },
+            {
+              "type": "status",
+              "statusId": "marked",
+              "stacks": 1
+            }
+          ]
+        },
+        {
+          "id": "nyra_flurry",
+          "name": "Klingensturm",
+          "cost": 2,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 11,
+              "direct": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "veyr",
+      "displayName": "Veyr",
+      "role": "Seher",
+      "origin": "Industriewelt / Giedi-Prime-inspirierter Randbezirk",
+      "maxHp": 25,
+      "skills": [
+        {
+          "id": "veyr_fragment",
+          "name": "Fragmentstoß",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 5,
+              "direct": true
+            }
+          ]
+        },
+        {
+          "id": "veyr_disrupt",
+          "name": "Störsignal",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "enemy-with-direct-attack-intent",
+          "effects": [
+            {
+              "type": "reduceIntentDamage",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "veyr_redirect",
+          "name": "Kurswechsel",
+          "cost": 2,
+          "cooldown": 2,
+          "target": "enemy-with-single-target-attack-intent",
+          "effects": [
+            {
+              "type": "redirectIntent",
+              "targetRule": "living-ally-with-highest-block-tie-lowest-slot",
+              "blockBonus": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sera",
+      "displayName": "Sera",
+      "role": "Wassernomadin",
+      "origin": "Wüstenwelt / Wasser-Karawanen",
+      "maxHp": 30,
+      "skills": [
+        {
+          "id": "sera_pulse",
+          "name": "Impuls",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 4,
+              "direct": true
+            }
+          ]
+        },
+        {
+          "id": "sera_clean",
+          "name": "Klarwasser",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {
+              "type": "block",
+              "amount": 6
+            },
+            {
+              "type": "cleanse",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "sera_reserve",
+          "name": "Letzte Reserve",
+          "cost": 2,
+          "cooldown": 0,
+          "maxUsesPerBattle": 1,
+          "target": "living-ally",
+          "effects": [
+            {
+              "type": "heal",
+              "amount": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "marked",
+      "name": "Markiert",
+      "target": "enemy",
+      "rule": "Maximal eine Marke, +4 Rohschaden beim nächsten direkten Spielerangriff; bei Verbrauch entfernen, auch wenn vollständig geblockt. Hält bis Treffer oder Kampfende."
+    },
+    {
+      "id": "wound",
+      "name": "Wunde",
+      "target": "ally",
+      "rule": "Verliere 2 LP am Ende der Spielerphase, vor Gegneraktionen; zwei Ticks, nicht stapelbar, erneutes Auftragen erneuert Dauer. Klarwasser entfernt die Wunde."
+    }
+  ]
+}

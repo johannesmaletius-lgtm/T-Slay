@@ -15,3 +15,9 @@ Aktueller Stand: Recherche. Noch kein Spielcode und kein Deployment.
 ## Welt und Kampagne
 
 [Neue Dune-inspirierte Graphic-Novel-Richtung](docs/world/README.md): Planeten-Lore, Kampagnenroute, Fraktionen und Science-Fiction-Art-Direction.
+
+## Gemeinsame Entwicklung
+
+**[Entwicklungsleitfaden für Claude und James](docs/zusammenarbeit/LEITFADEN.md)** · [Projektstatus](docs/zusammenarbeit/STATUS.md) · [Claude: erster Kampfprototyp](docs/zusammenarbeit/AUFTRAG-01-CLAUDE.md)
+
+[Figurenbibel](docs/gameplay/FIGUREN.md) · [Kampfvertrag V1](docs/gameplay/KAMPFVERTRAG-V1.md) · [Hero-Roster als JSON](docs/gameplay/hero-roster-v1.json)
