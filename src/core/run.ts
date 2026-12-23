@@ -25,6 +25,8 @@ export interface Reward {
   relicTaken: boolean;
   /** Geht es danach in die nächste Welt? */
   boss: boolean;
+  /** Stammt die Beute aus dem Üben am Lager? */
+  camp?: boolean;
 }
 
 export type ShopItem = { price: number; sold: boolean } & ({ kind: 'relic'; id: string } | { kind: 'upgrade'; id: string } | { kind: 'heal'; amount: number });
@@ -263,7 +265,7 @@ export function takeRelic(run: RunState, i: number): RunState {
 export function leaveReward(run: RunState): RunState {
   if (run.screen !== 'reward' || !run.reward) return run;
   const r = structuredClone(run);
-  const { boss, boons, boonTaken } = r.reward!;
+  const { boss, boons, boonTaken, camp } = r.reward!;
   if (boons.length > 0 && !boonTaken) r.water += SKIP_WATER;
   r.reward = null;
   if (boss) {
@@ -273,7 +275,7 @@ export function leaveReward(run: RunState): RunState {
     r.map = generateMap(r, world(r).layers);
     for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + Math.ceil(r.maxHp[id]! * 0.5));
     r.screen = 'interlude';
-  } else r.screen = 'map';
+  } else r.screen = camp ? afterCamp(r) : 'map';
   return r;
 }
 
@@ -285,16 +287,15 @@ export function leaveInterlude(run: RunState): RunState {
 
 export const restPercent = (r: RunState): number => (r.difficulty >= 2 ? 0.25 : 0.35);
 
-function afterRest(r: RunState, what: string): void {
-  r.restUsed.push(what);
-  r.screen = r.relics.includes('kursbuch') && r.restUsed.length < 2 ? 'rest' : 'map';
-}
+/** Mit dem Kursbuch führt jede der beiden Lageraktionen zurück ans Feuer, bis beide genutzt sind. */
+const afterCamp = (r: RunState): Screen => (r.relics.includes('kursbuch') && r.restUsed.length < 2 ? 'rest' : 'map');
 
 export function restHeal(run: RunState): RunState {
   if (run.screen !== 'rest' || run.restUsed.includes('heal')) return run;
   const r = structuredClone(run);
   for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + Math.ceil(r.maxHp[id]! * restPercent(r)));
-  afterRest(r, 'heal');
+  r.restUsed.push('heal');
+  r.screen = afterCamp(r);
   return r;
 }
 
@@ -302,7 +303,7 @@ export function restTrain(run: RunState): RunState {
   if (run.screen !== 'rest' || run.restUsed.includes('train')) return run;
   const r = structuredClone(run);
   r.restUsed.push('train');
-  r.reward = { title: 'Übung am Feuer', water: 0, boons: offerBoons(r, 3), relics: [], boonTaken: false, relicTaken: false, boss: false };
+  r.reward = { title: 'Übung am Feuer', water: 0, boons: offerBoons(r, 3), relics: [], boonTaken: false, relicTaken: false, boss: false, camp: true };
   r.screen = 'reward';
   return r;
 }

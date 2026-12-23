@@ -62,13 +62,14 @@ export function playBattle(s: BattleState, kind: BotKind, rnd: () => number): Ba
   return s;
 }
 
-export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void): R.RunState {
+export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void): R.RunState {
   let r = R.newRun({ seed, difficulty });
   let x = 1;
   const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
   const health = () => r.team.reduce((a, h) => a + r.hp[h]! / r.maxHp[h]!, 0) / r.team.length;
   const pick = (n: number) => Math.floor(rnd() * n);
   for (let guard = 0; guard < 400; guard++) {
+    onStep?.(r);
     switch (r.screen) {
       case 'map': {
         const nodes = R.availableNodes(r).map((id) => r.map.nodes.find((n) => n.id === id)!);

@@ -389,7 +389,7 @@ function checkEnd(s: BattleState, ev: BattleEvent[]): boolean {
 
 // ---------- Spieleraktion ----------
 
-function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean): void {
+function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean, shields: Map<string, number>): void {
   switch (fx.type) {
     case 'removeBlock': {
       if (target?.side !== 'enemy' || target.hp <= 0) return;
@@ -417,10 +417,10 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           relicEvent(ev, 'korallfaden');
           raw += 5;
         }
-        const had = s.flags['blockBefore'] ?? 0;
         const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked);
         s.stats.damageByHero[actor.uid] = (s.stats.damageByHero[actor.uid] ?? 0) + lost;
-        if (e.hp > 0 && e.block === 0 && had > 0 && e.uid === target?.uid && has(s, 'bruchstein')) {
+        if (e.hp > 0 && e.block === 0 && (shields.get(e.uid) ?? 0) > 0 && has(s, 'bruchstein')) {
+          shields.delete(e.uid);
           relicEvent(ev, 'bruchstein');
           hurt(s, ev, actor.uid, e, 4, 'relic');
         }
@@ -540,12 +540,12 @@ export function useSkill(state: BattleState, a: Action): UseResult {
     actor.jam = false;
     ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'jam' });
   }
-  s.flags['blockBefore'] = target?.side === 'enemy' ? target.block : 0;
+  /** Block vor der Fähigkeit: so zählt auch eine separate Blockentfernung als gebrochener Schild. */
+  const shields = new Map(alive(s.enemies).map((e) => [e.uid, e.block]));
   for (const fx of info.def.effects) {
     if (s.phase !== 'player') break;
-    applyEffect(s, ev, actor, fx, target, group);
+    applyEffect(s, ev, actor, fx, target, group, shields);
   }
-  delete s.flags['blockBefore'];
   return { ok: true, state: s, events: ev };
 }
 
@@ -574,10 +574,14 @@ export function endRound(state: BattleState): StepResult {
     }
   }
 
-  for (const e of alive(s.enemies)) e.block = 0;
+  // Alter Block fällt erst im eigenen Zug. Was ein Verbündeter in dieser Phase gegeben hat, bleibt.
+  const fresh = new Map<string, number>();
   for (const e of s.enemies) {
     if (e.hp <= 0 || !e.intent) continue;
+    e.block = Math.min(e.block, fresh.get(e.uid) ?? 0);
+    const from = ev.length;
     enemyTurn(s, ev, e, e.intent);
+    for (const x of ev.slice(from)) if (x.type === 'block') fresh.set(x.targetId, (fresh.get(x.targetId) ?? 0) + x.amount);
     if (s.phase !== 'player') return { state: s, events: ev };
   }
 

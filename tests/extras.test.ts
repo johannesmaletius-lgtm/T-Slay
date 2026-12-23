@@ -142,3 +142,34 @@ describe('Inhalte sind in sich stimmig', () => {
     expect(text).not.toMatch(/arrakis|caladan|giedi|harkonnen|atreides|fremen|sietch|mentat|spice|salusa|kaitain/i);
   });
 });
+
+describe('Befunde aus James’ technischem Review', () => {
+  const both = { relics: ['bruchstein'], upgrades: { veyr_fragment: 'a' as const } };
+  test('Bruchstein löst bei Flächenschaden für jeden gebrochenen Block aus', () => {
+    const s = act(battle([dummy({ startBlock: 4 }), dummy({ startBlock: 4 })], both), 'veyr_fragment', 'e0');
+    expect(s.enemies.map((e) => e.hp)).toEqual([36, 36]);
+  });
+  test('Bruchstein trifft nur Gegner, deren Block wirklich gebrochen wurde', () => {
+    const s = act(battle([dummy({ startBlock: 4 }), dummy(), dummy({ startBlock: 9 })], both), 'veyr_fragment', 'e0');
+    expect(s.enemies.map((e) => e.hp)).toEqual([36, 36, 40]);
+  });
+  test('Gegnerblock hält bis zum eigenen Zug: Reflexion trifft noch auf alten Block', () => {
+    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy()]), 0, { kind: 'attack', targetId: 'sera', damage: 12 });
+    s.enemies[1]!.block = 8;
+    const n = endRound(act(s, 'veyr_redirect', 'e0')).state;
+    expect([n.enemies[1]!.hp, n.enemies[1]!.block]).toEqual([36, 0]);
+  });
+  test('frischer Schutz eines Verbündeten überlebt den Zug des Geschützten, alter Block nicht', () => {
+    const s = intent(battle([dummy(), dummy()]), 0, { kind: 'guard', targetId: 'e1', amount: 6 });
+    s.enemies[1]!.block = 5;
+    expect(endRound(s).state.enemies[1]!.block).toBe(6);
+  });
+  test('Treffer in der Gegnerphase verbrauchen zuerst den alten Block', () => {
+    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy(), dummy()]), 1, { kind: 'attack', targetId: 'sera', damage: 7 });
+    intent(s, 0, { kind: 'guard', targetId: 'e2', amount: 6 });
+    s.enemies[2]!.block = 5;
+    s.enemies[2]!.hp = 30;
+    const n = endRound(act(s, 'veyr_redirect', 'e1')).state;
+    expect([n.enemies[2]!.hp, n.enemies[2]!.block]).toEqual([30, 4]);
+  });
+});

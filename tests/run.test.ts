@@ -170,3 +170,53 @@ describe('Speichern', () => {
     for (const bad of [null, '', '{', '{"version":0}', '[]', '{"version":1}']) expect(loadRun(bad)).toBeNull();
   });
 });
+
+describe('Befunde aus James’ technischem Review', () => {
+  test('Kursbuch: erst üben, dann ruhen geht genauso wie umgekehrt', () => {
+    const camp = () => { const r = goTo({ ...fresh(), relics: ['kursbuch'] }, 'rest'); for (const id of r.team) r.hp[id] = 5; return r; };
+    let a = R.leaveReward(R.takeBoon(R.restTrain(camp()), 0));
+    expect(a.screen).toBe('rest');
+    expect(R.restTrain(a)).toBe(a);
+    a = R.restHeal(a);
+    let b = R.restTrain(R.restHeal(camp()));
+    b = R.leaveReward(R.takeBoon(b, 0));
+    expect([a.screen, b.screen]).toEqual(['map', 'map']);
+    expect(a.hp['sera']).toBe(b.hp['sera']);
+    expect(Object.keys(a.upgrades)).toHaveLength(1);
+  });
+  test('ohne Kursbuch führt Üben zurück auf die Karte', () => expect(R.leaveReward(R.restTrain(goTo(fresh(), 'rest'))).screen).toBe('map'));
+
+  const good = () => fresh('speicher');
+  const broken: [string, (r: any) => void][] = [
+    ['fehlende Felder', (r) => { for (const k of ['act', 'pos', 'maxHp', 'upgrades', 'relics']) delete r[k]; }],
+    ['unbekannter Bildschirm', (r) => { r.screen = 'casino'; }],
+    ['unbekannter Held', (r) => { r.team[0] = 'niemand'; }],
+    ['LP keine Zahl', (r) => { r.hp.sera = 'viele'; }],
+    ['LP über Maximum', (r) => { r.hp.sera = 999; }],
+    ['Welt außerhalb', (r) => { r.act = 7; }],
+    ['unbekanntes Fundstück', (r) => { r.relics = ['geist']; }],
+    ['unbekannte Verbesserung', (r) => { r.upgrades = { nyra_cut: 'z' }; }],
+    ['Position nicht auf der Karte', (r) => { r.pos = 'nirgends'; }],
+    ['Weg nicht auf der Karte', (r) => { r.path = ['nirgends']; }],
+    ['Kante ins Leere', (r) => { r.map.nodes[0].next = ['nirgends']; }],
+    ['Kampf ohne Kampf', (r) => { r.screen = 'battle'; }],
+    ['Beute ohne Beute', (r) => { r.screen = 'reward'; }],
+    ['Karawane ohne Ware', (r) => { r.screen = 'shop'; }],
+    ['Ereignis ohne Ereignis', (r) => { r.screen = 'event'; }],
+    ['Wasser negativ', (r) => { r.water = -3; }],
+    ['Statistik fehlt', (r) => { delete r.stats; }],
+  ];
+  test.each(broken)('Spielstand abgelehnt: %s', (_, damage) => {
+    const r = JSON.parse(serializeRun(good()));
+    damage(r);
+    expect(loadRun(JSON.stringify(r))).toBeNull();
+  });
+  test('beschädigter Kampf wird abgelehnt', () => {
+    const r = R.enterNode(good(), R.availableNodes(good())[0]!);
+    for (const damage of [(b: any) => delete b.defs, (b: any) => (b.heroes[0].hp = null), (b: any) => (b.enemies = []), (b: any) => (b.enemies[0].defId = 'geist'), (b: any) => delete b.skills]) {
+      const copy = JSON.parse(serializeRun(r));
+      damage(copy.battle);
+      expect(loadRun(JSON.stringify(copy))).toBeNull();
+    }
+  });
+});

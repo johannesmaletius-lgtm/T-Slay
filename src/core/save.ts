@@ -1,17 +1,76 @@
+import { heroById, skillById } from '../content/heroes';
+import { enemyById } from '../content/enemies';
+import { eventById } from '../content/events';
+import { relics } from '../content/relics';
+import { upgradeById } from '../content/upgrades';
+import { worlds } from '../content/worlds';
 import { SAVE_VERSION, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
   return JSON.stringify(r);
 }
 
-/** Gibt nur Spielstände zurück, die zur aktuellen Version passen und vollständig wirken. */
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const int = (v: unknown, min = 0, max = Infinity): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const list = (v: unknown, ok: (x: unknown) => boolean): v is unknown[] => Array.isArray(v) && v.every(ok);
+const dict = (v: unknown, ok: (x: unknown, key: string) => boolean): v is Obj => isObj(v) && Object.entries(v).every(([k, x]) => ok(x, k));
+const known = (table: Obj) => (v: unknown): boolean => typeof v === 'string' && Object.hasOwn(table, v);
+
+const isRelic = (v: unknown): boolean => relics.some((x) => x.id === v);
+const isUpgradeMap = (v: unknown): boolean => dict(v, (x, k) => Object.hasOwn(upgradeById, `${k}_${String(x)}`));
+const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
+const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.every((k) => int(v[k])) && ['energyByHero', 'usesBySkill', 'damageByHero'].every((k) => isCounter(v[k]));
+
+function isMap(m: unknown): boolean {
+  if (!isObj(m) || !int(m['layers'], 1) || !Array.isArray(m['nodes']) || m['nodes'].length === 0) return false;
+  const ids = new Set(m['nodes'].map((n: unknown) => (isObj(n) ? n['id'] : undefined)));
+  return m['nodes'].every((n: unknown) => isObj(n) && typeof n['id'] === 'string' && int(n['layer']) && Number.isFinite(n['col']) && ['battle', 'elite', 'rest', 'event', 'shop', 'boss'].includes(String(n['type'])) && list(n['next'], (x) => ids.has(x)));
+}
+
+function isBattle(b: unknown, team: unknown[]): boolean {
+  if (!isObj(b) || !isObj(b['defs']) || !['player', 'won', 'lost'].includes(String(b['phase']))) return false;
+  const defs = b['defs'];
+  const unit = (u: unknown): u is Obj => isObj(u) && typeof u['uid'] === 'string' && typeof u['name'] === 'string' && int(u['slot']) && int(u['maxHp'], 1) && int(u['hp'], 0, u['maxHp']) && int(u['block']);
+  const heroes = list(b['heroes'], (u) => unit(u) && team.includes(u['defId']) && int(u['wound']) && typeof u['jam'] === 'boolean');
+  const enemies = list(b['enemies'], (u) => unit(u) && known(enemyById)(u['defId']) && Object.hasOwn(defs, u['uid'] as string) && int(u['step']) && (u['intent'] === null || (isObj(u['intent']) && typeof u['intent']['kind'] === 'string')));
+  return heroes && enemies && (b['heroes'] as unknown[]).length === team.length && (b['enemies'] as unknown[]).length > 0
+    && dict(defs, (d) => isObj(d) && Array.isArray(d['script']) && d['script'].length > 0)
+    && dict(b['skills'], (x, k) => Object.hasOwn(skillById, k) && isObj(x) && typeof x['readyRound'] === 'number' && int(x['uses']))
+    && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
+    && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isCounter(b['flags']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
+}
+
+const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean'
+  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
+const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price']) && typeof x['sold'] === 'boolean' && (x['kind'] === 'relic' ? isRelic(x['id']) : x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'heal' && int(x['amount'])));
+
+function isRun(r: unknown): r is RunState {
+  if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
+  const team = r['team'], map = r['map'], maxHp = r['maxHp'], hp = r['hp'];
+  if (!list(team, known(heroById)) || team.length === 0 || !isMap(map)) return false;
+  const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
+  if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;
+  if (!int(r['difficulty'], 0, 5) || !int(r['act'], 0, worlds.length - 1) || !int(r['water']) || !int(r['fights'])) return false;
+  if (!(r['pos'] === null || nodes.includes(r['pos'] as string)) || !list(r['path'], (x) => nodes.includes(x as string))) return false;
+  if (!isUpgradeMap(r['upgrades']) || !list(r['relics'], isRelic) || !Array.isArray(r['restUsed']) || !list(r['seenEvents'], known(eventById))) return false;
+  if (!(r['pending'] === null || isObj(r['pending'])) || !isStats(r['stats'], ['battles', 'rounds', 'waterEarned', 'hpLost'])) return false;
+  switch (r['screen']) {
+    case 'battle': return isBattle(r['battle'], team) && ['easy', 'normal', 'elite', 'boss'].includes(String(r['battleTier']));
+    case 'reward': return isReward(r['reward']);
+    case 'shop': return isShop(r['shop']);
+    case 'event': return known(eventById)(r['eventId']) && (r['eventChoice'] === null || int(r['eventChoice'], 0, eventById[r['eventId'] as string]!.choices.length - 1));
+    case 'map': case 'rest': case 'interlude': case 'won': case 'lost': return true;
+    default: return false;
+  }
+}
+
+/** Gibt nur vollständige Spielstände der aktuellen Version zurück. Alles andere wird abgelehnt, nie repariert. */
 export function loadRun(text: string | null): RunState | null {
   if (!text) return null;
   try {
-    const r = JSON.parse(text) as Partial<RunState>;
-    if (r?.version !== SAVE_VERSION || !r.map?.nodes?.length || !r.team?.length || !r.hp || !r.screen) return null;
-    if (r.screen === 'battle' && !r.battle?.heroes) return null;
-    return r as RunState;
+    const r: unknown = JSON.parse(text);
+    return isRun(r) ? r : null;
   } catch {
     return null;
   }

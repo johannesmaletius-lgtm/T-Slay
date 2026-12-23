@@ -31,7 +31,7 @@ const SUN: RGB = [246, 194, 28];
 const FADE_MS = 600;
 const FRAME_MS = 1000 / 30;
 /** Obergrenze für Gerätepixel pro Bogen, damit große 4K-Fenster nicht ausufern. */
-const MAX_PIXELS = 5_400_000;
+const MAX_PIXELS = 4_000_000;
 
 // ---------------------------------------------------------------- Rechenhilfen
 
@@ -252,7 +252,9 @@ class Press {
     this.linesB = makeScreen('line', t(12), -1, 2);
     this.linesV = makeScreen('line', t(5), 1, 0);
     this.scratch = document.createElement('canvas');
-    this.scratch.width = this.scratch.height = 1;
+    // Gleich groß genug für fast alle Bögen, spart wiederholtes Neuanlegen
+    this.scratch.width = Math.ceil((W + 40) * dpr);
+    this.scratch.height = Math.ceil((H * 0.74 + 40) * dpr);
     this.sg = this.scratch.getContext('2d', { willReadFrequently: true })!;
   }
 
@@ -856,7 +858,7 @@ function sahr(p: Press): Scene {
   halo.addColorStop(1, css(SUN, 0));
   g.fillStyle = halo;
   g.fillRect(-m, -m, W + 2 * m, H + 2 * m);
-  const skyBox: Box = [-m, -m, W + m, p.y(0.7)];
+  const skyBox: Box = [-m, p.y(0.17), W + m, p.y(0.63)];
   p.plate(sky, p.field(skyBox, 5, (x, y) => {
     const v = y / H;
     const n = fbm(x / p.u(520), y / p.u(90) + 4, 4);
@@ -882,7 +884,7 @@ function sahr(p: Press): Scene {
   // Monolith und ferne Dünen
   const mid = p.sheet(m, m);
   const d = mid.g;
-  const mx = p.x(wide ? 0.578 : 0.54);
+  const mx = cx + p.u(wide ? 19 : -14);
   const tilt = wide ? 0.12 : 0.075;
   const mw = p.u(156);
   const side = p.u(46);
@@ -940,6 +942,7 @@ function sahr(p: Press): Scene {
     fall: number;
     fill: string;
     rim: number;
+    box: Box;
   }
   // Lange S-Schwünge statt Spitzen
   const sweep = (x0: number, x1: number, y0: number, y1: number, roll: number) =>
@@ -955,14 +958,14 @@ function sahr(p: Press): Scene {
   const spineB = p.x(0.12);
   const bend = wide ? 1 : 1.9;
   const dunes: Dune[] = [
-    { top: topFar, spine: () => -W, lit: 0.2, fall: 3, fill: '#2b261f', rim: 0.18 },
+    { top: topFar, spine: () => -W, lit: 0.2, fall: 3, fill: '#2b261f', rim: 0.18, box: [p.x(0.2), p.y(0.56), W + m, p.y(0.71)] },
     {
       top: topA,
       spine: (y) => {
         const v = (y - topA(spineA)) / H;
         return spineA - W * (1.25 * bend * Math.pow(Math.max(0, v), 1.12) + 0.008 * Math.sin(v * 24));
       },
-      lit: 0.42, fall: 0.34, fill: '#1c1815', rim: 0.3,
+      lit: 0.42, fall: 0.34, fill: '#1c1815', rim: 0.3, box: [p.x(0.28), p.y(0.46), W + m, p.y(0.72)],
     },
     {
       top: topB0,
@@ -970,14 +973,14 @@ function sahr(p: Press): Scene {
         const v = (y - topB0(spineB)) / H;
         return spineB + W * (1.62 * bend * Math.pow(Math.max(0, v), 1.24) + 0.016 * Math.sin(v * 22));
       },
-      lit: 0.56, fall: 0.3, fill: '#14110f', rim: 0.5,
+      lit: 0.56, fall: 0.3, fill: '#14110f', rim: 0.5, box: [-m, p.y(0.43), W + m, p.y(0.72)],
     },
   ];
   dunes.forEach((dn, k) => {
     const shape = below(W, m, H, dn.top);
     d.fillStyle = dn.fill;
     d.fill(shape);
-    const box: Box = [-m, p.y(0.44), W + m, p.y(0.8)];
+    const box: Box = dn.box;
     const shade = p.field(box, 4, (x, y) => {
       const depth = (y - dn.top(x)) / H;
       if (depth < -0.02) return 0;
@@ -1022,7 +1025,7 @@ function sahr(p: Press): Scene {
   gg.addColorStop(1, '#0d0c0b');
   f.fillStyle = gg;
   f.fill(shape);
-  const gBox: Box = [0, p.y(0.66), W, p.y(0.84)];
+  const gBox: Box = [0, p.y(0.665), W, p.y(0.82)];
   const gTone = p.field(gBox, 3, (x, y) => {
     const depth = (y - ground(x)) / H;
     if (depth < -0.01) return 0;
@@ -1302,7 +1305,7 @@ function noctum(p: Press): Scene {
       { sheet: mid, ax: 8, ay: 1, period: 80, phase: 0 },
       still(front),
     ],
-    glows: [{ x: lampX, y: lampY, r: p.u(34), period: 3.6, color: SUN, layer: 2 }],
+    glows: [{ x: lampX, y: lampY, r: p.u(22), period: 3.6, color: SUN, layer: 2 }],
     weather: 'soot',
   };
 }
@@ -1322,33 +1325,33 @@ function walkers(g: Ctx, x: number, y: (x: number) => number, h: number): void {
     g.arc(ox + a * h, oy - b * h, r * h, 0, TAU);
     g.fill();
   };
-  // Kael: breit, Schild
+  // Kael: breit, Schulterplatte, Rundschild
   let ox = x;
   let oy = y(ox);
-  poly(ox, oy, [[-0.17, 0], [-0.24, 0.55], [-0.26, 0.8], [-0.1, 0.86], [0.12, 0.84], [0.22, 0.74], [0.17, 0.5], [0.16, 0], [0.04, 0], [0.01, 0.34], [-0.04, 0]]);
-  head(ox, oy, 0, 0.93, 0.085);
-  poly(ox, oy, [[0.14, 0.1], [0.32, 0.14], [0.37, 0.42], [0.32, 0.72], [0.14, 0.76]]);
-  // Nyra: schmal, zwei Klingen, Schal
-  ox = x + h * 0.86;
+  poly(ox, oy, [[-0.2, 0], [-0.27, 0.42], [-0.29, 0.74], [-0.2, 0.86], [-0.07, 0.88], [0.1, 0.87], [0.22, 0.78], [0.2, 0.42], [0.2, 0], [0.06, 0], [0.02, 0.36], [-0.03, 0.36], [-0.06, 0]]);
+  head(ox, oy, 0.01, 0.93, 0.085);
+  head(ox, oy, 0.25, 0.46, 0.24);
+  // Nyra: Ausfallschritt, wehender Schal, Klinge
+  ox = x + h * 0.98;
   oy = y(ox);
-  poly(ox, oy, [[-0.17, 0], [-0.1, 0.42], [-0.1, 0.8], [0.09, 0.82], [0.1, 0.44], [0.2, 0], [0.12, 0], [0.0, 0.36], [-0.09, 0]]);
-  head(ox, oy, 0.02, 0.91, 0.075);
-  poly(ox, oy, [[0.0, 0.86], [-0.24, 0.8], [-0.44, 0.62], [-0.4, 0.8], [-0.2, 0.92], [0.0, 0.94]]);
-  poly(ox, oy, [[0.07, 0.72], [0.24, 0.56], [0.52, 0.66], [0.25, 0.5], [0.05, 0.62]]);
+  poly(ox, oy, [[-0.26, 0], [-0.12, 0.32], [-0.1, 0.56], [-0.09, 0.8], [-0.02, 0.88], [0.07, 0.88], [0.12, 0.78], [0.1, 0.52], [0.18, 0.3], [0.2, 0], [0.1, 0], [0.06, 0.28], [0.0, 0.4], [-0.06, 0.26], [-0.16, 0]]);
+  head(ox, oy, 0.04, 0.93, 0.075);
+  poly(ox, oy, [[0.06, 0.8], [-0.12, 0.76], [-0.32, 0.62], [-0.5, 0.66], [-0.36, 0.78], [-0.16, 0.9], [0.02, 0.94]]);
+  poly(ox, oy, [[0.04, 0.8], [0.12, 0.78], [0.26, 0.6], [0.52, 0.74], [0.29, 0.53], [0.21, 0.52], [0.06, 0.66]]);
   // Veyr: hoher Mantel, drei Splitter
-  ox = x + h * 1.72;
+  ox = x + h * 1.88;
   oy = y(ox);
-  poly(ox, oy, [[-0.21, 0], [-0.13, 0.5], [-0.13, 0.88], [-0.05, 0.95], [0.07, 0.95], [0.13, 0.86], [0.12, 0.5], [0.17, 0]]);
-  head(ox, oy, 0.01, 1.02, 0.07);
-  poly(ox, oy, [[0.26, 0.86], [0.31, 0.95], [0.34, 0.84], [0.29, 0.76]]);
-  poly(ox, oy, [[0.35, 0.66], [0.39, 0.73], [0.41, 0.63], [0.38, 0.58]]);
-  poly(ox, oy, [[0.25, 1.08], [0.28, 1.14], [0.31, 1.07], [0.28, 1.02]]);
+  poly(ox, oy, [[-0.23, 0], [-0.15, 0.46], [-0.15, 0.82], [-0.06, 0.94], [0.08, 0.94], [0.15, 0.82], [0.13, 0.46], [0.19, 0]]);
+  head(ox, oy, 0.02, 1.01, 0.075);
+  poly(ox, oy, [[0.27, 0.86], [0.32, 0.96], [0.36, 0.85], [0.31, 0.74]]);
+  poly(ox, oy, [[0.38, 0.64], [0.42, 0.72], [0.45, 0.62], [0.41, 0.55]]);
+  poly(ox, oy, [[0.27, 1.1], [0.31, 1.17], [0.34, 1.09], [0.3, 1.03]]);
   // Sera: Kragen und runder Wasserbehälter
-  ox = x + h * 2.66;
+  ox = x + h * 2.82;
   oy = y(ox);
-  poly(ox, oy, [[-0.13, 0], [-0.13, 0.48], [-0.16, 0.76], [0.02, 0.86], [0.16, 0.74], [0.12, 0.48], [0.13, 0], [0.04, 0], [0.0, 0.32], [-0.04, 0]]);
-  head(ox, oy, 0.03, 0.88, 0.085);
-  head(ox, oy, -0.2, 0.6, 0.15);
+  poly(ox, oy, [[-0.15, 0], [-0.15, 0.44], [-0.19, 0.72], [-0.08, 0.86], [0.08, 0.88], [0.18, 0.74], [0.14, 0.44], [0.15, 0], [0.05, 0], [0.02, 0.3], [-0.02, 0.3], [-0.05, 0]]);
+  head(ox, oy, 0.03, 0.91, 0.1);
+  head(ox, oy, -0.24, 0.6, 0.18);
 }
 
 function title(p: Press): Scene {
@@ -1364,7 +1367,7 @@ function title(p: Press): Scene {
   const sky = p.sheet(m, m);
   p.vfill(sky, [
     [0, '#0f0f10'],
-    [0.5, '#17171a'],
+    [0.5, '#171718'],
     [0.82, '#24221f'],
     [1, '#111112'],
   ]);
@@ -1400,7 +1403,7 @@ function title(p: Press): Scene {
   // Ein einziger Koloss mit schmalem Lichtspalt
   const mid = p.sheet(m, m);
   const d = mid.g;
-  const gx = p.x(wide ? 0.745 : 0.69);
+  const gx = cx + p.u(wide ? 142 : 120);
   const U = (v: number): number => p.u(v * (wide ? 1 : 0.72));
   const foot = ridgeY + 30;
   const top = p.y(wide ? 0.045 : 0.335);
@@ -1480,7 +1483,9 @@ function title(p: Press): Scene {
     t.fill(ray);
   }, { screen: p.dots, from: SUN, box: [gx - U(200), ridgeY - 12, gx + U(30), H] });
   f.fillStyle = '#0a0a0b';
-  walkers(f, p.x(wide ? 0.468 : 0.205), (x) => line(x) + 1.5, p.u(wide ? 54 : 42));
+  // Figuren stehen immer vor der Sonne, knapp innerhalb der Sehne auf Grathöhe
+  const chord = Math.sqrt(Math.max(0, r * r - (ridgeY - cy) ** 2));
+  walkers(f, cx - chord + p.u(12), (x) => line(x) + 1.5, p.u(wide ? 53 : 42));
   topShade(p, front, 0.5);
   p.grain(front, 0.8);
 
@@ -1585,7 +1590,7 @@ interface Stage {
 export function createBackdrop(host: HTMLElement): Backdrop {
   const air = document.createElement('canvas');
   air.setAttribute('aria-hidden', 'true');
-  air.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
+  air.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   const ag = air.getContext('2d')!;
   host.appendChild(air);
 
@@ -1636,7 +1641,7 @@ export function createBackdrop(host: HTMLElement): Backdrop {
     const root = document.createElement('div');
     root.setAttribute('aria-hidden', 'true');
     root.dataset.backdrop = id;
-    root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0';
+    root.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
     for (const l of scene.layers) {
       const { cv, mx, my } = l.sheet;
       cv.setAttribute('aria-hidden', 'true');
