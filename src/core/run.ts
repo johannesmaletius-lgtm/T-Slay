@@ -1,5 +1,5 @@
 /** Run-Logik: Karte, Belohnungen, Lager, Karawane, Ereignisse. Rein und seriell speicherbar. */
-import { heroById, heroes, loadout, skillById, startTeam } from '../content/heroes';
+import { heroById, heroes, loadout, startTeam } from '../content/heroes';
 import { altById, alternatives } from '../content/alternatives';
 import { contracts } from '../content/contracts';
 import { BAG_SIZE, items as allItems } from '../content/items';
@@ -10,7 +10,7 @@ import { relics as allRelics } from '../content/relics';
 import { enemyById } from '../content/enemies';
 import { sectionNames, worlds, type Tier } from '../content/worlds';
 import { eventById, events, type Outcome } from '../content/events';
-import { createBattle } from './battle';
+import { createBattle, resolveSkill } from './battle';
 import { generateExpedition, generateMap, sectionAt, type RunMap } from './map';
 import { hashSeed, pick, randInt, shuffle } from './rng';
 import type { BattleState, EnemyDef, Move } from './types';
@@ -307,9 +307,6 @@ function fightDefs(r: RunState, ids: string[], tier: Tier): EnemyDef[] {
   });
 }
 
-/** Der Boss dieser Welt mit seinen echten Werten, damit die Karte nichts anderes sagt als der Kampf. */
-export const bossDefs = (r: RunState): EnemyDef[] => fightDefs(r, bossOf(r), 'boss');
-
 function startBattle(r: RunState, tier: Tier, fixed?: string[]): void {
   // Auch vor einem Boss wird gewürfelt, sonst liefe der Run danach mit anderen Zahlen weiter als bisher.
   const rolled = fixed ?? (tier === 'normal' ? sectionSet(r) : undefined) ?? pick(r, normalSets(r, tier)), ids = tier === 'boss' ? bossOf(r) : rolled;
@@ -402,10 +399,13 @@ function advanceQuest(r: RunState, b: BattleState, tier: Tier): boolean {
 /** Die ausgerüsteten Fähigkeiten eines Helden im Run. */
 export const skillsOfHero = (r: RunState, heroId: string) => loadout(heroId, r.learned);
 
+/** Nachhall braucht mindestens zwei Einsätze je Kampf. Es zählt die gelernte Fassung. */
+const canEcho = (r: RunState, skillId: string): boolean => (resolveSkill(skillId, r.upgrades)!.maxUsesPerBattle ?? 2) > 1;
+
 /** `taken` liegt schon als Karte aus. */
 function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {
   const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h)).filter((s) => !r.mods?.[s.id] && !taken.includes(s.id)));
-  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => m.id !== 'nachhall' || (s.maxUsesPerBattle ?? 2) > 1)).id }));
+  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => m.id !== 'nachhall' || canEcho(r, s.id))).id }));
 }
 
 /** Was ein Tausch bewirkt: `off` liegt gerade im Platz, `on` kommt hinein. `back` heißt zurück zur Starttechnik. */
@@ -491,9 +491,9 @@ function raiseMax(r: RunState, amount: number): void {
 export const equipped = (r: RunState, skillId: string): boolean => r.team.some((h) => skillsOfHero(r, h).some((s) => s.id === skillId));
 /** Wirkt diese Verbesserung noch? Je Fähigkeit gilt nur eine, eine zweite hätte keinen oder den falschen Effekt. */
 export const canUpgrade = (r: RunState, upgradeId: string): boolean => { const { skillId } = upgradeById[upgradeId]!; return equipped(r, skillId) && !r.upgrades[skillId]; };
-/** Wirkt diese Gravur? Nachhall braucht mindestens zwei Einsätze je Kampf. */
+/** Wirkt diese Gravur? */
 export const canEngrave = (r: RunState, m: Engraving): boolean =>
-  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || (skillById[m.skillId]!.maxUsesPerBattle ?? 2) > 1);
+  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || canEcho(r, m.skillId));
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];

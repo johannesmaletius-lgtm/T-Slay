@@ -213,6 +213,19 @@ describe('Nebenaufgaben und Gravuren', () => {
       for (const m of r.reward!.mods!) if (m.mod === 'nachhall') expect(m.skillId).not.toBe('sera_reserve');
     }
   });
+
+  // Wer die Technik zweimal einsetzen kann, hat etwas vom Nachhall. Es zählt die gelernte Fassung, nicht die Grundfassung.
+  const twice: [skill: string, learned: string[]][] = [['sera_reserve', []], ['sera_kreislaufritual', ['sera_kreislaufritual']]];
+  test.each(twice)('Nachhall auf %s erst mit der Verbesserung auf zwei Einsätze', (skillId, learned) => {
+    const echo = { skillId, mod: 'nachhall' as const };
+    const plain = { ...fresh(), learned }, better = { ...plain, upgrades: { [skillId]: 'b' as const } };
+    expect(R.canEngrave(plain, echo)).toBe(false);
+    expect(R.canEngrave({ ...plain, upgrades: { [skillId]: 'a' as const } }, echo)).toBe(false);
+    expect(R.canEngrave(better, echo)).toBe(true);
+    const offered = (more: Partial<R.RunState>) => Array.from({ length: 120 }, (_, i) => win(at('elite', { ...forced('unversehrt'), ...more, rng: i * 31 + 5 })).reward!.mods!).flat().some((m) => m.skillId === skillId && m.mod === 'nachhall');
+    expect(offered({ learned })).toBe(false);
+    expect(offered({ learned, upgrades: { [skillId]: 'b' } })).toBe(true);
+  });
 });
 
 describe('Spielstände', () => {

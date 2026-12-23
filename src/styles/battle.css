@@ -466,7 +466,6 @@
 /* Tutorial bleibt bewusst ausführlich. Keine Änderung an Zielwahl, Regeln oder Trefferwerten. */
 .compact-name, .compact-guard, .rule-short, .brief-effects, .relic-summary { display: none; }
 .compact-battle main > .battle .full-name,
-.compact-battle main > .battle .flank-detail,
 .compact-battle main > .battle .title .grade,
 .compact-battle main > .battle .tag .note,
 .compact-battle main > .battle .gaze span,

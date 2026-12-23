@@ -146,7 +146,7 @@ export class App {
     const begin = (mode: R.RunMode) => { this.run = run; this.muster(Math.min(first?.d ?? 0, R.maxDifficulty[mode]), mode); };
     this.back.setScene('maren');
     const view = new Training({
-      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, world: (scene) => { this.back.setScene(scene); setMood(scene); }, tools: () => this.menuButton(),
+      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tools: () => this.menuButton(),
       later: first ? 'Direkt aufbrechen' : 'Zurück',
       ways: () => (first || !run
         ? [way('Expedition', () => begin('expedition'), true, 'expedition'), way('Kurzer Run', () => begin('kurz'), false, 'kurz'), ...(first ? [] : [way('Zum Titel', back, false)])]

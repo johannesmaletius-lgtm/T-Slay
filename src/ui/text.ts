@@ -4,8 +4,8 @@ import { worlds } from '../content/worlds';
 import type { ContractDef } from '../content/contracts';
 import { heroById, ownerOf } from '../content/heroes';
 import { expeditionFoes, restPercent, type Push, type RunState } from '../core/run';
-import { FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
-import type { BattleState, Bonus, Effect, EnemyDef, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
+import { facedDamage, FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
+import type { BattleState, Bonus, Effect, EnemyDef, EnemyUnit, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
 
@@ -179,6 +179,14 @@ export function intentSentence(s: BattleState, it: Intent): string {
   }
 }
 
+/** Dieselbe Absicht mit dem Schaden, der beim jetzigen Blick ankommt. Warum er sich ändert, sagt sie nicht. */
+export function facedSentence(s: BattleState, u: EnemyUnit): string {
+  const it = u.intent;
+  if (!it) return '';
+  const hits = it.kind === 'sweep' || (it.kind === 'attack' && !it.targetId.startsWith('e'));
+  return intentSentence(s, hits ? { ...it, damage: facedDamage(s, u, it.damage) } : it);
+}
+
 export const statusInfo: Record<string, { name: string; text: string }> = {
   marked: { name: 'Markiert', text: `Der nächste direkte Treffer macht +${MARK_BONUS} Schaden und verbraucht die Marke.` },
   wound: { name: 'Wunde', text: `Verliert am Rundenende ${WOUND_DAMAGE} LP, ${WOUND_TICKS} Runden lang. Block hilft nicht.` },
@@ -260,25 +268,14 @@ export function traits(d: EnemyDef): Trait[] {
   return out;
 }
 
-/** Kurze Erklärung der wichtigsten Regel zu Beginn eines Bosskampfs. */
+/** Der eine Satz zu Beginn eines Kampfs, in dem Verstärkung droht. Bosse verraten nichts: Man lernt sie im Kampf kennen. */
 export function openingHint(defs: EnemyDef[]): string {
-  if (defs.some((d) => d.flank)) return `Wohin ihr schaut, trifft euch ${FACING_GUARD} Schaden weniger. Gezielte Aktionen drehen euch zum Ziel.`;
-  const caller = defs.find((d) => d.summon), sworn = defs.find((d) => d.tier === 'boss' && hasPartner(d, defs));
-  if (caller) return `Bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP kommt Verstärkung. Der Ruf kostet einen Angriff.`;
-  const tide = defs.find((d) => d.sluice), load = tide?.script.find((m) => m.kind === 'charge');
-  if (tide && load?.kind === 'charge') return `Lädt er die Flut, brechen ${load.threshold} LP Schaden sie ganz. Oder ihr öffnet für ${tide.sluice!.cost} Energie die Schleuse: Welle −${tide.sluice!.less} für jeden.`;
-  if (sworn) return `Fällt einer, bekommt der andere einmalig ${both(sworn.oath!.hp, sworn.oath!.strength)}.`;
-  return '';
+  const caller = defs.find((d) => d.summon && d.tier !== 'boss');
+  return caller ? `Bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP kommt Verstärkung. Der Ruf kostet einen Angriff.` : '';
 }
 
-/** Dieselbe Regel in einem Satz, damit man schon auf der Karte planen kann. */
-export function bossRule(defs: EnemyDef[]): string {
-  const tide = defs.find((d) => d.sluice), load = tide?.script.find((m) => m.kind === 'charge'), caller = defs.find((d) => d.summon);
-  if (tide && load?.kind === 'charge') return `Lädt eine Flut: ${load.threshold} LP Schaden brechen sie, ${tide.sluice!.cost} Energie schwächt sie.`;
-  if (defs.some((d) => d.flank)) return 'Greift von zwei Seiten an. Der Blick schützt nur eine.';
-  if (caller) return `Ruft Verstärkung bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP.`;
-  return defs.some((d) => hasPartner(d, defs)) ? 'Fällt einer, wird der andere stärker.' : '';
-}
+/** Was das Handbuch über einen Gegner sagt. Bei Bossen nichts außer Name, Bild und LP. */
+export const bookEntry = (d: EnemyDef): { line: string; script: EnemyDef['script']; traits: Trait[] } | null => (d.tier === 'boss' ? null : { line: d.line, script: d.script, traits: traits(d) });
 
 /** Was Gegner der Expedition je Welt zusätzlich haben. */
 export function pushText(): string[] {
@@ -286,10 +283,10 @@ export function pushText(): string[] {
   return worlds.map((w, i) => `${w.name}: Gegner ${more(expeditionFoes[i]!.foe)}, Boss ${more(expeditionFoes[i]!.boss)}.`);
 }
 
-/** Der erste Gegner, dessen Eigenart noch niemand erklärt hat. */
+/** Der erste Gegner, dessen Eigenart noch niemand erklärt hat. Bosse bleiben unerklärt. */
 export function introduce(defs: EnemyDef[], met: readonly string[]): { id: string; text: string } | null {
   for (const d of defs) {
-    const own = met.includes(d.id) ? undefined : traits({ ...d, oath: hasPartner(d, defs) ? d.oath : undefined, scriptAlone: undefined })[0];
+    const own = d.tier === 'boss' || met.includes(d.id) ? undefined : traits({ ...d, oath: hasPartner(d, defs) ? d.oath : undefined, scriptAlone: undefined })[0];
     if (own) return { id: d.id, text: `${d.name}, ${own.name}: ${own.text}` };
   }
   return null;

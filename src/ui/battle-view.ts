@@ -1,5 +1,5 @@
 import {
-  alive, bonusOf, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -14,7 +14,7 @@ import { icon } from './art/icons';
 import { clear, h } from './dom';
 import { help, describeBattleSkill } from './context-help';
 import { sfx } from './sound';
-import { bonusNote, describeSkill, flankText, hasPartner, intentSentence, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits } from './text';
+import { bonusNote, bookEntry, describeSkill, facedSentence, flankText, hasPartner, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits } from './text';
 
 export interface BattleViewOptions {
   state: BattleState;
@@ -100,7 +100,7 @@ export class BattleView {
     this.s.enemies.forEach((u) => this.addFoe(u));
     this.stage.append(this.threads, team, this.foes, this.sluice, this.banner, this.info);
     if (this.s.facing) {
-      const side = (to: Flank) => h('button', { type: 'button', 'data-to': to, 'aria-label': `Blick nach ${flankText[to]}`, title: `Blick nach ${flankText[to]}`, ...help('Blickrichtung', `Schaut ihr nach ${flankText[to]}, macht ein Angriff von dort ${FACING_GUARD} Schaden weniger. Angriffe aus dem Rücken treffen voll. Die Richtung lässt sich in jeder Runde gezielt festlegen.`), onclick: () => this.turn(to) }, h('i', { html: icon('arrow') }), h('span', to === 'left' ? 'Links' : 'Rechts'));
+      const side = (to: Flank) => h('button', { type: 'button', 'data-to': to, 'aria-label': `Blick nach ${flankText[to]}`, title: `Blick nach ${flankText[to]}`, ...help('Blickrichtung', `Dreht die Gruppe nach ${flankText[to]}. Kostet keine Energie. Die Zahlen über Helden und Gegnern zeigen sofort, was sich ändert.`), onclick: () => this.turn(to) }, h('i', { html: icon('arrow') }), h('span', to === 'left' ? 'Links' : 'Rechts'));
       this.gaze = h('div.gaze', { role: 'group', 'aria-label': 'Blickrichtung', title: 'Pfeiltasten links und rechts' }, side('left'), h('small', 'Blick'), side('right'));
       this.stage.classList.add('flanks');
       this.stage.append(this.gaze);
@@ -305,8 +305,6 @@ export class BattleView {
     this.s = r.state;
     this.o.onChange(this.s);
     this.sync();
-    // Ein Blickwechsel ist sofort fertig (keine Trefferanimation), auch der Coach darf reagieren.
-    this.o.onSettled?.();
   }
 
   /** Schleuse öffnen: eine Teamaktion, deshalb ohne Held und ohne Ziel. */
@@ -428,7 +426,7 @@ export class BattleView {
       e.root.setAttribute('aria-label', this.describeUnit(u, f));
       e.root.dataset.helpTitle = u.name;
       e.root.dataset.help = [this.describeUnit(u, f), ...[...e.status.querySelectorAll<HTMLElement>('[title]')].map(x => x.title),
-        ...(u.side === 'enemy' ? traits(this.s.defs[u.uid]!).map(t => t.name + ': ' + t.text) : skillsOf(s, u.defId).map(k => { const i = skillInfo(s, k.id); return i.def.name + ': ' + describeBattleSkill(i, s.energy, this.whyNot(k.id)); }))].join('\n\n');
+        ...(u.side === 'enemy' ? (bookEntry(this.s.defs[u.uid]!)?.traits ?? []).map(t => t.name + ': ' + t.text) : skillsOf(s, u.defId).map(k => { const i = skillInfo(s, k.id); return i.def.name + ': ' + describeBattleSkill(i, s.energy, this.whyNot(k.id)); }))].join('\n\n');
     }
     this.renderTop();
     this.renderHud();
@@ -446,7 +444,7 @@ export class BattleView {
       const faction = factionFor(u.defId); if (faction) parts.push(faction.name);
       if (u.marked) parts.push('markiert');
       if (u.strength) parts.push(`verstärkt um ${u.strength}`);
-      if (u.intent) parts.push(intentSentence(this.s, u.intent) + this.flankNote(u, u.intent));
+      if (u.intent) parts.push(facedSentence(this.s, u) + this.noteSentence(u, u.intent));
     } else {
       if (u.wound) parts.push(`Wunde für ${u.wound} ${u.wound === 1 ? 'Runde' : 'Runden'}`);
       if (u.jam) parts.push('gestört');
@@ -466,12 +464,9 @@ export class BattleView {
     return it.bonus && !it.targetId.startsWith('e') ? bonusNote(it.bonus, bonusOf(this.s, u)) : '';
   }
 
-  private flankNote(u: EnemyUnit, it: Intent): string {
+  private noteSentence(u: EnemyUnit, it: Intent): string {
     const note = this.intentNote(u, it);
-    if (note) return `. ${note[0]!.toUpperCase()}${note.slice(1)}`;
-    const flank = this.s.defs[u.uid]!.flank;
-    if (!this.s.facing || !flank || (it.kind !== 'attack' && it.kind !== 'sweep')) return '';
-    return this.s.facing === flank ? `. Von ${flankText[flank]}, ihr schaut hin: nur ${facedDamage(this.s, u, it.damage)} Schaden` : `. Von ${flankText[flank]}, in euren Rücken: voller Schaden`;
+    return note && `. ${note[0]!.toUpperCase()}${note.slice(1)}`;
   }
 
   private setHp(e: UnitEls, hp: number, max: number): void {
@@ -505,7 +500,9 @@ export class BattleView {
       if (u.marked) list.push(['marked', '']);
       if (u.strength > 0) list.push(['strength', `+${u.strength}`]);
       const def = this.s.defs[u.uid]!;
-      if (u.hp > 0 && u.oath !== 'done' && hasPartner(def, Object.values(this.s.defs))) list.push([u.oath === 'due' ? 'oath st-due' : 'oath', '']);
+      // Bei Bossen fällt der Eid erst auf, wenn er greift.
+      const boss = def.tier === 'boss';
+      if (u.hp > 0 && (boss ? u.oath === 'due' : u.oath !== 'done') && hasPartner(def, Object.values(this.s.defs))) list.push([u.oath === 'due' ? 'oath st-due' : 'oath', '', boss ? 'Gleich passiert etwas.' : undefined]);
       if (u.hp > 0 && def.bounty) list.push(['bounty', `+${def.bounty}`, `${def.bounty} Wasser extra, wenn ihr ihn vor dem Rückzug besiegt`]);
       if (u.hp > 0 && def.reacts) {
         // Wer jetzt noch einmal trifft, löst die Antwort aus.
@@ -556,20 +553,17 @@ export class BattleView {
     else if (it.kind === 'flee') sub = 'zieht ab';
     else sub = it.broken ? 'aus dem Takt' : 'wartet';
     const note = this.intentNote(u, it), flank = this.s.defs[u.uid]!.flank;
-    const flankDetail = hits && !own && flank && this.s.facing ? (this.s.facing === flank ? ` · im Blick −${FACING_GUARD}` : ' · im Rücken') : '';
-    e.tag.classList.toggle('faced', hits && !!flank && this.s.facing === flank);
-    const marker = flankDetail && this.s.facing === flank ? `<i class="compact-guard">${icon('block')}</i>` : '';
+    const guarded = hits && !own && !!flank && this.s.facing === flank;
+    e.tag.classList.toggle('faced', guarded);
+    const marker = guarded ? `<i class="compact-guard">${icon('block')}</i>` : '';
     const variable = note ? `<i class="compact-guard">${icon(it.kind === 'attack' && it.order ? 'order' : it.kind === 'attack' && it.tracks ? 'tracks' : 'tempo')}</i>` : '';
     e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}${marker}${variable}</span>${sub ? '<small class="intent-target"></small>' : ''}${note ? '<small class="note"></small>' : ''}`;
     const extra = e.tag.querySelector('.note');
     if (extra) extra.textContent = note;
     e.tag.classList.toggle('charged', bonusOf(this.s, u) > 0 || (it.kind === 'attack' && !!it.order));
     const small = e.tag.querySelector('.intent-target');
-    if (small) {
-      small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
-      if (flankDetail) small.append(h('span.flank-detail', flankDetail));
-    }
-    e.tag.title = `${u.name} ${intentSentence(this.s, it)}${this.flankNote(u, it)}.`;
+    if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
+    e.tag.title = `${u.name} ${facedSentence(this.s, u)}${this.noteSentence(u, it)}.`;
     e.tag.dataset.helpTitle = 'Absicht: ' + u.name;
     e.tag.dataset.help = e.tag.title + (hits && n ? ` Angezeigter Schaden jetzt: ${n}.` : '') + (it.kind === 'charge' ? ` Noch ${Math.max(0, it.threshold - u.lostThisRound)} LP Schaden nötig, um die Aufladung abzubrechen.` : '') + ' Die Absicht wird ausgeführt, wenn ihr die Runde beendet. Schütze das Ziel oder verhindere die Aktion.';
     e.tag.dataset.helpDirect = '';
@@ -703,13 +697,14 @@ export class BattleView {
     const u = this.inspect ? (unitById(this.s, this.inspect) as EnemyUnit | undefined) : undefined;
     this.info.classList.toggle('open', !!u && u.hp > 0);
     if (!u || u.hp <= 0) return;
-    const def = this.s.defs[u.uid]!;
+    const def = this.s.defs[u.uid]!, now = h('p.now', `${u.intent ? facedSentence(this.s, u) + this.noteSentence(u, u.intent) : ''}.`);
+    const head = [h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: () => this.cancel() }), h('h2', u.name), factionBadge(u.defId, true) ?? h('span')];
+    // Ein Boss zeigt nur, was gerade zu sehen ist. Muster und Regeln findet man im Kampf heraus.
+    if (def.tier === 'boss') return void this.info.append(...head, h('p.sub', `${u.hp}/${u.maxHp} LP${u.block ? ` · ${u.block} Block` : ''}`), now);
     const script = u.phase === 2 ? def.scriptAlone! : u.phase === 1 ? def.script2! : def.script;
     const cur = (u.step - 1 + script.length) % script.length;
     this.info.append(
-      h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: () => this.cancel() }),
-      h('h2', u.name), factionBadge(u.defId, true) ?? h("span"), h('p.line', def.line),
-      h('p.now', `${u.intent ? intentSentence(this.s, u.intent) + this.flankNote(u, u.intent) : ''}.`),
+      ...head, h('p.line', def.line), now,
       h('ol.pattern', ...script.map((m, i) => h('li', { class: i === cur ? 'cur' : '', html: `${icon(m.kind)}<b>${moveValue(m)}</b>`, title: moveText(m) }, h('span', moveText(m))))),
     );
     this.info.append(...traits({ ...def, script2: u.phase === 0 ? def.script2 : undefined, scriptAlone: u.phase === 2 ? undefined : def.scriptAlone, oath: u.oath !== 'done' && hasPartner(def, Object.values(this.s.defs)) ? def.oath : undefined }).map((t) => h('p.small', h('b', t.name), ` ${t.text}`)));

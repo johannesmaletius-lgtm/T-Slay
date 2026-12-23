@@ -1,23 +1,23 @@
 /**
- * Die Einführung mit Rovan: dreizehn kurze Übungen in echten Kämpfen und auf echten Bildschirmen.
+ * Die Einführung mit Rovan: zwölf kurze Übungen in echten Kämpfen und auf echten Bildschirmen.
  * Alles hier ist reine Rechnung ohne Speicher. Der laufende Run, Siege und Freischaltungen bleiben unberührt.
  */
-import { createBattle, endRound, forecast, setFacing, skillInfo, useSkill } from '../core/battle';
+import { createBattle, endRound, forecast, skillInfo, useSkill } from '../core/battle';
 import * as R from '../core/run';
 import type { RunState, Screen } from '../core/run';
-import type { BattleState, EnemyDef, Flank } from '../core/types';
+import type { BattleState, EnemyDef } from '../core/types';
 import { enemyById } from './enemies';
 import { startTeam } from './heroes';
 
 /** Was sich nicht am Kampf ablesen lässt: einen Gegner ansehen oder das Fragezeichen benutzen. */
 export type Signal = 'inspect' | 'help';
-type Move = { skill: string; at?: string } | { face: Flank } | 'end';
+type Move = { skill: string; at?: string } | 'end';
 
 interface Base { id: string; title: string; text: string }
 export interface BattleStep extends Base {
   kind: 'battle';
   /** Schritte mit demselben Kampf bauen aufeinander auf. */
-  scene: 'gardist' | 'klippe' | 'flanke';
+  scene: 'gardist' | 'klippe';
   /** Eine mögliche Lösung. Jede andere, die `done` erfüllt, zählt genauso. */
   solution: Move[] | Signal;
   /** Passt der Text zu einem Kampf, der auf eigenen Wegen hierher kam? */
@@ -51,10 +51,6 @@ const scenes: Record<BattleStep['scene'], () => BattleState> = {
     return state;
   },
   klippe: () => createBattle({ seed: 1, team: startTeam, enemies: [foe('klippenwaechter', { maxHp: 44, startBlock: 6, script: [{ kind: 'charge', threshold: 10 }, { kind: 'attack', damage: 26, pick: 'highest', heavy: true }, { kind: 'block', amount: 8 }] })] }).state,
-  flanke: () => createBattle({ seed: 1, team: startTeam, enemies: [
-    foe('wuestenschatten_linke_klaue', { maxHp: 85, flank: 'left', script: [{ kind: 'sweep', damage: 10 }] }),
-    foe('wuestenschatten_rechte_klaue', { maxHp: 90, flank: 'right', script: [{ kind: 'rest' }] }),
-  ] }).state,
 };
 
 const fresh = (more: Partial<RunState> = {}): RunState => ({ ...R.newRun({ seed: 'rovan', mode: 'kurz' }), ...more });
@@ -117,15 +113,6 @@ export const steps: Step[] = [
     done: (s, from) => won(s) || (s.round === from && s.enemies[0]!.intent?.kind === 'rest'),
     praise: () => 'Abgebrochen. So haltet ihr auch die großen Schläge der Bosse auf.',
     miss: 'Kein Problem. Schildbrecher nimmt ihm Block, danach zählt jeder Treffer. Versucht es noch einmal.',
-  },
-  {
-    id: 'blick', kind: 'battle', scene: 'flanke', title: 'Blickrichtung',
-    text: 'Die linke Klaue trifft alle. Wählt den linken Pfeil: Von dort erleidet jeder Held jetzt 4 Schaden weniger.',
-    solution: [{ face: 'left' }],
-    fits: () => true,
-    done: (s, from) => won(s) || (s.round === from && s.facing === 'left'),
-    praise: () => 'Genau. Wohin ihr schaut, schützt euch besser. Gezielte Aktionen können euch ebenfalls drehen.',
-    miss: 'Schaut vor dem Rundenende zur gefährlicheren Seite. Versucht es noch einmal.',
   },
   {
     id: 'karte', kind: 'run', title: 'Der Weg',
@@ -199,7 +186,6 @@ export interface Drill {
 const play = (s: BattleState, moves: Move[]): BattleState | null => {
   for (const m of moves) {
     if (m === 'end') { s = endRound(s).state; continue; }
-    if ('face' in m) { const r = setFacing(s, m.face); if (!r.ok) return null; s = r.state; continue; }
     const r = useSkill(s, { actorId: m.skill.split('_')[0]!, skillId: m.skill, targetId: m.at });
     if (!r.ok) return null;
     s = r.state;

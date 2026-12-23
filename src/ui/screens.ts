@@ -28,7 +28,7 @@ import { h } from './dom';
 import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
-import { blessingPrice, bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, tell, traits } from './text';
+import { blessingPrice, bookEntry, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, tell } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -205,13 +205,11 @@ export function interludeScreen(r: RunState, first: boolean, done: () => void): 
   return h('section.interlude', artEl(`biome/${w.id}/map-header`),
     h('p.tiny', `Welt ${r.act + 1} von ${worlds.length}. ${worldVisuals[w.id].terrain}`),
     h('h1.huge', w.name), h('p.sub', w.subtitle),
-    h('div.story', before ? h('p', tell(before.outro, r.team)) : null, h('p', tell(w.intro, r.team)), w.rule ? h('p.rule', w.rule) : null, h('p.boss-line', h('b', `Am Ende wartet: ${bossTitle(R.bossOf(r))}. `), bossNote(r))),
+    h('div.story', before ? h('p', tell(before.outro, r.team)) : null, h('p', tell(w.intro, r.team)), w.rule ? h('p.rule', w.rule) : null, h('p.boss-line', h('b', `Am Ende wartet: ${bossTitle(R.bossOf(r))}.`))),
     btn('Weiter', done, 'main'));
 }
 
 // ---------- Karte ----------
-
-const bossNote = (r: RunState): string => bossRule(R.bossDefs(r));
 
 export function mapScreen(r: RunState, go: Go): HTMLElement {
   const w = worlds[r.act]!, open = R.availableNodes(r);
@@ -239,7 +237,7 @@ export function mapScreen(r: RunState, go: Go): HTMLElement {
   for (const n of r.map.nodes) {
     const p = pos(n), can = open.includes(n.id);
     const boss = n.type === 'boss' ? bossTitle(R.bossOf(r)) : null;
-    const locality = n.type === 'rest' || n.type === 'shop' ? worldVisuals[w.id][n.type].title : boss && `${boss}. ${bossNote(r)}`;
+    const locality = n.type === 'rest' || n.type === 'shop' ? worldVisuals[w.id][n.type].title : boss;
     plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, ...help(nodeText[n.type], [locality, nodeHelp[n.type], can ? 'Diesen Ort kannst du als Nächstes besuchen.' : 'Dieser Ort ist derzeit nicht erreichbar.'].filter(Boolean).join('\n\n')), title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', boss ?? nodeText[n.type])));
   }
   return h('section.screen.map', { class: trip ? 'long' : '' }, h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), aims(r), trip && trek(trip)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
@@ -269,7 +267,7 @@ function trek(p: R.Progress): HTMLElement {
 function aims(r: RunState): HTMLElement {
   const q = questById[r.quest?.id ?? ''], c = contractById[r.contract ?? ''];
   return h('p.aims',
-    h('span.aim', { ...help(bossTitle(R.bossOf(r)), bossNote(r), true), role: 'button', tabindex: 0 }, h('i', { html: icon('node_boss'), 'aria-hidden': true }), h('span', h('b', `${bossTitle(R.bossOf(r))}. `), bossNote(r))),
+    h('span.aim', { ...help(bossTitle(R.bossOf(r)), nodeHelp.boss, true), role: 'button', tabindex: 0 }, h('i', { html: icon('node_boss'), 'aria-hidden': true }), h('span', h('b', bossTitle(R.bossOf(r))))),
     R.isMaster(r, 8) ? h('span.aim', h('i', { html: icon('node_battle'), 'aria-hidden': true }), h('span', h('b', 'Festung. '), 'Schwerere Gruppen.')) : null,
     q ? h('span.aim', { class: r.quest!.done ? 'done' : '', ...help('Nebenaufgabe', `${q.text}. ${r.quest!.n}/${q.goal}. Optional: Bei Erfüllung kannst du eine ausgerüstete Fähigkeit gravieren.`, true), role: 'button', tabindex: 0, title: 'Nebenaufgabe, optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren.' }, h('i', { html: icon('quest'), 'aria-hidden': true }), h('span', `${q.text}. `, h('b', r.quest!.done ? 'Erledigt' : `${r.quest!.n}/${q.goal}`))) : null,
     c ? h('span.aim', { ...blessingHelp(c, r, true), role: 'button', tabindex: 0, title: `${c.gain} ${blessingPrice(c, r)}` }, guideEl(c.guide, 'guide-face'), h('span', h('b', `${c.name}. `), `${c.gain} ${blessingPrice(c, r)}`)) : null);
@@ -470,6 +468,12 @@ export function endScreen(r: RunState, unlocked: number | null, hero: string | n
 
 // ---------- Handbuch ----------
 
+/** Zeile, Muster und Eigenschaften eines Gegners im Handbuch. Bosse behalten sie für sich. */
+function about(d: (typeof enemies)[number]): HTMLElement[] {
+  const b = bookEntry(d);
+  return b ? [h('p', b.line), h('ol.pattern', ...b.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...b.traits.map((t) => h('p.trait', h('b', t.name), ` ${t.text}`))] : [];
+}
+
 export function bookScreen(r: RunState | null, close: () => void, start = 0): HTMLElement {
   const tabs: [string, () => HTMLElement][] = [
     ['Regeln', () => h('div.rules',
@@ -477,7 +481,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Alles liegt offen. '), 'Gegner zeigen, was sie tun und wen es trifft. Nichts wird verdeckt gewürfelt. Die Zahl über euren Helden ist der Verlust, wenn ihr jetzt beendet.'),
       h('p', h('b', 'Block '), 'fängt Schaden ab und verfällt zu Beginn der nächsten Runde. Wunden und Störung wirken nur, wenn der Treffer LP kostet.'),
       h('p', h('b', 'Schwere Schläge '), 'laden eine Runde auf. Verliert der Gegner in dieser Zeit genug LP, bricht der Schlag ab.'),
-      h('p', h('b', 'Blick '), 'zählt nur, wenn ein Boss von zwei Seiten angreift. Von dort, wohin ihr schaut, trifft jeden 4 Schaden weniger. Gezielte Aktionen drehen euch zum Ziel, Schutz und Flächen nicht. Vorher dürft ihr euch frei drehen.'),
+      h('p', h('b', 'Blick '), 'lässt sich in manchen Kämpfen mit den Pfeilen drehen. Beobachtet dabei die Zahlen über euren Helden.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere vom selben Platz. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
       h('p', h('b', 'Neue Helden '), 'kommen mit jedem ganz gewonnenen Run dazu: erst Ilyan, dann Rask, Talia und Zahir. Vor dem Aufbruch wählt ihr vier und stellt sie auf.'),
@@ -494,7 +498,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       draw(r?.team[0] ?? heroes[0]!.id);
       return el;
     }],
-    ['Gegner', () => h('div', h('p.small', 'Grundwerte. Härtegrad und Expedition kommen im Kampf dazu.'), h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', h('b', t.name), ` ${t.text}`)))))))],
+    ['Gegner', () => h('div', h('p.small', 'Grundwerte. Härtegrad und Expedition kommen im Kampf dazu.'), h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), ...about(e))))))],
     ['Fundstücke', () => {
       const own = r?.relics ?? [];
       const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));

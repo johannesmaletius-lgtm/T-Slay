@@ -118,19 +118,3 @@
   .training .hud .brief-effects { display: flex; gap: 2px 5px; font-size: 11px; }
 }
 .training .hint { pointer-events: none; }
-
-/* Die Blickübung nutzt echte Klauen und dieselben Pfeile wie der Kampf. */
-.training[data-step='blick'] .gaze span,
-.training[data-step='blick'] .gaze small,
-.training[data-step='blick'] .flank-detail { display: none; }
-.training[data-step='blick'] .gaze { gap: 5px; padding: 3px; background: rgb(11 11 12 / 0.66); border-radius: 30px; }
-.training[data-step='blick'] .gaze button { justify-content: center; width: 44px; min-height: 42px; padding: 0; border-radius: 24px; }
-.training[data-step='blick'] .gaze [aria-pressed='true'] { background: var(--acc); color: var(--ink); }
-.training[data-step='blick'][data-state='open'] [data-to='left'] { outline: 2px solid var(--acc); outline-offset: 3px; }
-@media (orientation: landscape) and (max-height: 520px) {
-  .training[data-step='blick'] .gaze { margin-top: 0; margin-left: 0; padding: 2px; }
-  .training[data-step='blick'] .gaze button { min-height: 28px; width: 34px; }
-}
-@media (orientation: portrait) and (max-width: 620px) and (max-height: 740px) {
-  .training[data-step='blick'] .claw-unit .body { min-height: 44px; }
-}

@@ -1,9 +1,11 @@
 /**
- * Prüft Reiter, Kauf und Verkauf im Markt am Rechner und am Handy.
+ * Prüft Reiter, Kauf und Verkauf im Markt am Rechner und am Handy. Dazu bei 1440 × 900: Vier Techniken passen ohne Scrollen,
+ * auch wenn das Team schon Verbesserungen und Gravuren hat und die Texte dadurch länger sind.
  *   npm run build && npm run preview -- --port 5199
  *   PORT=5199 npx vite-node docs/zusammenarbeit/qa/markt.ts
  */
 import { createRequire } from 'node:module';
+import { heroes } from '../../../src/content/heroes';
 import * as R from '../../../src/core/run';
 import { loadRun, serializeRun } from '../../../src/core/save';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -51,5 +53,30 @@ for (const [name, w, h] of [['gross', 1440, 900], ['handy', 390, 844]] as const)
   check((await now()).screen === 'map', 'Weiterziehen führt nicht zur Karte');
   await c.close();
 }
+
+/** Märkte fortgeschrittener Teams: die längsten Karten, die das Spiel wirklich auslegt. */
+function* stocked(count: number): Generator<R.RunState> {
+  for (let i = 0, n = 0; n < count; i++) {
+    const team = heroes.map((h, k) => ({ id: h.id, at: (k * 5 + i * 3 + ((i * k) % 7)) % 11 })).sort((a, b) => a.at - b.at).slice(0, 4).map((x) => x.id);
+    const r = R.chooseContract(R.newRun({ seed: `lager-${i}`, mode: i % 2 ? 'expedition' : 'kurz', contracts: true, team }), null);
+    const shop = r.map.nodes.find((x) => x.type === 'shop'), before = shop && r.map.nodes.find((x) => x.next.includes(shop.id));
+    if (!shop || !before) continue;
+    const own = r.team.flatMap((h) => R.skillsOfHero(r, h).map((s) => s.id));
+    const upgrades = Object.fromEntries(own.filter((_, k) => (k + i) % 3 === 0).map((id) => [id, i % 2 ? 'a' as const : 'b' as const])), mods = Object.fromEntries(own.filter((_, k) => (k + i) % 4 < 2).map((id) => [id, 'leicht' as const]));
+    n++;
+    yield R.enterNode({ ...r, upgrades, mods, relics: ['bruchstein', 'windkompass'], items: ['item_kondensat'], water: 400, screen: 'map', pos: before.id, path: [before.id] }, shop.id);
+  }
+}
+const wide = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await wide.goto(url);
+for (const r of stocked(80)) {
+  const text = serializeRun(r);
+  if (!loadRun(text)) throw new Error('Prüfstand wird nicht akzeptiert');
+  await wide.evaluate((x: string) => { localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: false, motion: false, tutorialDone: true })); localStorage.setItem('tslay.run', x); }, text);
+  await wide.reload(); await wide.click('text=Weiterspielen'); await wide.click('[data-shelf=skills]');
+  const over = await wide.locator('.shop .content').evaluate((e: HTMLElement) => e.scrollHeight - e.clientHeight), names = await wide.locator('.card:visible .name').allInnerTexts();
+  if (over > 0) problems.push(`1440x900: ${over} px zu hoch mit ${names.join(', ')}`);
+}
 await b.close();
 console.log('Markt, Probleme:', problems.length ? `\n  ${problems.join('\n  ')}` : 'keine');
+process.exitCode = problems.length ? 1 : 0;

@@ -5,7 +5,6 @@ import manifest from '../src/content/asset-manifest.json';
 import * as R from '../src/core/run';
 import { loadRun, serializeRun } from '../src/core/save';
 import type { EnemyDef, Move } from '../src/core/types';
-import { bossRule } from '../src/ui/text';
 import { playRun } from '../scripts/bot';
 
 type Kind = 'battle' | 'elite' | 'boss';
@@ -135,11 +134,6 @@ describe('Grad 10: Ladungen der Bosse brechen später', () => {
       const nine = enter(9, act, type).battle!, ten = enter(10, act, type).battle!;
       expect(ten.enemies.map((e) => breaks(ten.defs[e.uid]!))).toEqual(nine.enemies.map((e) => breaks(nine.defs[e.uid]!)));
     }
-  });
-  test('die Karte nennt vor dem Kampf dieselbe Zahl, die im Kampf gilt', () => {
-    const note = (d: number) => bossRule(R.bossDefs({ ...run(d), bossEncounter: ['gezeitenrichter'] }));
-    expect(note(9)).toContain('20 LP Schaden');
-    expect(note(10)).toContain('22 LP Schaden');
   });
 });
 

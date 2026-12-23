@@ -142,8 +142,8 @@ describe('Gezeitenrichter', () => {
     expect(bestRound(weak, 3).plan).not.toContainEqual({ sluice: true });
   });
 
-  test('erklärt seine Regel, bevor es losgeht', () => {
-    expect(openingHint([tide])).toMatch(/20 LP.*1 Energie.*3/);
+  test('verrät seine Regel nicht, bevor es losgeht', () => {
+    expect(openingHint([tide])).toBe('');
     expect(traits(tide).map((t) => t.name)).toContain('Schleuse');
   });
 });

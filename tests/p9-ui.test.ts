@@ -4,9 +4,7 @@ import { contractById } from '../src/content/contracts';
 import { mods } from '../src/content/mods';
 import { items } from '../src/content/items';
 import { bossTitle } from '../src/content/worlds';
-import { enemyById } from '../src/content/enemies';
-import { worlds } from '../src/content/worlds';
-import { blessingPrice, bossRule } from '../src/ui/text';
+import { blessingPrice } from '../src/ui/text';
 import * as R from '../src/core/run';
 import { firstShelf, shelfOf, shelves } from '../src/ui/shelves';
 
@@ -46,12 +44,6 @@ describe('Symbole und Namen', () => {
     const all = [...mods.map((m) => `mod_${m.id}`), 'sluice', 'modifier'].map((id) => icon(id));
     expect(new Set(all).size).toBe(5);
     for (const x of all) { expect(x).not.toEqual(icon('unknown')); expect(x).toContain('var(--acc, currentColor)'); }
-  });
-  test('jeder Boss hat eine kurze Regel, die auf die Karte passt', () => {
-    const rules = worlds.flatMap((w) => w.encounters.boss).map((ids) => bossRule(ids.map((id) => enemyById[id]!)));
-    expect(rules[1]).toMatch(/20 LP.*1 Energie/);
-    for (const x of rules) { expect(x).not.toBe(''); expect(x.length).toBeLessThan(80); }
-    expect(new Set(rules).size).toBe(rules.length);
   });
   test('Bosse haben auf der Karte einen Namen', () => {
     expect(bossTitle(['gezeitenrichter'])).toBe('Gezeitenrichter');

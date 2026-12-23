@@ -357,7 +357,10 @@
   .versus .next { padding-top: 5px; }
 }
 @media (min-width: 1000px) and (min-height: 521px) {
-  .market-goods .versus { grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  /* Der Vergleich nutzt die ganze Karte, auch den Platz unter dem Zeichen. Sonst werden vier lange Techniken höher als der Bildschirm. */
+  .market-goods .card:has(.versus) .glyph { grid-row: 1 / span 2; }
+  .market-goods .card:has(.versus) > :is(.versus, .lost, .was:not(.name + .was)) { grid-column: 1 / -1; }
+  .market-goods .versus { grid-template-columns: 1fr 1fr; gap: 7px 14px; }
   .market-goods .versus .vs { align-content: start; }
   .market-goods .versus .next { padding: 0 0 0 14px; border-top: 0; border-left: 1px solid var(--line); }
   .market-goods .changes { grid-column: 1 / -1; }

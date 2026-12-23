@@ -30,7 +30,8 @@ await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
 if (process.env.MODE) await p.click(`[data-mode=${process.env.MODE}]`);
 await p.click('text=Aufbrechen'); await p.waitForTimeout(500);
 /** Namensschilder: Nichts ragt über das eigene Schild hinaus, kein Name wird gekürzt. */
-const plates = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.unit:not(.down) .plate')].flatMap((x) => { const P = x.getBoundingClientRect(), n = x.querySelector('.name')!; return [...[...x.querySelectorAll('.name, .hp, .block, .st, .bar')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > P.right + 1 || r.left < P.left - 1); }).map((e) => `Schild ${n.textContent}: ${e.className} steht über`), ...(n.scrollWidth > n.clientWidth + 1 ? [`Schild ${n.textContent}: Name gekürzt`] : [])]; }));
+/** Was gerade aufploppt, zählt nicht: Der Block-Wert ist dabei kurz größer als sein Platz. */
+const plates = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.unit:not(.down) .plate')].flatMap((x) => { const P = x.getBoundingClientRect(), n = x.querySelector('.name')!; return [...[...x.querySelectorAll('.name, .hp, .block, .st, .bar')].filter((e) => { const r = e.getBoundingClientRect(); return !e.getAnimations().length && r.width && (r.right > P.right + 1 || r.left < P.left - 1); }).map((e) => `Schild ${n.textContent}: ${e.className} steht über`), ...(n.scrollWidth > n.clientWidth + 1 ? [`Schild ${n.textContent}: Name gekürzt`] : [])]; }));
 const read = async (): Promise<RunState | null> => { const t = await p.evaluate(() => localStorage.getItem('tslay.run')); if (!t) return null; const r = loadRun(t); if (!r) problems.push('Spielstand wird nicht akzeptiert'); return r; };
 const used: Record<string, number> = {}; const seen = new Set<string>(); let shotN = 1, clicks = 0;
 /** Ein Tausch mit Verlust braucht einen zweiten Klick auf dieselbe Karte. */
