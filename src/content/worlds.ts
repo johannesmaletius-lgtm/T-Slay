@@ -11,6 +11,7 @@ export interface WorldDef {
   rule: string | null;
   hazard: HazardDef | null;
   layers: number;
+  /** Mehrere Bosse sind Alternativen: Einer davon steht schon bei der Ankunft fest. Der erste gilt für den ersten Run und alte Stände. */
   encounters: Record<Tier, string[][]>;
 }
 
@@ -24,7 +25,7 @@ export const worlds: WorldDef[] = [
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
       normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier']],
       elite: [['klippenwaechter'], ['hofgardist', 'hofgardist', 'pikenier']],
-      boss: [['schildkommandant']],
+      boss: [['schildkommandant'], ['gezeitenrichter']],
     },
   },
   {

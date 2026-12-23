@@ -122,7 +122,7 @@ export class App {
 
   private enterWorld(first: boolean): void {
     const r = this.run!;
-    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
+    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2)), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     this.back.setScene(worlds[r.act]!.id);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
@@ -165,7 +165,7 @@ export class App {
     const news = this.meta.tutorialDone && r.battle!.round === 1 ? introduce(Object.values(r.battle!.defs), this.meta.met) : null;
     if (news) this.change({ met: [...this.meta.met, news.id] });
     const view = new BattleView({
-      state: r.battle!, act: r.act, intro: news?.text, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id) : null,
+      state: r.battle!, act: r.act, intro: news?.text, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id, r.battle!.enemies[0]!.defId) : null,
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
       tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r), this.menuButton()),
       onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { scenarios } from '../src/content/scenarios';
-import { endRound, forecast, legalTargets, previewAction, previewItem, skillInfo, useSkill } from '../src/core/battle';
+import { endRound, forecast, legalTargets, previewAction, previewItem, previewSluice, skillInfo, useSkill } from '../src/core/battle';
 import * as R from '../src/core/run';
 import { loadRun, serializeRun } from '../src/core/save';
 import { actions, applyStep, playRun } from '../scripts/bot';
@@ -63,6 +63,8 @@ describe('Dauerlauf mit Zufallszügen', () => {
       r.mods = i % 2 ? { nyra_trail: 'nachhall', kael_bastion: 'leicht', sera_pulse: 'rand' } : {};
       r.upgrades = { veyr_redirect: 'b', veyr_fragment: i % 2 ? 'a' : 'b', nyra_flurry: 'b', nyra_trail: 'b', sera_clean: 'b' };
       r.act = i % 3;
+      // Jeder sechste Lauf steht vor dem Gezeitenrichter, damit auch die Schleuse unter Zufallszügen hält.
+      if (i % 6 === 0) Object.assign(r, { bossEncounter: ['gezeitenrichter'], pos: r.map.nodes.find((n) => n.next.includes('boss'))!.id });
       r = R.enterNode(r, R.availableNodes(r)[0]!);
       let s = r.battle!;
       let x = i + 1;
@@ -71,7 +73,7 @@ describe('Dauerlauf mit Zufallszügen', () => {
         for (let a = actions(s); a.length && s.phase === 'player' && rnd(6) > 0; a = actions(s)) {
           const act = a[rnd(a.length)]!;
           const before = JSON.stringify(s);
-          const p = 'item' in act ? previewItem(s, act.item, act.targetId) : previewAction(s, act);
+          const p = 'sluice' in act ? previewSluice(s) : 'item' in act ? previewItem(s, act.item, act.targetId) : previewAction(s, act);
           expect(JSON.stringify(s)).toBe(before);
           s = applyStep(s, act);
           expect(p.after).toEqual(s);

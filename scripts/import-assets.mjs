@@ -14,7 +14,7 @@ const ROOT = new URL('..', import.meta.url).pathname, OUT = join(ROOT, 'public/a
 /** Anzeigehöhe in Bühneneinheiten, ein stehender Mensch misst rund 410. */
 const HEIGHT = {
   kael: 405, nyra: 375, veyr: 435, sera: 400,
-  hofgardist: 415, pikenier: 405, nebellaeufer: 420, signaltraeger: 430, klippenwaechter: 440, schildkommandant: 500,
+  hofgardist: 415, pikenier: 405, nebellaeufer: 420, signaltraeger: 430, klippenwaechter: 440, schildkommandant: 500, gezeitenrichter: 520,
   staubreiter: 270, glasskorpion: 340, wasserdieb: 395, konvoidrohne: 300, erntekoloss: 540, wuestenschatten: 400,
   schichtlaeufer: 410, stanzdrohne: 440, lichtschneider: 425, aufseher: 425, arenachampion: 490, klammer: 410, direktor: 520,
 };

@@ -135,6 +135,7 @@ export function traits(d: EnemyDef): Trait[] {
   const call = d.script.find((m, i) => m.kind === 'charge' && d.script[i + 1]?.kind === 'buff');
   if (call?.kind === 'charge') out.push({ name: 'Rufcode', text: `Kündigt eine Verstärkung für alle an. ${call.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
   if (d.bounty) out.push({ name: 'Wasserpfand', text: `Zieht nach zwei Angriffen ab. Besiegt ihr ihn vorher, gibt es ${d.bounty} Wasser extra.` });
+  if (d.sluice) out.push({ name: 'Schleuse', text: `Lädt er die Flut, könnt ihr einmal für ${d.sluice.cost} Energie Wasser ableiten: Welle −${d.sluice.less} für jeden. Oder ihr brecht sie mit Schaden.` });
   if (d.shifts) out.push({ name: 'Wechselschicht', text: 'Mehrere arbeiten versetzt: Einer schlägt, einer stört, einer ruht.' });
   if (d.summon) out.push({ name: 'Verstärkung', text: `Ruft bei ${d.summon.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP je einmal: ${d.summon.unit.name}, ${d.summon.unit.maxHp} LP. Der Ruf kostet einen Angriff.` });
   if (d.oath) {
@@ -151,6 +152,8 @@ export function openingHint(defs: EnemyDef[]): string {
   if (defs.some((d) => d.flank)) return `Wohin ihr schaut, trifft euch ${FACING_GUARD} Schaden weniger. Gezielte Aktionen drehen euch zum Ziel.`;
   const caller = defs.find((d) => d.summon), sworn = defs.find((d) => d.tier === 'boss' && hasPartner(d, defs));
   if (caller) return `Bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP ruft er Verstärkung. In dieser Runde greift er nicht an.`;
+  const tide = defs.find((d) => d.sluice), load = tide?.script.find((m) => m.kind === 'charge');
+  if (tide && load?.kind === 'charge') return `Lädt er die Flut, brechen ${load.threshold} LP Schaden sie ganz. Oder ihr öffnet für ${tide.sluice!.cost} Energie die Schleuse: Welle −${tide.sluice!.less} für jeden.`;
   if (sworn) return `Fällt einer, bekommt der andere einmalig ${both(sworn.oath!.hp, sworn.oath!.strength)}.`;
   return '';
 }

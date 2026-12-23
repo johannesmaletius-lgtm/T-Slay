@@ -9,7 +9,7 @@ export const factions = {
 
 export type FactionId = keyof typeof factions;
 export const factionByEnemy: Readonly<Record<string, FactionId>> = {
-  hofgardist: 'collas', pikenier: 'collas', klippenwaechter: 'collas', schildkommandant: 'collas', wachposten: 'collas',
+  hofgardist: 'collas', pikenier: 'collas', klippenwaechter: 'collas', schildkommandant: 'collas', gezeitenrichter: 'collas', wachposten: 'collas',
   staubreiter: 'drakaren', wasserdieb: 'drakaren', konvoidrohne: 'drakaren', nachruecker: 'drakaren',
   nebellaeufer: 'varr', erntekoloss: 'varr', schichtlaeufer: 'varr', stanzdrohne: 'varr', lichtschneider: 'varr', arenachampion: 'varr',
   signaltraeger: 'ozai', aufseher: 'ozai', klammer: 'ozai', direktor: 'ozai',

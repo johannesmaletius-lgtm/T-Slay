@@ -73,6 +73,8 @@ export interface RunState {
   /** Offene Vertragsangebote vor einer Welt. */
   offers?: string[];
   quest?: { id: string; n: number; done?: boolean };
+  /** Boss dieser Welt, bei der Ankunft festgelegt. Fehlt im ersten Run und in älteren Ständen. */
+  bossEncounter?: string[];
   water: number;
   battle: BattleState | null;
   battleTier: Tier | null;
@@ -109,11 +111,23 @@ export function newRun(opts: { seed: string; difficulty?: number; team?: string[
   for (const id of team) r.hp[id] = r.maxHp[id] = heroById[id]!.maxHp;
   r.map = generateMap(r, worlds[0]!.layers);
   r.quest = { id: pick(r, quests).id, n: 0 };
-  if (opts.contracts) offerContracts(r);
+  // Wer die Grundregeln kennt, bekommt Verträge und wechselnde Bosse.
+  if (opts.contracts) {
+    chooseBoss(r);
+    offerContracts(r);
+  }
   return r;
 }
 
 export const world = (r: RunState) => worlds[r.act]!;
+
+/** Wer am Ende dieser Welt wartet. */
+export const bossOf = (r: RunState): string[] => r.bossEncounter ?? world(r).encounters.boss[0]!;
+
+/** Eigener Würfel aus dem Seed, damit Karte, Beute und Kämpfe davon unberührt bleiben. */
+function chooseBoss(r: RunState): void {
+  r.bossEncounter = pick({ rng: hashSeed(`${r.seed}/boss/${r.act}`) }, world(r).encounters.boss);
+}
 
 export function availableNodes(r: RunState): string[] {
   if (r.pos === null) return r.map.nodes.filter((n) => n.layer === 0).map((n) => n.id);
@@ -176,7 +190,8 @@ function scaleDef(d: EnemyDef, difficulty: number, tough: number): EnemyDef {
 }
 
 function startBattle(r: RunState, tier: Tier, fixed?: string[]): void {
-  const ids = fixed ?? pick(r, world(r).encounters[tier]);
+  // Auch vor einem Boss wird gewürfelt, sonst liefe der Run danach mit anderen Zahlen weiter als bisher.
+  const rolled = fixed ?? pick(r, world(r).encounters[tier]), ids = tier === 'boss' ? bossOf(r) : rolled;
   const { state } = createBattle({
     seed: randInt(r, 2 ** 31),
     team: r.team,
@@ -399,6 +414,7 @@ export function leaveReward(run: RunState): RunState {
     r.path = [];
     r.map = generateMap(r, world(r).layers);
     r.quest = { id: pick(r, quests).id, n: 0 };
+    chooseBoss(r);
     for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + Math.ceil(r.maxHp[id]! * 0.5));
     r.screen = 'interlude';
   } else r.screen = camp ? afterCamp(r) : 'map';

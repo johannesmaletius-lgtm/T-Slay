@@ -52,7 +52,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
     && (b['loot'] === undefined || int(b['loot']))
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
-    && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x))
+    && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x)) && isOpt(b['sluiceRound'], (x) => int(x))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
     && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isCounter(b['flags']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
 }
@@ -73,6 +73,7 @@ function isRun(r: unknown): r is RunState {
   if (!isUpgradeMap(r['upgrades']) || !list(r['relics'], isRelic) || !Array.isArray(r['restUsed']) || !list(r['seenEvents'], known(eventById))) return false;
   if (!(r['pending'] === null || isObj(r['pending'])) || !isStats(r['stats'], ['battles', 'rounds', 'waterEarned', 'hpLost'])) return false;
   if (!hasBuild(r) || !isOpt(r['contract'], (x) => x === null || known(contractById)(x)) || !isOpt(r['offers'], (x) => list(x, known(contractById)))) return false;
+  if (!isOpt(r['bossEncounter'], (x) => worlds[r['act'] as number]!.encounters.boss.some((ids) => JSON.stringify(ids) === JSON.stringify(x)))) return false;
   if (!isOpt(r['quest'], (q) => isObj(q) && known(questById)(q['id']) && int(q['n']) && isOpt(q['done'], (x) => typeof x === 'boolean'))) return false;
   switch (r['screen']) {
     case 'contract': return Array.isArray(r['offers']);

@@ -19,8 +19,8 @@ export const setIllustrated = (on: boolean): void => { illustrated = on; };
 /** Gegner ohne eigenes Bild leihen sich eins: das eines anderen Gegners oder ein Teil eines Arenabilds. */
 const lookOf = (id: string): string => (assets[`enemy/${id}/idle-01`] ? id : enemyById[id]?.look ?? id);
 const bitmap = (id: string): AssetEntry | undefined => (illustrated ? assets[`hero/${id}/idle-01`] ?? assets[`enemy/${lookOf(id)}/idle-01`] ?? assets[lookOf(id)] : undefined);
-/** Hintergrund eines Bosskampfs, mit oder ohne getrennt bewegliche Teile. */
-export const arenaUrl = (world: string): string | null => (illustrated ? assetUrl(`boss/${world}/body`) ?? assetUrl(`boss/${world}/arena`) : null);
+/** Hintergrund eines Bosskampfs, mit oder ohne getrennt bewegliche Teile. Ein Boss mit eigener Arena bringt sie mit. */
+export const arenaUrl = (world: string, boss: string): string | null => (illustrated ? assetUrl(`boss/${boss}/arena`) ?? assetUrl(`boss/${world}/body`) ?? assetUrl(`boss/${world}/arena`) : null);
 
 /** Lädt im Voraus, damit im Kampf nichts nachploppt. */
 export function preload(ids: string[]): void {
@@ -31,6 +31,8 @@ export function preload(ids: string[]): void {
 }
 
 const figures: Record<string, FigureDef> = { ...heroFigures, ...marenFigures, ...sahrFigures, ...noctumFigures };
+// Ohne eigenen Scherenschnitt steht für den Gezeitenrichter der andere Collas-Kommandant.
+figures['gezeitenrichter'] = figures['schildkommandant']!;
 figures['boss/sahr/claw-left'] = figures['boss/sahr/claw-right'] = figures['wuestenschatten']!;
 const missing: FigureDef = { w: 320, h: 420, svg: '<path d="M160 20c40 0 58 34 52 70l46 60-14 254H76L62 150l46-60c-6-36 12-70 52-70z" fill="#55524C"/>' };
 

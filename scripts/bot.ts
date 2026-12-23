@@ -1,16 +1,16 @@
 /** Einfache Spieler für Balance-Läufe. Kein Teil des Spiels. */
-import { alive, endRound, itemTargets, legalTargets, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
+import { alive, endRound, itemTargets, legalTargets, openSluice, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
 import { itemById } from '../src/content/items';
 import * as R from '../src/core/run';
 import type { Action, BattleState, Flank } from '../src/core/types';
 
 export type BotKind = 'klug' | 'mittel' | 'zufall';
-/** Fähigkeit oder Griff in den Beutel. */
-export type Step = Action | { item: number; targetId?: string };
-export const applyStep = (s: BattleState, a: Step): BattleState => ('item' in a ? useItem(s, a.item, a.targetId) : useSkill(s, a)).state;
+/** Fähigkeit, Griff in den Beutel oder Schleuse. */
+export type Step = Action | { item: number; targetId?: string } | { sluice: true };
+export const applyStep = (s: BattleState, a: Step): BattleState => ('sluice' in a ? openSluice(s) : 'item' in a ? useItem(s, a.item, a.targetId) : useSkill(s, a)).state;
 
 export function actions(s: BattleState): Step[] {
-  const out: Step[] = [];
+  const out: Step[] = openSluice(s).ok ? [{ sluice: true }] : [];
   if (s.itemRound !== s.round) s.items?.forEach((id, item) => { if (itemById[id]!.target === 'team') out.push({ item }); else for (const targetId of itemTargets(s, item)) out.push({ item, targetId }); });
   for (const h of alive(s.heroes)) for (const sk of skillsOf(s, h.defId)) {
     const info = skillInfo(s, sk.id);
@@ -34,8 +34,19 @@ function value(s: BattleState): number {
 
 const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.items, s.itemRound, s.flags, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam, h.brace, h.counter]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted, e.hitBy, e.foreseen]), s.skills]);
 
+interface Round { end: BattleState; plan: Step[]; turn?: Flank }
+
+/** Die beste Runde. Ob sich die Schleuse lohnt, zeigt sich erst eine Runde später, deshalb schaut der Vergleich so weit voraus. */
+export function bestRound(s: BattleState, width: number): Round {
+  const dry = search(s, width), open = openSluice(s);
+  if (!open.ok) return dry;
+  const wet = search(open.state, width);
+  const later = (x: Round) => value(x.end.phase === 'player' ? search(x.end, width).end : x.end);
+  return later(wet) > later(dry) ? { ...wet, plan: [{ sluice: true }, ...wet.plan] } : dry;
+}
+
 /** Strahlsuche über die Zugfolge einer Runde, bewertet nach der echten Gegnerphase. `turn` ist der freie Blickwechsel vor dem ersten Zug. */
-export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Step[]; turn?: Flank } {
+function search(s: BattleState, width: number): Round {
   type Line = { s: BattleState; plan: Step[]; turn?: Flank };
   let layer: Line[] = [{ s, plan: [] }];
   if (s.facing) {
@@ -46,6 +57,7 @@ export function bestRound(s: BattleState, width: number): { end: BattleState; pl
   for (let depth = 0; depth < 8 && layer.length; depth++) {
     const seen = new Map<string, Line & { end: BattleState; v: number }>();
     for (const cur of layer) for (const a of actions(cur.s)) {
+      if ('sluice' in a) continue;
       const n = applyStep(cur.s, a);
       const k = key(n);
       if (seen.has(k)) continue;

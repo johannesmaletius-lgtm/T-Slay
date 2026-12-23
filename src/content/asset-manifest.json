@@ -68,8 +68,8 @@
  },
  "enemy/gezeitenrichter/idle-01": {
   "path": "enemy/gezeitenrichter/idle-01.webp",
-  "w": 285.3,
-  "h": 410,
+  "w": 361.8,
+  "h": 520,
   "pose": {
    "path": "enemy/gezeitenrichter/attack-01.webp",
    "x": -4.1,

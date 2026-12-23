@@ -40,7 +40,7 @@ export interface BattleConfig {
   start?: { energy?: number; block?: number };
 }
 
-export type Reason = 'phase' | 'actor' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item';
+export type Reason = 'phase' | 'actor' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item' | 'sluice';
 
 export const reasonText: Record<Reason, string> = {
   phase: 'Gerade nicht möglich',
@@ -51,6 +51,7 @@ export const reasonText: Record<Reason, string> = {
   energy: 'Zu wenig Energie',
   target: 'Kein gültiges Ziel',
   item: 'Nur ein Gegenstand je Runde',
+  sluice: 'Die Schleuse ist schon offen',
 };
 
 // ---------- Abfragen ----------
@@ -773,6 +774,51 @@ export function useItem(state: BattleState, index: number, targetId?: string): U
 
 export function previewItem(s: BattleState, index: number, targetId?: string): Preview {
   const r = useItem(s, index, targetId);
+  return r.ok ? { ok: true, after: r.state, events: r.events } : { ok: false, reason: r.reason };
+}
+
+// ---------- Schleuse ----------
+
+export interface SluiceInfo {
+  uid: string;
+  cost: number;
+  used: boolean;
+  /** Schaden der geladenen Welle ohne und mit offener Schleuse. */
+  from: number;
+  to: number;
+}
+
+/** Nur in der Runde, in der ein Gegner mit Schleuse eine Fläche lädt. Gebrochen heißt: nichts mehr zu öffnen. */
+export function sluiceInfo(s: BattleState): SluiceInfo | null {
+  for (const e of alive(s.enemies)) {
+    const rule = s.defs[e.uid]!.sluice, it = e.intent;
+    if (!rule || it?.kind !== 'charge' || it.next.kind !== 'sweep') continue;
+    const now = chargedDamage(s, e), used = s.sluiceRound === s.round;
+    const script = scriptOf(s, e), full = script[e.step % script.length] as Extract<Move, { kind: 'sweep' }>;
+    return { uid: e.uid, cost: rule.cost, used, from: now + full.damage - it.next.damage, to: used ? now : now - Math.min(it.next.damage, rule.less) };
+  }
+  return null;
+}
+
+/** Schwächt nur die geladene Welle. Kein Zug eines Helden, keine Abklingzeit, kein Würfel. */
+export function openSluice(state: BattleState): UseResult {
+  const no = (reason: Reason): UseResult => ({ ok: false, reason, state, events: [] });
+  if (state.phase !== 'player') return no('phase');
+  const info = sluiceInfo(state);
+  if (!info) return no('target');
+  if (info.used) return no('sluice');
+  if (state.energy < info.cost) return no('energy');
+  const s = clone(state), e = s.enemies.find((x) => x.uid === info.uid)!, it = e.intent as Extract<Intent, { kind: 'charge' }>, next = it.next as Extract<Move, { kind: 'sweep' }>;
+  const { less } = s.defs[e.uid]!.sluice!;
+  s.energy -= info.cost;
+  s.sluiceRound = s.round;
+  const ev: BattleEvent[] = [{ type: 'sluice', targetId: e.uid, less: Math.min(next.damage, less), cost: info.cost }];
+  setIntent(ev, e, { ...it, next: { ...next, damage: Math.max(0, next.damage - less) } }, 'weakened');
+  return { ok: true, state: s, events: ev };
+}
+
+export function previewSluice(s: BattleState): Preview {
+  const r = openSluice(s);
   return r.ok ? { ok: true, after: r.state, events: r.events } : { ok: false, reason: r.reason };
 }
 

@@ -109,6 +109,8 @@ export interface EnemyDef {
   reacts?: Reaction;
   /** Wasser zusätzlich zur Beute, wenn er vor seinem Rückzug besiegt wird. */
   bounty?: number;
+  /** Solange er eine Fläche lädt, könnt ihr sie einmal für `cost` Energie um `less` Schaden schwächen. */
+  sluice?: { cost: number; less: number };
   /** Mehrere davon beginnen versetzt im Muster. */
   shifts?: boolean;
   line: string;
@@ -221,6 +223,8 @@ export interface BattleState {
   items?: string[];
   /** Runde, in der zuletzt etwas aus dem Beutel benutzt wurde. */
   itemRound?: number;
+  /** Runde, in der die Schleuse zuletzt geöffnet wurde. */
+  sluiceRound?: number;
   /** Gesichertes Wasser aus Kopfgeldern. */
   loot?: number;
   stats: BattleStats;
@@ -257,6 +261,7 @@ export type BattleEvent =
   | { type: 'loot'; targetId: string; amount: number }
   | { type: 'relic'; relicId: string }
   | { type: 'itemUsed'; itemId: string; targetId?: string }
+  | { type: 'sluice'; targetId: string; less: number; cost: number }
   | { type: 'saved'; targetId: string }
   | { type: 'defeated'; targetId: string }
   | { type: 'battleWon' }
