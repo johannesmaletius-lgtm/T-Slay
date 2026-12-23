@@ -5,6 +5,8 @@ import {
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank } from '../core/types';
 import { heroById, ownerOf, skillById } from '../content/heroes';
 import { worlds } from '../content/worlds';
+import { factionFor, factionId } from '../content/factions';
+import { factionBadge } from './faction';
 import { figureEl, figureSize, portraitEl } from './art';
 import { icon } from './art/icons';
 import { clear, h } from './dom';
@@ -128,6 +130,7 @@ export class BattleView {
     e.bar.append(e.fill, e.loss);
     const def = u.side === 'enemy' ? this.s.defs[u.uid]! : null;
     if (def?.flank) e.root.dataset.flank = def.flank;
+    if (def) { const faction = factionId(u.defId); if (faction) e.root.dataset.faction = faction; }
     if (def?.flank && this.plane) {
       // Die Klauen gehören zum Riesen: Sie liegen auf der Arenafläche und nicht im Raster der Bühne.
       e.fig.dataset.flank = def.flank;
@@ -136,7 +139,7 @@ export class BattleView {
       e.root.classList.add('claw-unit');
     }
     if (def?.summon) for (const x of def.summon.at) e.bar.append(h('i.notch', { style: `left:${x * 100}%` }));
-    e.root.append(e.tag, h('div.body', h('i.shadow'), e.root.classList.contains('claw-unit') ? null : e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name', u.name), e.status), e.bar, h('div.row', e.hp, e.block)));
+    e.root.append(e.tag, h('div.body', h('i.shadow'), e.root.classList.contains('claw-unit') ? null : e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name-group', def ? factionBadge(u.defId) : null, h('span.name', u.name)), e.status), e.bar, h('div.row', e.hp, e.block)));
     e.root.addEventListener('click', (ev) => { if (ev.detail > 0) e.root.blur(); this.clickUnit(u.uid); });
     e.root.addEventListener('pointerenter', () => { e.root.classList.add('hot'); this.drawThreads(); });
     e.root.addEventListener('pointerleave', () => { e.root.classList.remove('hot'); this.drawThreads(); });
@@ -337,6 +340,7 @@ export class BattleView {
     const parts = [u.name, `${u.hp} von ${u.maxHp} LP`];
     if (u.block) parts.push(`${u.block} Block`);
     if (u.side === 'enemy') {
+      const faction = factionFor(u.defId); if (faction) parts.push(faction.name);
       if (u.marked) parts.push('markiert');
       if (u.strength) parts.push(`verstärkt um ${u.strength}`);
       if (u.intent) parts.push(intentSentence(this.s, u.intent) + this.flankNote(u, u.intent));
@@ -563,7 +567,7 @@ export class BattleView {
     const cur = (u.step - 1 + script.length) % script.length;
     this.info.append(
       h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: () => this.cancel() }),
-      h('h2', u.name), h('p.line', def.line),
+      h('h2', u.name), factionBadge(u.defId, true) ?? h("span"), h('p.line', def.line),
       h('p.now', `${u.intent ? intentSentence(this.s, u.intent) + this.flankNote(u, u.intent) : ''}.`),
       h('ol.pattern', ...script.map((m, i) => h('li', { class: i === cur ? 'cur' : '', html: `${icon(m.kind)}<b>${moveValue(m)}</b>`, title: moveText(m) }, h('span', moveText(m))))),
     );

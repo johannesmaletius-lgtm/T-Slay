@@ -17,7 +17,7 @@ export interface WorldDef {
 export const worlds: WorldDef[] = [
   {
     id: 'maren', name: 'Maren', subtitle: 'Küste. Regen seit neun Wochen.',
-    intro: 'Das Meer ist salzig, das Trinkwasser gehört dem Direktorat. In der Küstenfestung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.',
+    intro: 'Das Meer ist salzig, das Trinkwasser gehört Haus Ozai. In der Küstenfestung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.',
     outro: 'Hinter euch schließt sich das Tor. Im Hafen wartet ein Schiff, das in keiner Liste steht. Auf der ersten Seite des Quellbuchs steht: Sahr.',
     rule: null, hazard: null, layers: 6,
     encounters: {
@@ -29,7 +29,7 @@ export const worlds: WorldDef[] = [
   },
   {
     id: 'sahr', name: 'Sahr', subtitle: 'Wüste. Der erste Brunnen ist trocken.',
-    intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Sera erkennt die Zeichen einer alten Wasserkarawane. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
+    intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Sera erkennt die Zeichen einer alten Karawane der Drakaren. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
     outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie endet an einer Verladestation. Veyr vergleicht das Zeichen mit dem Quellbuch: Noctum.',
     rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7,

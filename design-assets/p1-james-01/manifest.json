@@ -2,7 +2,7 @@
   "version": "p1-art-v1",
   "package": "p1-james-01",
   "scope": "Original character art, icons, arena assets. UI concept only; no runtime binding. path repository-relative, file package-relative; pivots normalized to full canvas.",
-  "totalWebpBytes": 6346846,
+  "totalWebpBytes": 6296838,
   "assets": [
     {
       "id": "biome/maren/far",
@@ -188,12 +188,13 @@
       "pivotX": 0.64,
       "pivotY": 0.963,
       "alpha": true,
-      "bytes": 171864,
-      "sha256": "54552929122ae27f1fae99600c03aa55817fcb03ca941704276896f023d84b6c",
+      "bytes": 174206,
+      "sha256": "12f32603f09b8db118ba1eb4aea53e75214e76a13ed5c706a6f90886adcacf4b",
       "alphaRange": [
         0,
         255
-      ]
+      ],
+      "notes": "P6 Haus Aster crest: split star on plate, silhouette and original blade preserved; shared Wachposten look."
     },
     {
       "id": "enemy/klammer/idle-01",
@@ -268,12 +269,13 @@
       "pivotX": 0.52,
       "pivotY": 0.974,
       "alpha": true,
-      "bytes": 147848,
-      "sha256": "49ca3c44e5fdd40139ba56d107ffcd597eb47be25f60edc29b03d5afd9cb1a06",
+      "bytes": 133450,
+      "sha256": "c33d5ca051fbfd941efc75dc2bdd7d1f28046446df08ef27b8028d632c35100b",
       "alphaRange": [
         0,
         255
-      ]
+      ],
+      "notes": "P6 Haus Varr triple-notch chest/shoulder seal and restrained gold detail; original crouched mask and prop preserved."
     },
     {
       "id": "enemy/pikenier/idle-01",
@@ -332,12 +334,13 @@
       "pivotX": 0.5,
       "pivotY": 0.927,
       "alpha": true,
-      "bytes": 138064,
-      "sha256": "2ce754f9f6140d85e012829946a0812f9cdfde7090ed85f8302f5e18e6bf52a0",
+      "bytes": 119656,
+      "sha256": "b2fe3f8cd24ce07c82d98b3db1b8c0395c8aa9434f6051bc3875442569681fd5",
       "alphaRange": [
         0,
         255
-      ]
+      ],
+      "notes": "Haus Ozai: aristokratische schwarze Cape-Silhouette, silberne Rüstung, goldenes Sichelkronen-Feldzeichen. Original-Fußanker und Blickrichtung unverändert."
     },
     {
       "id": "enemy/stanzdrohne/idle-01",
@@ -380,12 +383,13 @@
       "pivotX": 0.5,
       "pivotY": 0.974,
       "alpha": true,
-      "bytes": 186382,
-      "sha256": "5f334853963e2df73c53c95ca83bc5b96056ee5e22037f9e26dbf5c2c3d21812",
+      "bytes": 166838,
+      "sha256": "d03b61b319ce098a66ac30dc6f3b99e372912dff4f6ea23ae93b68136288204e",
       "alphaRange": [
         0,
         255
-      ]
+      ],
+      "notes": "P6 Zisternenbund crescent-drop shoulder seal and yellow-rimmed water canister; original pose preserved."
     },
     {
       "id": "enemy/wuestenschatten/idle-01",

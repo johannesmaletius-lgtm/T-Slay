@@ -68,7 +68,7 @@
  },
  "enemy/hofgardist/idle-01": {
   "path": "enemy/hofgardist/idle-01.webp",
-  "w": 321.6,
+  "w": 322.8,
   "h": 415
  },
  "enemy/klammer/idle-01": {
@@ -93,7 +93,7 @@
  },
  "enemy/nebellaeufer/idle-01": {
   "path": "enemy/nebellaeufer/idle-01.webp",
-  "w": 283.1,
+  "w": 292.2,
   "h": 420
  },
  "enemy/pikenier/idle-01": {
@@ -120,7 +120,7 @@
  },
  "enemy/signaltraeger/idle-01": {
   "path": "enemy/signaltraeger/idle-01.webp",
-  "w": 207,
+  "w": 260.2,
   "h": 430
  },
  "enemy/stanzdrohne/idle-01": {
@@ -135,7 +135,7 @@
  },
  "enemy/wasserdieb/idle-01": {
   "path": "enemy/wasserdieb/idle-01.webp",
-  "w": 297.1,
+  "w": 300.7,
   "h": 395
  },
  "enemy/wuestenschatten/idle-01": {

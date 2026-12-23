@@ -170,3 +170,16 @@ main { overflow: hidden auto; }
   .tabs { gap: 14px; }
   .tabs button { font-size: 13.5px; font-stretch: 104%; }
 }
+
+
+/* P6 Fraktionen: shape + text; no hidden fight state */
+.name-group { display:flex; align-items:center; gap:4px; min-width:0; }
+.name-group .name { min-width:0; }
+.faction-badge { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; color:var(--bone); vertical-align:middle; }
+.faction-emblem { width:16px; height:16px; display:inline-grid; place-items:center; flex:0 0 auto; }
+.faction-emblem svg { width:100%; height:100%; display:block; }
+.faction-caption { display:grid; gap:2px; min-width:0; font-size:12px; line-height:1.15; }
+.faction-caption small { color:var(--ash); font-weight:normal; font-size:11px; }
+.info .faction-emblem, .roster .faction-emblem { width:24px; height:24px; }
+.info .faction-badge, .roster .faction-badge { max-width:100%; align-self:start; }
+@media (max-width:480px) { .name-group { gap:3px; } .name-group .faction-emblem { width:13px; height:13px; } }

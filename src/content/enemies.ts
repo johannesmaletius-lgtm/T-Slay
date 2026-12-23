@@ -48,8 +48,8 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Sahr: der Sturm trifft alle ----------
   {
-    id: 'staubreiter', name: 'Staubreiter', maxHp: 28, tier: 'normal', line: 'Schnell, und schnell bei den Verwundeten.',
-    script: [{ kind: 'attack', damage: 10, pick: 'lowest', bonus: { when: 'tempo', amount: 2 } }, { kind: 'attack', damage: 10, rider: 'wound' }, { kind: 'attack', damage: 14 }],
+    id: 'staubreiter', name: 'Staubreiter', maxHp: 28, tier: 'normal', line: 'Schnell bei den Verwundeten. Seine Staubspur stört den nächsten Griff.',
+    script: [{ kind: 'attack', damage: 10, pick: 'lowest', bonus: { when: 'tempo', amount: 2 } }, { kind: 'attack', damage: 10, rider: 'jam' }, { kind: 'attack', damage: 14 }],
   },
   {
     id: 'glasskorpion', name: 'Glasskorpion', maxHp: 30, startBlock: 6, tier: 'normal', line: 'Der Panzer zuerst. Dann der Rest.',
@@ -88,8 +88,8 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Noctum: im Takt der Presse ----------
   {
-    id: 'schichtlaeufer', name: 'Schichtläufer', maxHp: 23, tier: 'normal', line: 'Kämpft, weil die Schicht es verlangt.',
-    script: [{ kind: 'attack', damage: 12 }, { kind: 'attack', damage: 10, rider: 'jam' }, { kind: 'rest' }],
+    id: 'schichtlaeufer', name: 'Schichtläufer', maxHp: 23, tier: 'normal', line: 'Kämpft, weil die Schicht es verlangt. Sein Druckschlag hinterlässt Ätzspuren.',
+    script: [{ kind: 'attack', damage: 12 }, { kind: 'attack', damage: 10, rider: 'wound' }, { kind: 'rest' }],
     shifts: true,
   },
   {
