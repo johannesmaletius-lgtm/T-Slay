@@ -14,7 +14,7 @@ import { Training, way } from './training-view';
 import { introduce } from './text';
 import { settle } from '../core/unlocks';
 import { teamScreen } from './team-screen';
-import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
+import { wantsGuide, hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
 import { setMood, setSound, sfx, unlockSound } from './sound';
 
@@ -121,8 +121,8 @@ export class App {
       onContinue: () => { sfx.select(); this.render(); },
       onNew: (d, mode) => {
         sfx.select();
-        // Vor dem allerersten Run stellt sich Rovan vor. Wer nicht üben will, geht gleich los.
-        const go = () => (this.meta.tutorialDone ? this.muster(d, mode) : this.teach({ d, mode }));
+        // Vor dem ersten Run stellt sich Rovan vor. Wer nicht üben will, geht gleich los.
+        const go = () => (wantsGuide(this.meta) ? this.teach({ d, mode }) : this.muster(d, mode));
         if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', go, this.close));
         else go();
       },
@@ -152,8 +152,8 @@ export class App {
         ? [way('Expedition', () => begin('expedition'), true, 'expedition'), way('Kurzer Run', () => begin('kurz'), false, 'kurz'), ...(first ? [] : [way('Zum Titel', back, false)])]
         : [way('Zurück zum Run', () => { this.run = run; this.render(); }, true), way('Zum Titel', () => { this.run = run; this.title(); }, false)]),
       onSwap: (el) => { this.contextHelp.reset(); this.shownAt = performance.now(); S.centerMap(el); },
-      onLeave: () => (first ? begin(first.mode) : back()),
-      onDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
+      onLeave: () => { if (!first) return back(); if (!this.meta.guided) this.change({ guided: true }); begin(first.mode); },
+      onDone: () => { if (wantsGuide(this.meta)) this.change({ tutorialDone: true, guided: true }); },
     });
     this.training = view;
     setMood('maren');

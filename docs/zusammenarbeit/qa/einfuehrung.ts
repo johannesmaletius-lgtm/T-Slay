@@ -136,7 +136,25 @@ await Promise.all(sizes.map(async ([w, h]) => {
   is(!!(await o.locator('.interlude').count()) && !JSON.parse((await get(o, 'tslay.run'))!).offers && !JSON.parse((await get(o, 'tslay.meta'))!).tutorialDone, 'Überspringen startet nicht den bisherigen ersten Run');
   await o.context().close();
   };
-  await Promise.all([solveAll(), fromPause(), skipFirst()]);
+
+  // ---------- Schon vor der Einführung gespielt: Rovan stellt sich genau einmal vor ----------
+  const veteran = async () => {
+  const v = await page({ 'tslay.run': serializeRun(saved), 'tslay.meta': JSON.stringify({ runs: 3, wins: 1, unlocked: 1, tutorialDone: true, sound: false, fast: true, motion: false }) });
+  is(await v.locator('.title-screen nav .cta.quiet', { hasText: 'Einführung' }).isVisible(), 'Titel hebt die Einführung nicht hervor');
+  await layout(v, 'Titel'); await v.screenshot({ path: `${S}/einf-${tag}-titel.png` });
+  await press(v, 'text=Neuer Run'); await v.waitForTimeout(300); await press(v, '.modal >> text=Neu beginnen'); await v.waitForTimeout(500);
+  is(!!(await v.locator('.welcome').count()), 'wer schon gespielt hat, sieht Rovan nicht');
+  await press(v, '.welcome .later'); await v.waitForTimeout(500);
+  is(!!(await v.locator('.team-screen').count()), 'Direkt aufbrechen führt nicht zur Teamwahl');
+  const meta = JSON.parse((await get(v, 'tslay.meta'))!);
+  is(meta.guided === true && meta.runs === 3 && meta.wins === 1 && meta.unlocked === 1, 'Fortschritt verändert oder Vorstellung nicht gemerkt');
+  await v.evaluate(() => localStorage.removeItem('tslay.run')); await v.reload(); await v.waitForTimeout(400);
+  is(await v.locator('.title-screen nav .cta.text', { hasText: 'Einführung' }).isVisible(), 'Titel hebt die Einführung weiter hervor');
+  await press(v, 'text=Aufbrechen'); await v.waitForTimeout(500);
+  is(!!(await v.locator('.team-screen').count()), 'Rovan stellt sich ein zweites Mal vor');
+  await v.context().close();
+  };
+  await Promise.all([solveAll(), fromPause(), skipFirst(), veteran()]);
   console.log(tag, 'fertig');
 }));
 await b.close();

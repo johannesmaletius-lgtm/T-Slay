@@ -20,7 +20,7 @@ const problems: string[] = [];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: w, height: h }, ...(w < 900 ? { hasTouch: true, isMobile: true } : {}) });
 const wins = Number(process.env.SIEGE ?? 4), team = process.env.TEAM?.split(',') ?? startTeam;
-await c.addInitScript(([s, unlocked, wins]: [number, number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, unlocked, wins })); }, [seed, Number(process.env.GRAD ?? 0), wins] as [number, number, number]);
+await c.addInitScript(([s, unlocked, wins]: [number, number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, guided: true, unlocked, wins })); }, [seed, Number(process.env.GRAD ?? 0), wins] as [number, number, number]);
 const p = await c.newPage();
 p.setDefaultTimeout(8000);
 p.on('pageerror', (e: Error) => problems.push('JS ' + e.message)); p.on('console', (m: any) => m.type() === 'error' && problems.push('KONSOLE ' + m.text()));

@@ -29,7 +29,7 @@ import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
 import { blessingPrice, bookEntry, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, tell } from './text';
-import type { Meta } from './meta';
+import { wantsGuide, type Meta } from './meta';
 
 export type Go = (next: RunState) => void;
 
@@ -179,7 +179,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
-      btn('Einführung', o.onLearn, 'text'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+      btn('Einführung', o.onLearn, wantsGuide(o.meta) ? 'quiet' : 'text'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
     pickDiff,
