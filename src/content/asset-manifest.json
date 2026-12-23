@@ -27,7 +27,14 @@
  "enemy/direktor/idle-01": {
   "path": "enemy/direktor/idle-01.webp",
   "w": 282.7,
-  "h": 520
+  "h": 520,
+  "pose": {
+   "path": "enemy/direktor/attack-01.webp",
+   "x": -29.2,
+   "y": -0.3,
+   "w": 134.1,
+   "h": 100.2
+  }
  },
  "enemy/erntekoloss/idle-01": {
   "path": "enemy/erntekoloss/idle-01.webp",
@@ -82,7 +89,14 @@
  "enemy/schildkommandant/idle-01": {
   "path": "enemy/schildkommandant/idle-01.webp",
   "w": 328,
-  "h": 500
+  "h": 500,
+  "pose": {
+   "path": "enemy/schildkommandant/attack-01.webp",
+   "x": -11.4,
+   "y": 23.3,
+   "w": 129.6,
+   "h": 76.6
+  }
  },
  "enemy/signaltraeger/idle-01": {
   "path": "enemy/signaltraeger/idle-01.webp",
@@ -107,7 +121,14 @@
  "enemy/wuestenschatten/idle-01": {
   "path": "enemy/wuestenschatten/idle-01.webp",
   "w": 539.8,
-  "h": 400
+  "h": 400,
+  "pose": {
+   "path": "enemy/wuestenschatten/attack-01.webp",
+   "x": 0,
+   "y": 8.1,
+   "w": 100.8,
+   "h": 91.9
+  }
  },
  "event/alter_brunnen/art": {
   "path": "event/alter_brunnen/art.webp",

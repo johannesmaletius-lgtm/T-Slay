@@ -194,6 +194,12 @@
   .skill .glyph { font-size: 38px; }
   .skill .title { font-size: 14px; font-stretch: 104%; }
 }
+@media (min-width: 1081px) and (max-width: 1240px) and (orientation: landscape) {
+  .skill { gap: 8px; padding-inline: 10px 8px; }
+  .skill .glyph { font-size: 32px; }
+  .skill .title { font-size: 13px; }
+  .skill .cost { top: 7px; right: 9px; }
+}
 @media (max-width: 1080px) {
   .skill { grid-template-columns: 1fr; gap: 6px; align-content: start; }
   .skill .glyph { font-size: 38px; }

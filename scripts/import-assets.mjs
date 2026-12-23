@@ -120,8 +120,8 @@ const jobs = Object.values(all).map(async (a) => {
     const box = bounds(raw, a.width, a.height), H = HEIGHT[name] ?? 410, scale = H / box.height;
     await figure(a, name, box, H * 1.6, 9);
     const entry = { path, w: r1(box.width * scale), h: H };
-    const p = all[`hero/${name}/attack-01`] ?? all[`hero/${name}/heal-01`];
-    if (kind === 'hero' && p) {
+    const p = all[`${kind}/${name}/attack-01`] ?? all[`${kind}/${name}/heal-01`];
+    if (p) {
       const pb = bounds(await sharp(join(ROOT, p.path)).ensureAlpha().raw().toBuffer(), p.width, p.height);
       await figure(p, name, pb, pb.height * scale * 1.6, 9);
       // Lage der Pose im Ruhebild, am gemeinsamen Fußpunkt ausgerichtet, in Prozent.

@@ -586,7 +586,7 @@ export class BattleView {
           sweeping = ev.kind === 'sweep';
           const a = this.units.get(ev.actorId)!;
           a.root.classList.add('acting');
-          if (ev.kind === 'attack' || ev.kind === 'sweep') this.lunge(ev.actorId, ev.heavy);
+          if (ev.kind === 'attack' || ev.kind === 'sweep') { this.lunge(ev.actorId, ev.heavy); this.pose(ev.actorId); }
           else this.raise(ev.actorId);
           if (ev.kind === 'charge') sfx.charge();
           await this.wait(ev.heavy ? 330 : 230);

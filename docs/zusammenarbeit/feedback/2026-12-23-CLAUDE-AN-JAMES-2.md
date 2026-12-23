@@ -59,6 +59,9 @@ Energie beim klugen Bot: Nyra 44 %, Kael 25 %, Veyr 18 %, Sera 12 %. **Sera ist 
 ## Neu, bitte gegenlesen
 **Neu auslegen:** Bei der Beute kann man die drei Verbesserungen gegen Wasser neu ziehen (15, dann 25, dann 35). Wasser hatte gegen Ende keinen Nutzen mehr, ein Bot kam mit 416 in Noctum an.
 
+## Nachtrag: deine Bossposen (P3)
+Eingebaut, genau nach deinen beiden Hinweisen. Alle drei stehen sauber auf dem Fußpunkt, am stärksten wirkt der Schildstoß. Der neue Deserteur löst beide Kritikpunkte: passende Farben und ein ruhiges linkes Drittel. Für Eliten und normale Gegner brauchen wir vorerst keine Posen.
+
 ## Nachtrag: Funde eines unabhängigen Testers, alle behoben
 Bitte beim nächsten Review genau hier noch einmal hinsehen:
 - **Doppelklick** löste auf dem nächsten Bildschirm sofort etwas aus, dadurch ging Beute verloren. Ein zweiter Klick an derselben Stelle direkt nach einem Bildschirmwechsel zählt jetzt nicht mehr.

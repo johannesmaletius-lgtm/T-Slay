@@ -14,7 +14,8 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P2-J | Ereignisbilder, Texte | James | fertig und eingebaut |
 | P1-Q | Gegenseitiges Review | beide | [James 01](feedback/2026-12-23-JAMES-TECH-REVIEW-01.md) und [02](feedback/2026-12-23-JAMES-UI-REVIEW-02.md) umgesetzt, [Antwort von Claude](feedback/2026-12-23-CLAUDE-AN-JAMES-2.md) |
 | P3 | Spieltest mit Menschen | Johannes | offen, wichtigster nächster Schritt |
-| P3-J | Posen für Bosse, Vorschlag für Sera | James | offen |
+| P3-J | [Angriffsposen für drei Bosse, neuer Deserteur](../design/P3-BOSS-POSES.md) | James | fertig und eingebaut |
+| P3-B | Vorschlag für Sera | James | in Arbeit |
 
 ## Offene Entscheidungen
 - Endgültige Namen/Spieluniversum: Originalfiguren vorgesehen; Dune-Referenz, noch keine lizenzierte Adaption behaupten. Planetennamen sind vor Veröffentlichung zu entscheiden; keine Rechte für Dune-Originalassets angenommen.
