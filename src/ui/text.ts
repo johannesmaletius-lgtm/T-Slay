@@ -1,5 +1,7 @@
 /** Alle Texte zu Regeln entstehen aus den Daten, damit Zahlen nie veralten. */
 import { enemyById } from '../content/enemies';
+import { worlds } from '../content/worlds';
+import { expeditionFoes, type Push } from '../core/run';
 import { FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
 import type { BattleState, Bonus, Effect, EnemyDef, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
@@ -170,6 +172,12 @@ export function bossRule(defs: EnemyDef[]): string {
   if (defs.some((d) => d.flank)) return 'Greift von zwei Seiten an. Der Blick schützt nur eine.';
   if (caller) return `Ruft Verstärkung bei ${caller.summon!.at.map((x) => `${Math.round(x * 100)} %`).join(' und ')} LP.`;
   return defs.some((d) => hasPartner(d, defs)) ? 'Fällt einer, wird der andere stärker.' : '';
+}
+
+/** Was Gegner der Expedition je Welt zusätzlich haben. */
+export function pushText(): string[] {
+  const more = (p: Push) => (p.hp === 1 && !p.damage ? 'ohne Zuschlag' : `+${Math.round((p.hp - 1) * 100)} % LP, +${p.damage} Schaden`);
+  return worlds.map((w, i) => `${w.name}: Gegner ${more(expeditionFoes[i]!.foe)}, Boss ${more(expeditionFoes[i]!.boss)}.`);
 }
 
 /** Der erste Gegner, dessen Eigenart noch niemand erklärt hat. */

@@ -22,7 +22,7 @@ import { stationArtId, worldVisuals } from './art/world-visuals';
 import { h } from './dom';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
-import { bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo, statusText, traits } from './text';
+import { bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillMeta, statusInfo, statusText, traits } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -124,17 +124,21 @@ function relicCard(id: string, onclick: () => void, extra?: Node, disabled = fal
 
 export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onBook(): void; onSettings(): void }): HTMLElement {
   let diff = o.meta.unlocked;
+  let mode: R.RunMode = 'expedition';
   const label = h('span.diff-text');
-  const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText.slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`; };
+  const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText(mode).slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`.replaceAll(' %', '\u00a0%'); };
   show();
   const pickDiff = o.meta.unlocked > 0 ? h('div.diff', ...Array.from({ length: o.meta.unlocked + 1 }, (_, i) => h('button', { type: 'button', class: i === diff ? 'on' : '', 'aria-label': `Härtegrad ${i}`, 'aria-pressed': i === diff, onclick: (e: Event) => { diff = i; (e.currentTarget as Element).parentElement!.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); }); show(); } }, String(i))), label) : null;
-  let mode: R.RunMode = 'expedition';
   const modes: [R.RunMode, string, string][] = [['expedition', 'Expedition', '39 Orte'], ['kurz', 'Kurz', '23 Orte']];
+  const modeText: Record<R.RunMode, string> = { expedition: 'Gegner werden mit jeder Welt stärker.', kurz: 'Weniger Orte, leichtere Gegner.' };
+  const modeLabel = h('span.diff-text', modeText[mode]);
   const pickMode = h('div.diff.modes', { role: 'group', 'aria-label': 'Länge des Runs' }, ...modes.map(([id, name, text]) => h('button', { type: 'button', class: id === mode ? 'on' : '', 'data-mode': id, 'aria-pressed': id === mode, onclick: () => {
     mode = id;
     pickMode.querySelectorAll('button').forEach((b) => { const on = b.dataset.mode === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    modeLabel.textContent = modeText[id];
+    show();
     sfx.tap();
-  } }, name, h('small', text))));
+  } }, name, h('small', text))), modeLabel);
   return h('section.title-screen',
     h('h1.logo', { 'aria-label': 'T-Slay' }, 'T‑Slay'),
     h('p.lead', 'Vier Leute, vier Energie, drei Welten. Bringt das Wasser zurück.'),
@@ -386,7 +390,7 @@ export function endScreen(r: RunState, unlocked: number | null, again: () => voi
   return h('section.end-screen', { class: won ? 'won' : 'lost' },
     h('h1.huge', won ? 'Es fließt.' : 'Versiegt.'),
     h('p.story', won ? worlds[2]!.outro : `In ${worlds[r.act]!.name} endet die Spur. Das Quellbuch bleibt im Staub liegen, bis es jemand aufhebt.`),
-    unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText[unlocked]}.`) : null,
+    unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null,
     h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Fundstücke', String(r.relics.length)), fav ? row('Lieblingsgriff', `${resolveSkill(fav[0], r.upgrades)!.name}, ${fav[1]}×`) : null),
     h('div.share', ...[...r.team].reverse().map((id) => { const n = Math.round((100 * (st.energyByHero[id] ?? 0)) / total); return h('div', portraitEl(id), h('b', `${n} %`), h('div.bar', h('i.fill', { style: `width:${n}%` }))); }), h('small', 'Anteil an der Energie')),
     h('div.actions', btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
@@ -405,6 +409,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
+      h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Verträge '), 'gelten eine Welt lang, sind freiwillig und haben immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),
@@ -414,7 +419,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       const now = r ? resolveSkill(s.id, r.upgrades)! : s, v = r?.upgrades[s.id], mod = modById[r?.mods?.[s.id] ?? ''];
       return h('div.sk', h('span.glyph', { html: icon(s.id) }), h('div', h('b', now.name), h('span', `${describeSkill(now)} ${skillMeta(now)}`), v ? null : h('small', upgrades.filter((u) => u.skillId === s.id).map((u) => `${u.name}: ${u.text}`).join(' ')), mod ? h('small', `Gravur ${mod.name}: ${mod.text}`) : null)); }),
       ...alternatives.filter((a) => a.hero === x.id && !r?.learned?.includes(a.id)).map((a) => h('div.sk.alt', h('span.glyph', { html: icon(a.id) }), h('div', h('b', a.name), h('small', `Lernbar, ersetzt ${skillById[a.replaces]!.name}`), h('span', `${describeSkill(a)} ${skillMeta(a)}`)))))))) ],
-    ['Gegner', () => h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', h('b', t.name), ` ${t.text}`))))))],
+    ['Gegner', () => h('div', h('p.small', 'Grundwerte. Härtegrad und Expedition kommen im Kampf dazu.'), h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', h('b', t.name), ` ${t.text}`)))))))],
     ['Fundstücke', () => {
       const own = r?.relics ?? [];
       const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));

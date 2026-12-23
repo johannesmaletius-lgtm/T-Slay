@@ -131,59 +131,59 @@ export const enemies: EnemyDef[] = [
 
   // ---------- Expedition, Mareen: Schutz, Beute, Signal ----------
   {
-    id: 'hafenbastion', name: 'Hafenbastion', maxHp: 31, startBlock: 6, tier: 'normal', look: 'hofgardist', line: 'Stellt sich vor die anderen. Und steht.',
-    script: [{ kind: 'guard', amount: 9 }, { kind: 'attack', damage: 14, pick: 'front' }, { kind: 'block', amount: 9 }],
-    scriptAlone: [{ kind: 'attack', damage: 14 }, { kind: 'attack', damage: 12 }, { kind: 'block', amount: 7 }],
+    id: 'hafenbastion', name: 'Hafenbastion', maxHp: 34, startBlock: 6, tier: 'normal', look: 'hofgardist', line: 'Stellt sich vor die anderen. Und steht.',
+    script: [{ kind: 'attack', damage: 15, pick: 'front' }, { kind: 'guard', amount: 9 }, { kind: 'attack', damage: 17, pick: 'front' }, { kind: 'block', amount: 9 }],
+    scriptAlone: [{ kind: 'attack', damage: 15 }, { kind: 'attack', damage: 13 }, { kind: 'block', amount: 7 }],
   },
   {
-    id: 'nebelschleuser', name: 'Nebelschleuser', maxHp: 22, tier: 'normal', look: 'wasserdieb', line: 'Trägt Wasser an der Wache vorbei. Eures auch.',
-    script: [{ kind: 'attack', damage: 10, rider: 'jam', pick: 'lowest' }, { kind: 'attack', damage: 12 }, { kind: 'flee' }],
+    id: 'nebelschleuser', name: 'Nebelschleuser', maxHp: 26, tier: 'normal', look: 'wasserdieb', line: 'Trägt Wasser an der Wache vorbei. Eures auch.',
+    script: [{ kind: 'attack', damage: 13, rider: 'jam', pick: 'lowest' }, { kind: 'attack', damage: 15 }, { kind: 'flee' }],
     bounty: 6,
   },
   {
-    id: 'siegelwache', name: 'Siegelwache', maxHp: 30, tier: 'normal', look: 'signaltraeger', line: 'Hebt den Stab. Dann schlagen alle fester zu.',
-    script: [{ kind: 'charge', threshold: 10 }, { kind: 'buff', amount: 2, all: true }, { kind: 'attack', damage: 15 }, { kind: 'rest' }],
-    scriptAlone: [{ kind: 'attack', damage: 13 }, { kind: 'attack', damage: 15 }, { kind: 'rest' }],
+    id: 'siegelwache', name: 'Siegelwache', maxHp: 32, tier: 'normal', look: 'signaltraeger', line: 'Hebt den Stab. Dann schlagen alle fester zu.',
+    script: [{ kind: 'attack', damage: 13 }, { kind: 'charge', threshold: 10 }, { kind: 'buff', amount: 2, all: true }, { kind: 'attack', damage: 16 }],
+    scriptAlone: [{ kind: 'attack', damage: 13 }, { kind: 'attack', damage: 16 }, { kind: 'rest' }],
   },
   {
-    id: 'samenhueterin', name: 'Samenhüterin', maxHp: 24, tier: 'normal', look: 'aufseher', line: 'Sie pflegt, wen sie braucht.',
-    script: [{ kind: 'guard', amount: 7 }, { kind: 'charge', threshold: 10 }, { kind: 'mend', amount: 8 }, { kind: 'attack', damage: 9 }],
-    scriptAlone: [{ kind: 'block', amount: 7 }, { kind: 'attack', damage: 9 }],
+    id: 'samenhueterin', name: 'Samenhüterin', maxHp: 28, tier: 'normal', look: 'aufseher', line: 'Sie pflegt, wen sie braucht.',
+    script: [{ kind: 'attack', damage: 11 }, { kind: 'charge', threshold: 10 }, { kind: 'mend', amount: 10 }, { kind: 'guard', amount: 7 }],
+    scriptAlone: [{ kind: 'attack', damage: 11 }, { kind: 'block', amount: 7 }],
   },
 
   // ---------- Expedition, Sahr: Rhythmus, Salz, Glas ----------
   {
-    id: 'duenenlaeufer', name: 'Dünenläufer', maxHp: 32, tier: 'normal', look: 'staubreiter', line: 'Läuft, wenn der Sand still ist. Duckt sich, wenn er kommt.',
-    script: [{ kind: 'attack', damage: 12, pick: 'lowest' }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 14, bonus: { when: 'tempo', amount: 2 } }, { kind: 'rest' }],
+    id: 'duenenlaeufer', name: 'Dünenläufer', maxHp: 36, tier: 'normal', look: 'staubreiter', line: 'Läuft, wenn der Sand still ist. Duckt sich, wenn er kommt.',
+    script: [{ kind: 'attack', damage: 15, pick: 'lowest' }, { kind: 'attack', damage: 16, bonus: { when: 'tempo', amount: 2 } }, { kind: 'block', amount: 10 }],
   },
   {
-    id: 'salzsammler', name: 'Salzsammler', maxHp: 36, startBlock: 4, tier: 'normal', look: 'schichtlaeufer', line: 'Erst der Schnitt, dann das Salz.',
-    script: [{ kind: 'attack', damage: 13, rider: 'wound' }, { kind: 'charge', threshold: 12 }, { kind: 'attack', damage: 24, pick: 'wounded', heavy: true }, { kind: 'rest' }],
+    id: 'salzsammler', name: 'Salzsammler', maxHp: 40, startBlock: 4, tier: 'normal', look: 'schichtlaeufer', line: 'Erst der Schnitt, dann das Salz.',
+    script: [{ kind: 'attack', damage: 16, rider: 'wound' }, { kind: 'charge', threshold: 12 }, { kind: 'attack', damage: 26, pick: 'wounded', heavy: true }, { kind: 'rest' }],
   },
   {
-    id: 'sandglasmotte', name: 'Sandglas-Motte', maxHp: 26, startBlock: 4, tier: 'normal', look: 'glasskorpion', line: 'Ihre Flügel sind schöner als ihre Absichten.',
-    script: [{ kind: 'sweep', damage: 6 }, { kind: 'block', amount: 6 }, { kind: 'attack', damage: 17, pick: 'lowest' }, { kind: 'rest' }],
+    id: 'sandglasmotte', name: 'Sandglas-Motte', maxHp: 30, startBlock: 4, tier: 'normal', look: 'glasskorpion', line: 'Ihre Flügel sind schöner als ihre Absichten.',
+    script: [{ kind: 'sweep', damage: 8 }, { kind: 'attack', damage: 19, pick: 'lowest' }, { kind: 'block', amount: 8 }],
     reacts: { kind: 'plate', from: 9, less: 3 },
   },
   {
-    id: 'musterleser', name: 'Musterleser', maxHp: 32, startBlock: 4, tier: 'normal', look: 'nebellaeufer', line: 'Liest keine Gedanken. Nur, was ihr immer tut.',
-    script: [{ kind: 'attack', damage: 10 }, { kind: 'charge', threshold: 12 }, { kind: 'attack', damage: 20, pick: 'busiest', heavy: true }, { kind: 'block', amount: 8 }],
+    id: 'musterleser', name: 'Musterleser', maxHp: 36, startBlock: 4, tier: 'normal', look: 'nebellaeufer', line: 'Liest keine Gedanken. Nur, was ihr immer tut.',
+    script: [{ kind: 'attack', damage: 13 }, { kind: 'charge', threshold: 12 }, { kind: 'attack', damage: 24, pick: 'busiest', heavy: true }, { kind: 'block', amount: 8 }],
   },
 
   // ---------- Expedition, Noctum: Druck, Befehl, Relais ----------
   {
-    id: 'druckmeister', name: 'Druckmeister', maxHp: 39, startBlock: 6, tier: 'normal', look: 'lichtschneider', line: 'Dreht auf, bis etwas nachgibt.',
-    script: [{ kind: 'attack', damage: 16, rider: 'wound' }, { kind: 'block', amount: 12 }, { kind: 'charge', threshold: 16 }, { kind: 'sweep', damage: 10, heavy: true }, { kind: 'rest' }],
+    id: 'druckmeister', name: 'Druckmeister', maxHp: 44, startBlock: 6, tier: 'normal', look: 'lichtschneider', line: 'Dreht auf, bis etwas nachgibt.',
+    script: [{ kind: 'attack', damage: 19, rider: 'wound' }, { kind: 'charge', threshold: 16 }, { kind: 'sweep', damage: 14, heavy: true }, { kind: 'block', amount: 12 }, { kind: 'rest' }],
   },
   {
-    id: 'vollstreckerin', name: 'Vollstreckerin', maxHp: 41, startBlock: 4, tier: 'normal', look: 'aufseher', line: 'Liest das Urteil vor. Es war schon geschrieben.',
-    script: [{ kind: 'attack', damage: 18, pick: 'lowest', order: true }, { kind: 'guard', amount: 10 }, { kind: 'attack', damage: 17 }, { kind: 'rest' }],
-    scriptAlone: [{ kind: 'attack', damage: 18, pick: 'lowest', order: true }, { kind: 'block', amount: 10 }, { kind: 'attack', damage: 17 }, { kind: 'rest' }],
+    id: 'vollstreckerin', name: 'Vollstreckerin', maxHp: 46, startBlock: 4, tier: 'normal', look: 'aufseher', line: 'Liest das Urteil vor. Es war schon geschrieben.',
+    script: [{ kind: 'attack', damage: 21, pick: 'lowest', order: true }, { kind: 'attack', damage: 19 }, { kind: 'guard', amount: 10 }, { kind: 'rest' }],
+    scriptAlone: [{ kind: 'attack', damage: 21, pick: 'lowest', order: true }, { kind: 'attack', damage: 19 }, { kind: 'block', amount: 10 }, { kind: 'rest' }],
   },
   {
-    id: 'relaiswaechter', name: 'Relaiswächter', maxHp: 34, tier: 'normal', look: 'konvoidrohne', line: 'Gehört niemandem. Hält trotzdem Wache.',
-    script: [{ kind: 'guard', amount: 10 }, { kind: 'attack', damage: 15, pick: 'busiest' }, { kind: 'rest' }, { kind: 'attack', damage: 16 }],
-    scriptAlone: [{ kind: 'attack', damage: 15, pick: 'busiest' }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 16 }],
+    id: 'relaiswaechter', name: 'Relaiswächter', maxHp: 38, tier: 'normal', look: 'konvoidrohne', line: 'Gehört niemandem. Hält trotzdem Wache.',
+    script: [{ kind: 'attack', damage: 18, pick: 'busiest' }, { kind: 'guard', amount: 10 }, { kind: 'attack', damage: 19 }, { kind: 'rest' }],
+    scriptAlone: [{ kind: 'attack', damage: 18, pick: 'busiest' }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 19 }],
   },
 ];
 export const enemyById: Record<string, EnemyDef> = Object.fromEntries(enemies.map((e) => [e.id, e]));

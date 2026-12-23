@@ -192,6 +192,11 @@ describe('Begegnungen der Expedition', () => {
       }
     }
   });
+  test('zwei Lichtschneider warten nicht mehr am Eingang von Noctum, sondern in der Festung', () => {
+    const pair = ['lichtschneider', 'lichtschneider'];
+    expect(worlds[2]!.expedition.late).toContainEqual(pair);
+    for (let i = 0; i < 60; i++) for (const layer of spans[2]![0]!) expect(fight(`n${i}`, 2, layer).ids).not.toEqual(pair);
+  });
   test('derselbe Seed bringt dieselben Kämpfe, andere Seeds mischen', () => {
     const late = spans[2]![2]![0]!;
     expect(fight('gleich', 2, late)).toEqual(fight('gleich', 2, late));

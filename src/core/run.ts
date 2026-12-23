@@ -20,6 +20,16 @@ export const SKIP_WATER = 10;
 export const MAX_DIFFICULTY = 5;
 export const SELL_ITEM = 12;
 export const SELL_RELIC = 35;
+export interface Push { hp: number; damage: number }
+/**
+ * Zuschlag auf Gegner in der Expedition, je Welt: LP-Faktor und Schaden je Angriff.
+ * Der lange Weg macht das Team stärker als der kurze. Eliten zählen zu `foe`.
+ */
+export const expeditionFoes: { foe: Push; boss: Push }[] = [
+  { foe: { hp: 1.05, damage: 1 }, boss: { hp: 1, damage: 0 } },
+  { foe: { hp: 1.1, damage: 2 }, boss: { hp: 1.1, damage: 1 } },
+  { foe: { hp: 1.2, damage: 4 }, boss: { hp: 1.15, damage: 3 } },
+];
 /** Beute in der Expedition. Sie hat fast doppelt so viele Kämpfe, deshalb ist jeder einzelne sparsamer. */
 export const expeditionLoot = {
   /** Nur jeder wievielte normale Kampf bringt eine Verbesserung? */
@@ -107,14 +117,27 @@ export interface RunState {
   stats: { battles: number; rounds: number; waterEarned: number; hpLost: number; energyByHero: Record<string, number>; usesBySkill: Record<string, number>; damageByHero: Record<string, number> };
 }
 
-export const difficultyText = [
-  'Grundregeln',
-  'Gegner haben 10 % mehr LP',
-  'Lager heilen 25 % statt 35 %',
-  'Alle Angriffe machen 1 Schaden mehr',
-  'Karawanen verlangen ein Viertel mehr',
-  'Bosse haben weitere 20 % LP',
-];
+export interface DifficultySteps { hp: number; rest: number; damage: number; price: number; boss: number }
+/** Was die Härtegrade 1 bis 5 der Reihe nach ändern. Der lange Weg verstärkt jeden Schritt, deshalb sind sie dort kleiner. */
+export const difficultySteps: Record<RunMode, DifficultySteps> = {
+  kurz: { hp: 1.1, rest: 0.25, damage: 1, price: 1.25, boss: 1.2 },
+  expedition: { hp: 1.05, rest: 0.3, damage: 2, price: 1.25, boss: 1.1 },
+};
+const REST = 0.35;
+const stepsOf = (r: RunState): DifficultySteps => difficultySteps[r.mode ?? 'kurz'];
+
+/** Eine Zeile je Härtegrad, mit den Zahlen des Modus. */
+export function difficultyText(mode: RunMode): string[] {
+  const s = difficultySteps[mode], pct = (n: number) => `${Math.round(n * 100)} %`;
+  return [
+    'Grundregeln',
+    `Gegner haben ${pct(s.hp - 1)} mehr LP`,
+    `Lager heilen ${pct(s.rest)} statt ${pct(REST)}`,
+    `Alle Angriffe machen ${s.damage} Schaden mehr`,
+    'Karawanen verlangen ein Viertel mehr',
+    `Bosse haben weitere ${pct(s.boss - 1)} LP`,
+  ];
+}
 
 export function newRun(opts: { seed: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode }): RunState {
   const team = opts.team ?? startTeam;
@@ -210,19 +233,19 @@ export function enterNode(run: RunState, nodeId: string): RunState {
   return r;
 }
 
-/** `tough` ist ein weiterer LP-Faktor, etwa aus einem Vertrag. */
-export const scaleEnemy = (id: string, difficulty: number, tough = 1): EnemyDef => scaleDef(enemyById[id]!, difficulty, tough);
+/** `tough` ist ein weiterer LP-Faktor, etwa aus einem Vertrag, `more` zusätzlicher Schaden je Angriff. */
+export const scaleEnemy = (id: string, difficulty: number, tough = 1, more = 0, step = difficultySteps.kurz): EnemyDef => scaleDef(enemyById[id]!, difficulty, tough, more, step);
 
-function scaleDef(d: EnemyDef, difficulty: number, tough: number): EnemyDef {
-  if (difficulty <= 0 && tough === 1) return d;
-  const factor = tough * (difficulty >= 1 ? 1.1 : 1) * (difficulty >= 5 && d.tier === 'boss' ? 1.2 : 1);
-  const extra = difficulty >= 3 ? 1 : 0;
+function scaleDef(d: EnemyDef, difficulty: number, tough: number, more: number, step: DifficultySteps): EnemyDef {
+  if (difficulty <= 0 && tough === 1 && more === 0) return d;
+  const factor = tough * (difficulty >= 1 ? step.hp : 1) * (difficulty >= 5 && d.tier === 'boss' ? step.boss : 1);
+  const extra = more + (difficulty >= 3 ? step.damage : 0);
   const up = (script?: Move[]) => script?.map((m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: m.damage + extra } : m));
   const script2 = up(d.script2), scriptAlone = up(d.scriptAlone);
   return {
     ...d, maxHp: Math.round(d.maxHp * factor), script: up(d.script)!, ...(script2 && { script2 }), ...(scriptAlone && { scriptAlone }),
-    ...(d.summon && { summon: { ...d.summon, unit: scaleDef(d.summon.unit, difficulty, tough) } }),
-    ...(d.oath?.call && { oath: { ...d.oath, call: scaleDef(d.oath.call, difficulty, tough) } }),
+    ...(d.summon && { summon: { ...d.summon, unit: scaleDef(d.summon.unit, difficulty, tough, more, step) } }),
+    ...(d.oath?.call && { oath: { ...d.oath, call: scaleDef(d.oath.call, difficulty, tough, more, step) } }),
   };
 }
 
@@ -231,6 +254,9 @@ function laterSets(r: RunState): string[][] | null {
   const p = progress(r);
   return p && p.section > 0 ? world(r).expedition[p.section === 1 ? 'mid' : 'late'] : null;
 }
+
+/** Gruppen für einen normalen Kampf, bei dem der Abschnitt nichts Eigenes vorgibt. */
+const normalSets = (r: RunState, tier: Tier): string[][] => (tier === 'normal' && r.mode === 'expedition' ? world(r).expedition.early : undefined) ?? world(r).encounters[tier];
 
 /** Eigener Würfel je Abschnitt: jede Ebene bekommt eine andere Gruppe, so wiederholt sich keine. */
 function sectionSet(r: RunState): string[] | undefined {
@@ -242,11 +268,12 @@ function sectionSet(r: RunState): string[] | undefined {
 
 function startBattle(r: RunState, tier: Tier, fixed?: string[]): void {
   // Auch vor einem Boss wird gewürfelt, sonst liefe der Run danach mit anderen Zahlen weiter als bisher.
-  const rolled = fixed ?? (tier === 'normal' ? sectionSet(r) : undefined) ?? pick(r, world(r).encounters[tier]), ids = tier === 'boss' ? bossOf(r) : rolled;
+  const rolled = fixed ?? (tier === 'normal' ? sectionSet(r) : undefined) ?? pick(r, normalSets(r, tier)), ids = tier === 'boss' ? bossOf(r) : rolled;
+  const push = r.mode === 'expedition' ? expeditionFoes[r.act]![tier === 'boss' ? 'boss' : 'foe'] : { hp: 1, damage: 0 };
   const { state } = createBattle({
     seed: randInt(r, 2 ** 31),
     team: r.team,
-    enemies: ids.map((id) => scaleEnemy(id, r.difficulty, r.contract === 'varr' ? 1.08 : 1)),
+    enemies: ids.map((id) => scaleEnemy(id, r.difficulty, push.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage, stepsOf(r))),
     hp: r.hp,
     maxHp: r.maxHp,
     upgrades: r.upgrades,
@@ -513,7 +540,7 @@ export function chooseContract(run: RunState, id: string | null): RunState {
 
 // ---------- Lager ----------
 
-export const restPercent = (r: RunState): number => (r.difficulty >= 2 ? 0.25 : 0.35) - (r.contract === 'ozai' ? 0.05 : 0);
+export const restPercent = (r: RunState): number => (r.difficulty >= 2 ? stepsOf(r).rest : REST) - (r.contract === 'ozai' ? 0.05 : 0);
 
 /** Mit dem Kursbuch führt jede der beiden Lageraktionen zurück ans Feuer, bis beide genutzt sind. */
 const afterCamp = (r: RunState): Screen => (r.relics.includes('kursbuch') && r.restUsed.length < 2 ? 'rest' : 'map');
@@ -560,7 +587,7 @@ export function leaveRest(run: RunState): RunState {
 // ---------- Karawane ----------
 
 function stockShop(r: RunState): ShopItem[] {
-  const factor = (r.difficulty >= 4 ? 1.25 : 1) * (r.contract === 'collas' ? 1.1 : 1);
+  const factor = (r.difficulty >= 4 ? stepsOf(r).price : 1) * (r.contract === 'collas' ? 1.1 : 1);
   const price = (n: number) => Math.round((n + randInt(r, 9) - 4) * factor);
   const items: ShopItem[] = offerRelics(r, 2).map((id) => ({ kind: 'relic', id, price: price(75), sold: false }));
   for (const b of offerBoons(r, 3)) if (b.kind === 'upgrade') items.push({ kind: 'upgrade', id: b.id, price: price(45), sold: false });

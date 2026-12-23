@@ -14,8 +14,8 @@ export interface WorldDef {
   hazard: HazardDef | null;
   /** Ebenen vor dem Boss im kurzen Run. */
   layers: number;
-  /** Bauplan derselben Welt in der Expedition, dazu die Gruppen im zweiten und dritten Abschnitt. */
-  expedition: ExpeditionPlan & { mid: string[][]; late: string[][] };
+  /** Bauplan derselben Welt in der Expedition, dazu die Gruppen je Abschnitt. Ohne `early` gelten im ersten dieselben wie im kurzen Run. */
+  expedition: ExpeditionPlan & { early?: string[][]; mid: string[][]; late: string[][] };
   /** Mehrere Bosse sind Alternativen: Einer davon steht schon bei der Ankunft fest. Der erste gilt für den ersten Run und alte Stände. */
   encounters: Record<Tier, string[][]>;
 }
@@ -28,7 +28,7 @@ export const worlds: WorldDef[] = [
     rule: null, hazard: null, layers: 6, expedition: {
       sections: [3, 2, 2], fights: [6, 8],
       mid: [['hafenbastion', 'pikenier'], ['nebelschleuser', 'nebellaeufer'], ['siegelwache', 'hofgardist']],
-      late: [['hafenbastion', 'nebelschleuser'], ['siegelwache', 'pikenier', 'nebellaeufer'], ['hafenbastion', 'signaltraeger'], ['samenhueterin', 'pikenier']],
+      late: [['hafenbastion', 'nebelschleuser', 'pikenier'], ['siegelwache', 'pikenier', 'nebellaeufer'], ['hafenbastion', 'signaltraeger', 'nebellaeufer'], ['samenhueterin', 'pikenier', 'pikenier']],
     },
     encounters: {
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
@@ -45,7 +45,7 @@ export const worlds: WorldDef[] = [
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7, expedition: {
       sections: [4, 3, 2], fights: [7, 9],
       mid: [['salzsammler', 'wasserdieb'], ['duenenlaeufer', 'konvoidrohne'], ['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne']],
-      late: [['duenenlaeufer', 'sandglasmotte'], ['salzsammler', 'glasskorpion'], ['sandglasmotte', 'staubreiter', 'nachruecker'], ['salzsammler', 'duenenlaeufer'], ['musterleser', 'staubreiter']],
+      late: [['duenenlaeufer', 'sandglasmotte', 'wasserdieb'], ['salzsammler', 'glasskorpion'], ['sandglasmotte', 'staubreiter', 'nachruecker'], ['salzsammler', 'duenenlaeufer', 'konvoidrohne'], ['musterleser', 'staubreiter', 'wasserdieb']],
     },
     encounters: {
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
@@ -61,8 +61,9 @@ export const worlds: WorldDef[] = [
     rule: 'Takt: In ungeraden Runden erhalten Gegner 3 Block, in geraden machen sie 2 Schaden mehr.',
     hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7, expedition: {
       sections: [4, 4, 3], fights: [8, 10],
-      mid: [['druckmeister', 'schichtlaeufer'], ['relaiswaechter', 'lichtschneider'], ['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer']],
-      late: [['vollstreckerin', 'relaiswaechter'], ['druckmeister', 'stanzdrohne'], ['vollstreckerin', 'schichtlaeufer', 'schichtlaeufer'], ['druckmeister', 'relaiswaechter'], ['musterleser', 'samenhueterin', 'schichtlaeufer']],
+      early: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher']],
+      mid: [['druckmeister', 'schichtlaeufer', 'schichtlaeufer'], ['relaiswaechter', 'lichtschneider'], ['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer']],
+      late: [['vollstreckerin', 'relaiswaechter', 'schichtlaeufer'], ['druckmeister', 'stanzdrohne'], ['vollstreckerin', 'schichtlaeufer', 'schichtlaeufer'], ['druckmeister', 'relaiswaechter', 'schichtlaeufer'], ['musterleser', 'samenhueterin', 'schichtlaeufer'], ['lichtschneider', 'lichtschneider']],
     },
     encounters: {
       easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
