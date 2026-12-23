@@ -34,8 +34,9 @@
 .unit:nth-child(3n) .idle { animation-delay: -2.4s; }
 .shadow { position: absolute; left: 50%; bottom: 1%; width: 78%; height: 7%; min-height: 12px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent); }
 
-.plate { width: min(100% - 14px, 176px); margin-top: 7px; display: grid; gap: 4px; pointer-events: none; }
-.plate .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 18px; line-height: 1.1; }
+/* Feste Spaltenbreite: Ein langer Name darf den Lebensbalken nicht unter den Nachbarn schieben. */
+.plate { width: min(100% - 14px, 176px); margin-top: 7px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; pointer-events: none; }
+.plate .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 6px; min-height: 18px; line-height: 1.1; }
 .name { font-weight: 750; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hp { font-size: 13px; font-weight: 600; color: #cfc8b8; text-shadow: 0 0 5px var(--ink), 0 0 2px var(--ink); font-variant-numeric: tabular-nums; }
 .plate .bar { height: 7px; }
@@ -43,7 +44,7 @@
 .plate .loss.active { background: repeating-linear-gradient(-55deg, var(--acc) 0 3px, #3a2f0c 3px 6px); }
 .block { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 900; }
 .block .ic { font-size: 16px; }
-.status { display: flex; gap: 5px; }
+.status { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 5px; margin-left: auto; }
 .st { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 800; }
 .st .ic { font-size: 17px; }
 .st-marked { color: var(--acc); }
@@ -428,4 +429,29 @@
   .skill .cost .ic { font-size: 12px; }
   .skill kbd { display: none; }
   .end .cta { padding-inline: 10px; font-size: 12.5px; }
+}
+
+/* ---------- Namensschild auf schmalen Bildschirmen ---------- */
+/* Der Name steht allein, die Zeichen rücken neben die LP. Was nicht passt, bricht um statt überzustehen. */
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 520px) {
+  .plate { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; line-height: 1.1; }
+  .plate .row { display: contents; }
+  .plate .name-group, .plate .bar { flex: 0 0 100%; }
+  .plate .bar { order: 1; }
+  .plate .hp { order: 2; min-height: 15px; font-size: 12.5px; }
+  .plate .status { order: 3; gap: 2px 3px; }
+  .plate .block { order: 4; margin-left: auto; font-size: 13px; }
+  /* Heldennamen sind kurz, daneben ist Platz. */
+  .team .plate .name-group { flex: 0 0 auto; }
+  .team .plate .status { order: 0; }
+  .plate .block .ic, .plate .st .ic { font-size: 14px; }
+  .plate .st { font-size: 11.5px; gap: 1px; }
+  .plate .name { font-size: 12.5px; font-stretch: 90%; }
+}
+@media (orientation: portrait) and (max-width: 380px), (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .plate .name { font-size: 12px; font-stretch: 84%; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .plate { width: calc(100% - 4px); }
+  .plate .name { font-size: 11.5px; font-stretch: 78%; }
 }

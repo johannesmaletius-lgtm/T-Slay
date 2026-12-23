@@ -25,5 +25,6 @@ P11 ist eingebaut: **Vorher/Nachher bei jeder Verbesserung**, dazu alle elf Figu
 
 ## Offen
 1. **Entschieden von Johannes (23.12.2026): Die vier Nachteile bleiben.** Sie stehen jetzt offen auf der Karte: Stehende Wache (−1 Block), Vorposten (−1 Block für alle), Splitterfächer (−1 Schaden) und Spiegelbahn (kein Umlenken auf den stärksten Block mehr). Die Werte sind unverändert, auch im kurzen Modus.
-2. Bei 390 px Breite und drei Gegnern ist die Beute-Anzeige des Wasserdiebs (+8) rechts angeschnitten. Nicht Teil dieses Pakets, noch nicht angefasst.
-3. Drei Elite-Konzepte und P3 mit Menschen.
+2. **Behoben:** Die angeschnittene Beute-Anzeige des Wasserdiebs. Ursache war das Namensschild selbst: Es wurde so breit wie sein Inhalt, bei mehreren Gegnern lag dadurch auch der LP-Balken unter dem Nachbarn. Auf dem Handy steht der Name jetzt allein, bei Gegnern rücken die Zeichen neben die LP. Der Klickdurchlauf prüft das ab jetzt mit: vorher 17 Funde im selben Run, danach keiner.
+3. Bei 667×375 ist die Karte 3 px zu breit und lässt sich quer schieben. Noch nicht angefasst.
+4. Drei Elite-Konzepte und P3 mit Menschen.

@@ -26,6 +26,8 @@ await p.goto('http://localhost:' + (process.env.PORT ?? '5199') + '/'); await p.
 await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
 if (process.env.MODE) await p.click(`[data-mode=${process.env.MODE}]`);
 await p.click('text=Aufbrechen');
+/** Namensschilder: Nichts ragt über das eigene Schild hinaus, kein Name wird gekürzt. */
+const plates = (): Promise<string[]> => p.evaluate(() => [...document.querySelectorAll('.unit:not(.down) .plate')].flatMap((x) => { const P = x.getBoundingClientRect(), n = x.querySelector('.name')!; return [...[...x.querySelectorAll('.name, .hp, .block, .st, .bar')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > P.right + 1 || r.left < P.left - 1); }).map((e) => `Schild ${n.textContent}: ${e.className} steht über`), ...(n.scrollWidth > n.clientWidth + 1 ? [`Schild ${n.textContent}: Name gekürzt`] : [])]; }));
 const read = async (): Promise<RunState | null> => { const t = await p.evaluate(() => localStorage.getItem('tslay.run')); if (!t) return null; const r = loadRun(t); if (!r) problems.push('Spielstand wird nicht akzeptiert'); return r; };
 const used: Record<string, number> = {}; const seen = new Set<string>(); let shotN = 1, clicks = 0;
 /** Ein Tausch mit Verlust braucht einen zweiten Klick auf dieselbe Karte. */
@@ -51,6 +53,7 @@ outer: for (let guard = 0; guard < 3000; guard++) {
       let s = r.battle!;
       await shot(`kampf${r.act + 1}-${r.battleTier}`);
       if (reloads < 3 && guard % 23 === 7) { reloads++; await p.reload(); await p.waitForTimeout(500); await p.click('text=Weiterspielen'); await p.waitForTimeout(500); }
+      for (const x of await plates()) if (!problems.includes(x)) problems.push(x);
       const { plan, turn } = bestRound(s, width);
       if (turn) { await p.click(`.gaze [data-to=${turn}]`); s = setFacing(s, turn).state; clicks++; await p.waitForTimeout(60); }
       if (await p.locator('.sluice:visible').count()) await shot('schleuse-zu');
