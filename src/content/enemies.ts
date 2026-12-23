@@ -71,11 +71,11 @@ export const enemies: EnemyDef[] = [
     script: [{ kind: 'attack', damage: 20, pick: 'lowest' }, { kind: 'attack', damage: 16, rider: 'wound' }, { kind: 'sweep', damage: 10 }],
   },
   {
-    id: 'aufseher', name: 'Aufseher', maxHp: 36, tier: 'normal', line: 'Seine Stimme macht die anderen stärker.',
+    id: 'aufseher', name: 'Aufseherin', maxHp: 36, tier: 'normal', line: 'Ihre Stimme gibt den anderen den Takt.',
     script: [{ kind: 'buff', amount: 3, all: true }, { kind: 'attack', damage: 12, rider: 'jam' }, { kind: 'guard', amount: 12 }, { kind: 'attack', damage: 14 }],
   },
   {
-    id: 'arenachampion', name: 'Arenachampion', maxHp: 155, startBlock: 12, tier: 'elite', line: 'Drei Haltungen. Jede hat eine Lücke.',
+    id: 'arenachampion', name: 'Championin', maxHp: 155, startBlock: 12, tier: 'elite', line: 'Drei Haltungen. Jede hat eine Lücke.',
     script: [{ kind: 'block', amount: 20 }, { kind: 'attack', damage: 24, rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'attack', damage: 46, pick: 'highest', heavy: true }, { kind: 'sweep', damage: 14 }],
   },
   {

@@ -9,7 +9,7 @@ import { relicById } from '../content/relics';
 import { enemies, enemyById } from '../content/enemies';
 import { eventById } from '../content/events';
 import { worlds } from '../content/worlds';
-import { figureEl, portraitEl } from './art';
+import { assetUrl, figureEl, portraitEl } from './art';
 import { icon } from './art/icons';
 import { h } from './dom';
 import { sfx } from './sound';
@@ -70,7 +70,7 @@ function relicCard(id: string, onclick: () => void, extra?: Node, disabled = fal
 
 // ---------- Titel ----------
 
-export function titleScreen(o: { meta: Meta; saved: RunState | null; onContinue(): void; onNew(difficulty: number): void; onBook(): void; onSettings(): void }): HTMLElement {
+export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number): void; onBook(): void; onSettings(): void }): HTMLElement {
   let diff = o.meta.unlocked;
   const label = h('span.diff-text');
   const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText.slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`; };
@@ -83,15 +83,22 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; onContinue(
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff), o.saved ? 'quiet' : 'main'),
       btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+    o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickDiff,
     o.meta.runs > 0 ? h('p.tiny', `${o.meta.runs} ${o.meta.runs === 1 ? 'Run' : 'Runs'}, ${o.meta.wins} ${o.meta.wins === 1 ? 'Sieg' : 'Siege'}`) : null);
+}
+
+/** Bild hinter dem Text. Fehlt es, bleibt der gezeichnete Hintergrund sichtbar. */
+function artEl(id: string): HTMLElement | null {
+  const src = assetUrl(id);
+  return src ? h('img.art', { src, alt: '', onerror: (e: Event) => (e.currentTarget as Element).remove() }) : null;
 }
 
 // ---------- Weltentitel ----------
 
 export function interludeScreen(r: RunState, first: boolean, done: () => void): HTMLElement {
   const w = worlds[r.act]!, before = first ? null : worlds[r.act - 1];
-  return h('section.interlude',
+  return h('section.interlude', artEl(`biome/${w.id}/map-header`),
     h('p.tiny', `Welt ${r.act + 1} von ${worlds.length}`),
     h('h1.huge', w.name), h('p.sub', w.subtitle),
     h('div.story', before ? h('p', before.outro) : null, h('p', w.intro), w.rule ? h('p.rule', w.rule) : null),
@@ -175,6 +182,12 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
 // ---------- Ereignis ----------
 
 export function eventScreen(r: RunState, go: Go): HTMLElement {
+  const el = eventBody(r, go), art = artEl(`event/${r.eventId}/art`);
+  if (art) { el.prepend(art); el.classList.add('has-art'); }
+  return el;
+}
+
+function eventBody(r: RunState, go: Go): HTMLElement {
   const e = eventById[r.eventId!]!;
   if (r.eventChoice !== null) {
     const c = e.choices[r.eventChoice]!;
@@ -227,13 +240,13 @@ export function bookScreen(r: RunState | null, close: () => void): HTMLElement {
 // ---------- Einstellungen und Pause ----------
 
 export function settingsModal(meta: Meta, change: (m: Partial<Meta>) => void, close: () => void, extra: { label: string; run(): void }[] = []): HTMLElement {
-  const sw = (key: 'sound' | 'fast' | 'motion', name: string, text: string) => {
+  const sw = (key: 'sound' | 'fast' | 'motion' | 'illustrated', name: string, text: string) => {
     const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key], onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
     return b;
   };
   return h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Einstellungen', onclick: (e: Event) => { if (e.target === e.currentTarget) close(); } },
     h('div.sheet', h('header', h('h2', extra.length ? 'Pause' : 'Einstellungen'), h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })),
-      sw('sound', 'Ton', 'Klänge und leiser Grundton'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'),
+      sw('sound', 'Ton', 'Klänge und leiser Grundton'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'),
       h('div.actions', ...extra.map((x) => btn(x.label, x.run, 'quiet')))));
 }
 

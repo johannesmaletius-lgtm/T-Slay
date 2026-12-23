@@ -55,14 +55,14 @@ export const events: EventDef[] = [
     ],
   },
   {
-    id: 'wandbild', title: 'Das Wandbild', text: 'Vier Figuren, in den Fels geritzt, älter als jede Welt, die ihr kennt. Eine trägt einen Schild.',
+    id: 'wandbild', title: 'Das Wandbild', text: 'Vier Figuren, in den Fels geritzt, älter als jede Festung, die ihr kennt. Eine trägt einen Schild.',
     choices: [
       { label: 'Verweilen', outcome: { maxHp: 2 }, after: 'Nyra zeichnet mit dem Finger die Klinge nach. Keiner sagt etwas.' },
       { label: 'Weiterziehen', outcome: { water: 15 }, after: 'Am Fuß der Wand liegt eine Feldflasche. Voll.' },
     ],
   },
   {
-    id: 'funkspruch', title: 'Ein Funkspruch', text: 'Veyr hört ihn zuerst. Verschlüsselt, alle neun Sekunden, seit Jahren. Er könnte ihn lösen.',
+    id: 'funkspruch', title: 'Ein Funkspruch', text: 'Veyr hört ihn zuerst. Verschlüsselt, alle neun Sekunden. Das alte Zeitsiegel verrät, dass er seit Jahren sendet.',
     choices: [
       { label: 'Entschlüsseln', outcome: { water: -20, upgrade: true }, after: 'Es ist ein Übungsplan. Ein sehr guter.' },
       { label: 'Frequenz verkaufen', outcome: { water: 30 }, after: 'Irgendwer zahlt immer für Geheimnisse.' },
@@ -71,7 +71,7 @@ export const events: EventDef[] = [
   {
     id: 'verschuettete', title: 'Klopfzeichen', text: 'Drei kurz, drei lang. Unter dem Geröll ist jemand.',
     choices: [
-      { label: 'Graben', outcome: { hurt: 5, water: 55 }, after: 'Fünf Leute und ihr ganzer Vorrat. Sie teilen, bevor ihr fragen könnt.' },
+      { label: 'Graben', outcome: { hurt: 5, water: 55 }, after: 'Fünf Leute und eine versiegelte Reserve. Sie bestehen darauf zu teilen. Sera sorgt dafür, dass ihnen genug bleibt.' },
       { label: 'Hilfe holen', outcome: { heal: 5 }, after: 'Die Siedlung kommt mit Schaufeln. Ihr bekommt eine Suppe.' },
     ],
   },
@@ -85,7 +85,7 @@ export const events: EventDef[] = [
   {
     id: 'glasfeld', world: 'sahr', title: 'Das Glasfeld', text: 'Ein Blitz hat die Düne zu Glas gebrannt. In der Mitte steckt etwas, das glänzt.',
     choices: [
-      { label: 'Hinübergehen', outcome: { hurt: 6, relic: true }, after: 'Es knackt bei jedem Schritt. Es hat sich gelohnt.' },
+      { label: 'Hinübergehen', outcome: { hurt: 6, relic: true }, after: 'Es knackt bei jedem Schritt. Unter der Scherbe steckt etwas, das nicht hierher gehört.' },
       { label: 'Den Rand absuchen', outcome: { water: 25 }, after: 'Unter dem Glas steht Tau.' },
     ],
   },
@@ -93,13 +93,13 @@ export const events: EventDef[] = [
     id: 'nachtmarsch', world: 'sahr', title: 'Zelte ohne Licht', text: 'Eine Wassergemeinschaft lagert im Windschatten. Sera kennt das Lied, das sie summen.',
     choices: [
       { label: 'Wasser teilen', outcome: { water: -15, heal: 14 }, after: 'Man gibt euch die Plätze in der Mitte.' },
-      { label: 'Mit ihnen üben', outcome: { hurt: 3, upgrade: true }, after: 'Sie kämpfen barfuß. Ihr lernt schnell, warum.' },
+      { label: 'Mit ihnen üben', outcome: { hurt: 3, upgrade: true }, after: 'Ihre Schritte verschwinden im Sand. Nyra lernt schnell, worauf es ankommt.' },
     ],
   },
   {
     id: 'schichtende', world: 'noctum', title: 'Schichtende', text: 'Hundert Leute stehen vor einem Tor, das nicht aufgeht. Drei tragen Waffen und schauen zu euch.',
     choices: [
-      { label: 'Das Tor öffnen', outcome: { fight: ['schichtlaeufer', 'schichtlaeufer', 'aufseher'], relic: true }, after: 'Der Aufseher sieht euch zuerst.' },
+      { label: 'Das Tor öffnen', outcome: { fight: ['schichtlaeufer', 'schichtlaeufer', 'aufseher'], relic: true }, after: 'Die Aufseherin sieht euch zuerst.' },
       { label: 'In der Menge verschwinden', outcome: { heal: 8 }, after: 'Jemand schiebt euch Brot zu. Niemand hebt den Kopf.' },
     ],
   },
@@ -107,7 +107,7 @@ export const events: EventDef[] = [
     id: 'pruefstand', world: 'noctum', title: 'Der Prüfstand', text: 'Hier testet das Werk, was es ausliefert. Die Maschine steht auf Stufe neun.',
     choices: [
       { label: 'Auf Stufe neun', outcome: { hurt: 7, maxHp: 4 }, after: 'Danach fühlt sich alles andere leicht an.' },
-      { label: 'Kühlwasser ablassen', outcome: { water: 40 }, after: 'Die Maschine wird langsamer. Dann still.' },
+      { label: 'Reserve umleiten', outcome: { water: 40 }, after: 'Die Maschine wird langsamer. Dann hört man zum ersten Mal die Leute davor.' },
     ],
   },
 ];

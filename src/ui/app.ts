@@ -4,10 +4,11 @@ import type { BattleState } from '../core/types';
 import { scenarios } from '../content/scenarios';
 import { worlds } from '../content/worlds';
 import { createBackdrop, type Backdrop } from './art/backdrop';
+import { preload, setIllustrated } from './art';
 import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
-import { loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
+import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
 import { setMood, setSound, sfx, unlockSound } from './sound';
 
@@ -34,6 +35,7 @@ export class App {
   }
 
   private applySettings(): void {
+    setIllustrated(this.meta.illustrated);
     setSound(this.meta.sound);
     this.back.setMotion(this.meta.motion);
     this.root.classList.toggle('still', !this.meta.motion);
@@ -43,6 +45,8 @@ export class App {
     this.meta = { ...this.meta, ...m };
     saveMeta(this.meta);
     this.applySettings();
+    // Figuren sofort austauschen. Der Kampf liegt vollständig im Run und wird einfach neu aufgebaut.
+    if ('illustrated' in m && this.run && !this.main.querySelector('.title-screen')) this.repaint();
   };
 
   private show(el: HTMLElement, fade = true): void {
@@ -53,6 +57,14 @@ export class App {
     this.main.scrollTop = 0;
   }
 
+  private repaint(): void {
+    const open = [...this.layer.childNodes];
+    this.returnFocus = null;
+    this.render(false);
+    this.layer.replaceChildren(...open);
+    this.main.inert = open.length > 0;
+  }
+
   // ---------- Titel ----------
 
   private title = (): void => {
@@ -61,7 +73,7 @@ export class App {
     setMood('title');
     const saved = this.run && !['won', 'lost'].includes(this.run.screen) ? this.run : null;
     this.show(S.titleScreen({
-      meta: this.meta, saved,
+      meta: this.meta, saved, broken: hasBrokenRun(),
       onContinue: () => { sfx.select(); this.render(); },
       onNew: (d) => {
         sfx.select();
@@ -84,6 +96,7 @@ export class App {
 
   private enterWorld(first: boolean): void {
     const r = this.run!;
+    preload([...r.team, ...new Set(Object.values(worlds[r.act]!.encounters).flat(2))]);
     this.back.setScene(worlds[r.act]!.id);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));

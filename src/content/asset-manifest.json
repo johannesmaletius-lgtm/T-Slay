@@ -1,1 +1,240 @@
-{}
+{
+ "biome/maren/map-header": {
+  "path": "biome/maren/map-header.webp",
+  "w": 1536,
+  "h": 864
+ },
+ "biome/noctum/map-header": {
+  "path": "biome/noctum/map-header.webp",
+  "w": 1536,
+  "h": 864
+ },
+ "biome/sahr/map-header": {
+  "path": "biome/sahr/map-header.webp",
+  "w": 1536,
+  "h": 864
+ },
+ "enemy/arenachampion/idle-01": {
+  "path": "enemy/arenachampion/idle-01.webp",
+  "w": 252.5,
+  "h": 490
+ },
+ "enemy/aufseher/idle-01": {
+  "path": "enemy/aufseher/idle-01.webp",
+  "w": 167.7,
+  "h": 425
+ },
+ "enemy/direktor/idle-01": {
+  "path": "enemy/direktor/idle-01.webp",
+  "w": 282.7,
+  "h": 520
+ },
+ "enemy/erntekoloss/idle-01": {
+  "path": "enemy/erntekoloss/idle-01.webp",
+  "w": 415.9,
+  "h": 540
+ },
+ "enemy/glasskorpion/idle-01": {
+  "path": "enemy/glasskorpion/idle-01.webp",
+  "w": 387.6,
+  "h": 340
+ },
+ "enemy/hofgardist/idle-01": {
+  "path": "enemy/hofgardist/idle-01.webp",
+  "w": 321.6,
+  "h": 415
+ },
+ "enemy/klammer/idle-01": {
+  "path": "enemy/klammer/idle-01.webp",
+  "w": 390.1,
+  "h": 410
+ },
+ "enemy/klippenwaechter/idle-01": {
+  "path": "enemy/klippenwaechter/idle-01.webp",
+  "w": 420.7,
+  "h": 440
+ },
+ "enemy/konvoidrohne/idle-01": {
+  "path": "enemy/konvoidrohne/idle-01.webp",
+  "w": 402.7,
+  "h": 300
+ },
+ "enemy/lichtschneider/idle-01": {
+  "path": "enemy/lichtschneider/idle-01.webp",
+  "w": 179,
+  "h": 425
+ },
+ "enemy/nebellaeufer/idle-01": {
+  "path": "enemy/nebellaeufer/idle-01.webp",
+  "w": 283.1,
+  "h": 420
+ },
+ "enemy/pikenier/idle-01": {
+  "path": "enemy/pikenier/idle-01.webp",
+  "w": 320.8,
+  "h": 405
+ },
+ "enemy/schichtlaeufer/idle-01": {
+  "path": "enemy/schichtlaeufer/idle-01.webp",
+  "w": 183,
+  "h": 410
+ },
+ "enemy/schildkommandant/idle-01": {
+  "path": "enemy/schildkommandant/idle-01.webp",
+  "w": 328,
+  "h": 500
+ },
+ "enemy/signaltraeger/idle-01": {
+  "path": "enemy/signaltraeger/idle-01.webp",
+  "w": 207,
+  "h": 430
+ },
+ "enemy/stanzdrohne/idle-01": {
+  "path": "enemy/stanzdrohne/idle-01.webp",
+  "w": 321,
+  "h": 440
+ },
+ "enemy/staubreiter/idle-01": {
+  "path": "enemy/staubreiter/idle-01.webp",
+  "w": 427.8,
+  "h": 270
+ },
+ "enemy/wasserdieb/idle-01": {
+  "path": "enemy/wasserdieb/idle-01.webp",
+  "w": 297.1,
+  "h": 395
+ },
+ "enemy/wuestenschatten/idle-01": {
+  "path": "enemy/wuestenschatten/idle-01.webp",
+  "w": 539.8,
+  "h": 400
+ },
+ "event/alter_brunnen/art": {
+  "path": "event/alter_brunnen/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/deserteur/art": {
+  "path": "event/deserteur/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/funkspruch/art": {
+  "path": "event/funkspruch/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/glasfeld/art": {
+  "path": "event/glasfeld/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/hafenmeisterin/art": {
+  "path": "event/hafenmeisterin/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/hinterhalt/art": {
+  "path": "event/hinterhalt/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/nachtmarsch/art": {
+  "path": "event/nachtmarsch/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/pruefstand/art": {
+  "path": "event/pruefstand/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/schichtende/art": {
+  "path": "event/schichtende/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/verschuettete/art": {
+  "path": "event/verschuettete/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/wandbild/art": {
+  "path": "event/wandbild/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "event/werkstatt/art": {
+  "path": "event/werkstatt/art.webp",
+  "w": 1280,
+  "h": 853
+ },
+ "hero/kael/idle-01": {
+  "path": "hero/kael/idle-01.webp",
+  "w": 300.8,
+  "h": 405,
+  "pose": {
+   "path": "hero/kael/attack-01.webp",
+   "x": -9.4,
+   "y": 18.1,
+   "w": 120.8,
+   "h": 81.9
+  }
+ },
+ "hero/kael/portrait": {
+  "path": "hero/kael/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
+ "hero/nyra/idle-01": {
+  "path": "hero/nyra/idle-01.webp",
+  "w": 389.5,
+  "h": 375,
+  "pose": {
+   "path": "hero/nyra/attack-01.webp",
+   "x": 3.6,
+   "y": 22.8,
+   "w": 99.5,
+   "h": 77.1
+  }
+ },
+ "hero/nyra/portrait": {
+  "path": "hero/nyra/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
+ "hero/sera/idle-01": {
+  "path": "hero/sera/idle-01.webp",
+  "w": 206.9,
+  "h": 400,
+  "pose": {
+   "path": "hero/sera/heal-01.webp",
+   "x": -0.2,
+   "y": -0.4,
+   "w": 101.4,
+   "h": 100.6
+  }
+ },
+ "hero/sera/portrait": {
+  "path": "hero/sera/portrait.webp",
+  "w": 240,
+  "h": 240
+ },
+ "hero/veyr/idle-01": {
+  "path": "hero/veyr/idle-01.webp",
+  "w": 219.7,
+  "h": 435,
+  "pose": {
+   "path": "hero/veyr/attack-01.webp",
+   "x": -8.1,
+   "y": -0.6,
+   "w": 125.8,
+   "h": 100.7
+  }
+ },
+ "hero/veyr/portrait": {
+  "path": "hero/veyr/portrait.webp",
+  "w": 240,
+  "h": 240
+ }
+}

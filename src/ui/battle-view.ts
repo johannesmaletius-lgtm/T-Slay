@@ -200,6 +200,8 @@ export class BattleView {
     this.s = next;
     this.o.onChange(next);
     this.el.classList.add('busy');
+    this.renderHud();
+    this.hint.classList.remove('on');
     clear(this.threads);
     this.stage.classList.remove('targeting');
     this.units.forEach((u) => { u.root.classList.remove('legal', 'illegal'); clear(u.chip); u.loss.style.width = '0'; if (u.root.classList.contains('hero')) clear(u.tag); });
@@ -341,7 +343,7 @@ export class BattleView {
       const lost = u.hp - after.hp;
       const attacks = p.events!.some((x) => x.type === 'damage' && x.targetId === u.uid);
       if (after.hp <= 0) lines.push('<b>besiegt</b>');
-      else if (attacks) lines.push(`<b>−${lost} LP</b>`);
+      else if (attacks) lines.push(lost ? `<b>−${lost} LP</b>` : '<b>geblockt</b>');
       if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
       const a = u.intent, b = (after as EnemyUnit).intent;
       if (after.hp > 0 && a && b) {
@@ -533,6 +535,14 @@ export class BattleView {
     this.anim(u.fig, [{ transform: 'none' }, { transform: back, offset: 0.25 }, { transform: fwd, offset: 0.5 }, { transform: 'none' }], heavy ? 640 : 440);
   }
 
+  /** Kurz in die Aktionspose wechseln, falls es eine gibt. */
+  private pose(uid: string): void {
+    const f = this.units.get(uid)?.fig;
+    if (!f?.classList.contains('has-pose') || this.skip) return;
+    f.classList.add('posing');
+    window.setTimeout(() => f.classList.remove('posing'), 460 / this.o.speed());
+  }
+
   private raise(uid: string): void {
     const u = this.units.get(uid);
     if (u) this.anim(u.fig, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.03)' }, { transform: 'none' }], 380);
@@ -550,6 +560,7 @@ export class BattleView {
           sweeping = false;
           if (skillById[ev.skillId]?.target === 'living-enemy') this.lunge(ev.actorId);
           else this.raise(ev.actorId);
+          this.pose(ev.actorId);
           await this.wait(170);
           break;
         }

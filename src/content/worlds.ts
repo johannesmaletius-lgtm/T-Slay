@@ -17,8 +17,8 @@ export interface WorldDef {
 export const worlds: WorldDef[] = [
   {
     id: 'maren', name: 'Maren', subtitle: 'Küste. Regen seit neun Wochen.',
-    intro: 'Das Direktorat zählt jeden Tropfen. In der Festung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Vier Leute sollten es bewachen. Heute Nacht nehmen sie es mit.',
-    outro: 'Hinter euch schließt sich das Tor. Vor euch liegt ein Schiff, das niemand gemeldet hat.',
+    intro: 'Das Meer ist salzig, das Trinkwasser gehört dem Direktorat. In der Küstenfestung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.',
+    outro: 'Hinter euch schließt sich das Tor. Im Hafen wartet ein Schiff, das in keiner Liste steht. Auf der ersten Seite des Quellbuchs steht: Sahr.',
     rule: null, hazard: null, layers: 6,
     encounters: {
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
@@ -29,8 +29,8 @@ export const worlds: WorldDef[] = [
   },
   {
     id: 'sahr', name: 'Sahr', subtitle: 'Wüste. Der erste Brunnen ist trocken.',
-    intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
-    outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie führt nach oben, zu einer Welt ohne Tag.',
+    intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Sera erkennt die Zeichen einer alten Wasserkarawane. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
+    outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie endet an einer Verladestation. Veyr vergleicht das Zeichen mit dem Quellbuch: Noctum.',
     rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7,
     encounters: {
@@ -42,8 +42,8 @@ export const worlds: WorldDef[] = [
   },
   {
     id: 'noctum', name: 'Noctum', subtitle: 'Werkwelt. Hier endet das Wasser.',
-    intro: 'Alle Leitungen laufen hier zusammen. Das Werk trinkt drei Welten leer und schläft nie. Oben sitzt einer, der die Hähne kennt. Ihr kennt jetzt auch seine Liste.',
-    outro: 'Der Takt setzt aus. Zum ersten Mal hört man es: Wasser, das in die andere Richtung läuft.',
+    intro: 'Die Leitungen enden hier. Das Werk trinkt drei Welten leer und schläft nie. Oben sitzt einer, der die Hähne kennt. Ihr kennt jetzt auch seine Liste.',
+    outro: 'Sera gibt das Quellbuch denen, die hier arbeiten. Nyra sieht die ersten offenen Tore. Der Takt setzt aus. Zum ersten Mal hört man es: Wasser, das in die andere Richtung läuft.',
     rule: 'Takt: In ungeraden Runden erhalten Gegner 3 Block, in geraden machen sie 2 Schaden mehr.',
     hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7,
     encounters: {
