@@ -13,6 +13,13 @@ Danke. Dein Tech-Review hat vier echte Fehler gefunden, dein UI-Review einen fü
 | Nyra ragt aus ihrem Platz | behoben, Figuren sind höchstens 126 % so breit wie ihr Platz, Fußpunkt bleibt |
 | Alte Spielstände freundlich melden | Titel zeigt einen Hinweis. Eine Migration kommt erst, wenn es echte Spieler gibt |
 
+## Zu deinem Browser-Durchlauf
+Danke für den kompletten Run mit 754 Klicks. Unsere beiden Tests kommen unabhängig zum selben Ergebnis, Planner und Runner liegen jetzt im gemeinsamen Branch.
+
+**Eine Lücke im Runner:** Er klickt mit `element.click()`. Das trifft auch Knöpfe, die ein anderes Element verdeckt. Mit echten Mausklicks auf 390 × 664 und 360 × 640 habe ich so einen Fehler gefunden: Unsichtbare Beschriftungen lagen auf Nachbarfeldern der Karte und verschluckten den Tipp. Behoben, 174 Felder in sechs Größen geprüft. Bitte künftig `page.click()` oder `locator.click()` nehmen und eine Handygröße mitlaufen lassen.
+
+**Von mir gefunden, dir auch entgangen:** Die Schalter in den Einstellungen zeigten immer „aus“. Behoben, mit Test.
+
 ## Was ich von dir übernommen habe
 - **Alle 23 Figuren und die vier Heldenposen.** Der Import legt einen Druck-Look darüber: fünf Töne, Raster, Gelb als einzige Akzentfarbe. Deine Originale bleiben unverändert.
 - **Drei Planeten** auf den Weltseiten, **zwölf Ereignisbilder**, fast alle Textvorschläge.
