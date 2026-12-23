@@ -1,0 +1,86 @@
+{
+  "version": "p8-worlds-v1",
+  "package": "p8-james-planets",
+  "scope": "Six per-world station IDs, four original new scenes plus two approved P7 Sahr aliases; fallback IDs stay unchanged.",
+  "totalWebpBytes": 938478,
+  "assets": [
+    {
+      "id": "screen/rest/maren",
+      "path": "design-assets/p8-james-planets/maren/rest-art.webp",
+      "file": "design-assets/p8-james-planets/maren/rest-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 173338,
+      "sha256": "0decba4b895709347f3f2ae468ce7afec487b9d1deb83dfc3e70c82093bbf5f7",
+      "notes": "Original planet-specific Graphic-Novel illustration, single yellow accent, safe HUD area."
+    },
+    {
+      "id": "screen/shop/maren",
+      "path": "design-assets/p8-james-planets/maren/shop-art.webp",
+      "file": "design-assets/p8-james-planets/maren/shop-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 169682,
+      "sha256": "58ee5c3535c850ed0f3ed2ed4288f6fd120b9fcf9054b81ef417cfef8f25ccc8",
+      "notes": "Original planet-specific Graphic-Novel illustration, single yellow accent, safe HUD area."
+    },
+    {
+      "id": "screen/rest/sahr",
+      "path": "design-assets/p7-james-mechanics/stations/rest-art.webp",
+      "file": "design-assets/p7-james-mechanics/stations/rest-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 143882,
+      "sha256": "de875135242c5b57b2c90d3012afc192183812e91a27beb32e53ab7865acc868",
+      "notes": "Planet-specific scene. Sahr reuses the already approved P7 source asset."
+    },
+    {
+      "id": "screen/shop/sahr",
+      "path": "design-assets/p7-james-mechanics/stations/shop-art.webp",
+      "file": "design-assets/p7-james-mechanics/stations/shop-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 150164,
+      "sha256": "ad14f529029b7b28235a430c07f04ddd4adb7ea17f762b59d471607e4c933743",
+      "notes": "Planet-specific scene. Sahr reuses the already approved P7 source asset."
+    },
+    {
+      "id": "screen/rest/noctum",
+      "path": "design-assets/p8-james-planets/noctum/rest-art.webp",
+      "file": "design-assets/p8-james-planets/noctum/rest-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 145010,
+      "sha256": "46dcd247cd65ad701c8b7d8f8777ab8c7232ecba1e9ffb54d0b20338e3e48a91",
+      "notes": "Original planet-specific Graphic-Novel illustration, single yellow accent, safe HUD area."
+    },
+    {
+      "id": "screen/shop/noctum",
+      "path": "design-assets/p8-james-planets/noctum/shop-art.webp",
+      "file": "design-assets/p8-james-planets/noctum/shop-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 156402,
+      "sha256": "d721f0a2a4face4fdc2bea18bcb8dd1e9daba7d3b44b60eaf30d68c6982f05bf",
+      "notes": "Original planet-specific Graphic-Novel illustration, single yellow accent, safe HUD area."
+    }
+  ]
+}

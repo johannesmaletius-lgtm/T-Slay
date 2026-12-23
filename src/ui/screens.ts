@@ -18,6 +18,7 @@ import { eventById } from '../content/events';
 import { worlds } from '../content/worlds';
 import { assetUrl, figureEl, portraitEl } from './art';
 import { icon } from './art/icons';
+import { stationArtId, worldVisuals } from './art/world-visuals';
 import { h } from './dom';
 import { sfx } from './sound';
 import { describeSkill, moveText, moveValue, nodeText, outcomeText, skillMeta, statusInfo, statusText, traits } from './text';
@@ -83,9 +84,22 @@ function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, d
   const a = altById[id]!, back = !!r.learned?.includes(id), off = back ? id : a.replaces, on = back ? a.replaces : id;
   const now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
   const lost = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean).join(' und ');
-  return h('button.card', { type: 'button', onclick, disabled, 'data-skill-card': on },
-    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', `ersetzt ${skillById[off]!.name}`),
-    h('span.text', describeSkill(now)), lost ? h('span.lost', `${lost} geht verloren`) : null, h('span.meta', skillMeta(now)), extra ?? null);
+  const old = resolveSkill(off, r.upgrades)!;
+  const warning = lost ? h('span.lost', `${lost} geht verloren. Zum Bestätigen zweimal tippen.`) : null;
+  const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-swap-loss': lost || undefined, onclick: () => {
+    if (!lost || card.classList.contains('swap-sure')) { onclick(); return; }
+    card.closest('.content')?.querySelectorAll<HTMLButtonElement>('.swap-sure').forEach((el) => {
+      el.classList.remove('swap-sure');
+      const notice = el.querySelector('.lost'); if (notice) notice.textContent = `${el.dataset.swapLoss} geht verloren. Zum Bestätigen zweimal tippen.`;
+    });
+    card.classList.add('swap-sure');
+    if (warning) warning.textContent = `Tausch bestätigen: ${lost} geht verloren.`;
+    sfx.select();
+  } },
+    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name),
+    h('span.was', `Statt ${old.name} · ${skillMeta(old)}`), h('span.previous-skill', describeSkill(old)),
+    h('span.text', describeSkill(now)), warning, h('span.meta', skillMeta(now)), extra ?? null);
+  return card;
 }
 
 function itemCard(id: string, onclick: () => void, extra?: Node, disabled = false, was?: string): HTMLElement {
@@ -173,9 +187,10 @@ export function mapScreen(r: RunState, go: Go): HTMLElement {
   plot.append(svg);
   for (const n of r.map.nodes) {
     const p = pos(n), can = open.includes(n.id);
-    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, 'aria-label': `${nodeText[n.type]}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', nodeText[n.type])));
+    const locality = n.type === 'rest' || n.type === 'shop' ? worldVisuals[w.id][n.type].title : null;
+    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', nodeText[n.type])));
   }
-  return h('section.screen.map', h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), aims(r)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
+  return h('section.screen.map', h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), h('p.world-terrain', worldVisuals[w.id].terrain), aims(r)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
 }
 
 /** Eine Zeile: laufende Nebenaufgabe und Vertrag. */
@@ -233,22 +248,27 @@ export function learnScreen(r: RunState, go: Go): HTMLElement {
 // ---------- Lager ----------
 
 export function restScreen(r: RunState, go: Go): HTMLElement {
+  const world = R.world(r), place = worldVisuals[world.id].rest;
   const p = R.restPercent(r), used = r.restUsed;
   const heals = r.team.map((id) => [id, Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))] as const).filter(([, n]) => n > 0).map(([id, n]) => `${heroById[id]!.displayName} +${n}`).join(', ') || 'Alle sind bei vollen LP';
   const actionsLeft = r.relics.includes('kursbuch') ? 2 - used.length : 1 - used.length;
-  return withArt('screen/rest/art', shell('rest', r, 'Am Lagerfeuer', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für zwei Dinge.' : 'Die Nacht reicht für eine Sache.', [
+  const screen = withArt(stationArtId('rest', world.id), shell('rest', r, place.title, place.subtitle, [
     h('div.station-panel',
+      h('p.station-note', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für zwei Dinge.' : 'Die Nacht reicht für eine Sache.'),
       h('div.station-heading', h('h2', 'Zeit für die Gruppe'), h('span.station-count', `${Math.max(0, actionsLeft)} ${actionsLeft === 1 ? 'Aktion' : 'Aktionen'} frei`)),
       h('div.cards.station-rest',
         h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
         h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.')),
         h('button.card.wide', { type: 'button', disabled: used.includes('learn'), onclick: () => { sfx.select(); go(R.restRelearn(r)); } }, h('span.glyph', { html: icon('rest_swap') }), h('span.name', 'Umlernen'), h('span.text', 'Tauscht eine Fähigkeit gegen eine andere.'))),
       teamStrip(r))], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]));
+  screen.dataset.world = world.id;
+  return screen;
 }
 
 // ---------- Karawane ----------
 
 export function shopScreen(r: RunState, go: Go): HTMLElement {
+  const world = R.world(r), place = worldVisuals[world.id].shop;
   const stock = r.shop!;
   const cards = stock.map((it, i) => {
     const price = h('span.price', { class: r.water < it.price ? 'poor' : '', html: it.sold ? 'verkauft' : `${icon('water')}<b>${it.price}</b>`, title: it.sold ? 'Verkauft' : `${it.price} Wasser` });
@@ -258,7 +278,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     if (it.kind === 'upgrade') return upgradeCard(it.id, buy, price, off);
     if (it.kind === 'skill') return it.sold ? null : skillCard(r, it.id, buy, price, off);
     if (it.kind === 'item') return itemCard(it.id, buy, price, off, !it.sold && R.bagFull(r) ? 'Der Beutel ist voll' : undefined);
-    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off, 'data-shop-kind': 'heal' }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', 'Warme Mahlzeit'), h('span.text', `Alle heilen ${it.amount} LP.`), price);
+    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off, 'data-shop-kind': 'heal' }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', place.meal), h('span.text', `Alle heilen ${it.amount} LP.`), price);
   });
   const shelf = (kinds: R.ShopItem['kind'][], label: string) => {
     const entries = stock.map((item, index) => ({ item, index })).filter(({ item, index }) => kinds.includes(item.kind) && cards[index]);
@@ -266,9 +286,11 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
       h('div.station-heading', h('h2', label), h('span.station-count', `${entries.filter(({item}) => !item.sold).length}/${entries.length} verfügbar`)),
       h('div.market-goods', ...entries.map(({ index }) => cards[index]!))) : null;
   };
-  return withArt('screen/shop/art', shell('shop', r, 'Marktplatz', 'Hier zahlt man in Wasser.', [
-    h('div.station-panel.market-panel', h('div.market-stock', h('span', 'DEIN VORRAT'), water(r)),
+  const screen = withArt(stationArtId('shop', world.id), shell('shop', r, place.title, place.subtitle, [
+    h('div.station-panel.market-panel', h('div.market-stock', h('span', 'DEIN WASSERVORRAT'), water(r)),
       shelf(['relic'], 'Fundstücke'), shelf(['upgrade', 'skill'], 'Techniken'), shelf(['item', 'heal'], 'Versorgung'), sellShelf(r, go), teamStrip(r))], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]));
+  screen.dataset.world = world.id;
+  return screen;
 }
 
 /** Verkaufen braucht zwei Tipps auf denselben Knopf. */
@@ -290,7 +312,10 @@ function sellShelf(r: RunState, go: Go): HTMLElement | null {
 // ---------- Ereignis ----------
 
 export function eventScreen(r: RunState, go: Go): HTMLElement {
-  return withArt(`event/${r.eventId}/art`, eventBody(r, go));
+  const el = withArt(`event/${r.eventId}/art`, eventBody(r, go));
+  el.dataset.world = R.world(r).id;
+  el.querySelector('.head')?.prepend(h('span.world-event-tag', R.world(r).name));
+  return el;
 }
 
 function eventBody(r: RunState, go: Go): HTMLElement {
