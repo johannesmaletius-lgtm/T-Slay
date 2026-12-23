@@ -2,7 +2,7 @@
   "version": "p1-art-v1",
   "package": "p1-james-01",
   "scope": "Original character art, icons, arena assets. UI concept only; no runtime binding. path repository-relative, file package-relative; pivots normalized to full canvas.",
-  "totalWebpBytes": 6263230,
+  "totalWebpBytes": 6296838,
   "assets": [
     {
       "id": "biome/maren/far",
@@ -15,7 +15,7 @@
       "alpha": false,
       "bytes": 451590,
       "sha256": "867759ea69db58977ce014d7d6cb62cc8a72aa837223da988ff7cb892f58ca97",
-      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y\u2248.66, front y\u2248.78. y=.72 midline."
+      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y≈.66, front y≈.78. y=.72 midline."
     },
     {
       "id": "biome/maren/foreground",
@@ -58,7 +58,7 @@
       "alpha": false,
       "bytes": 302408,
       "sha256": "76e58cc033205322da91c86ff4e8477a83f1a33bcc7fb46eb788025b6f8460bf",
-      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y\u2248.66, front y\u2248.78. y=.72 midline."
+      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y≈.66, front y≈.78. y=.72 midline."
     },
     {
       "id": "biome/noctum/map-header",
@@ -84,7 +84,7 @@
       "alpha": false,
       "bytes": 382488,
       "sha256": "4a32af2e5242c2fd33981938076e84ac7540b0657065d789f8ecb3ccb50bea1e",
-      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y\u2248.66, front y\u2248.78. y=.72 midline."
+      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y≈.66, front y≈.78. y=.72 midline."
     },
     {
       "id": "biome/sahr/map-header",
@@ -334,13 +334,13 @@
       "pivotX": 0.5,
       "pivotY": 0.927,
       "alpha": true,
-      "bytes": 86048,
-      "sha256": "09a7ede29ab788d4f70bbc2040eebc1b971e7b8aea823415f371d4e21a6c6029",
+      "bytes": 119656,
+      "sha256": "b2fe3f8cd24ce07c82d98b3db1b8c0395c8aa9434f6051bc3875442569681fd5",
       "alphaRange": [
         0,
         255
       ],
-      "notes": "P6 Direktorat crest and symmetrical vertical uniform; original raised banner pose preserved."
+      "notes": "Haus Ozai: aristokratische schwarze Cape-Silhouette, silberne Rüstung, goldenes Sichelkronen-Feldzeichen. Original-Fußanker und Blickrichtung unverändert."
     },
     {
       "id": "enemy/stanzdrohne/idle-01",

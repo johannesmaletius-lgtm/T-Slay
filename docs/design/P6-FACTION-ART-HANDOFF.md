@@ -24,3 +24,8 @@ Zwei kleine Datenänderungen (kein neuer Engine-Effekt) zum Härtetest der Erken
 
 ### Korrektur von Jo – 03:43 CET
 Kanonische Namen: **Haus Collas**, **Drakaren**, **Haus Varr**, **Haus Ozai**, Wildnis (neutral). Neue Metadaten-IDs collas, drakaren, varr, ozai, wildnis; EnemyDef-IDs/Save-Daten und Kampfmechanik bleiben gleich. Ozai nutzt die neue Kronen-Sichel, aristokratische Kriegerkleidung statt technokratischer Uniform. Alte Konzept- und Laufzeitbilder sind nur historische Referenzen, nicht der neue Ozai-Entwurf.
+
+### Ozai-Neuentwurf
+[Neuer 3er-Entwurf Haus Ozai](p6-haus-ozai.webp): aristokratischer Signalträger, eleganter Duellant, königliche Kommandeurin. Goldene dreizackige Sichelkrone, schwarzgraue Umhänge, gravierte silberne Rüstung als Zusammengehörigkeit. Das neue Zeichen entspricht dem Bildmotiv. Der Signalträger ist als tatsächlicher Produktionssprite ausgetauscht (768 × 1024, transparente WebP-Datei, Fuß-Baseline exakt 949, Originalpivot 0.5/0.927). Das Konzept ist die Art Direction der anderen Ozai-Figuren, nicht drei neue Gegner.
+
+Verifiziert nach Umbau: Asset-Import 76 Quellen / 48 Spiel-Motive, Build und 162/162 Tests grün. Desktop 1440×900 Maus sowie mobil simuliert 390×664 Touch: korrekte Namen und Zeichen, Gegnerinfo, Bestiarium (5/3/6/4/3), keine horizontalen Überstände, keine JS-/Ladefehler. [Spielansicht mit neuem Signalträger](p6-runtime-ozai.webp) · [Handbuch mit endgültigen Namen](p6-runtime-bestiary-renamed.webp).
