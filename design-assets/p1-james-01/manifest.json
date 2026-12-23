@@ -1,0 +1,879 @@
+{
+  "version": "p1-art-v1",
+  "package": "p1-james-01",
+  "scope": "Original character art, icons, arena assets. UI concept only; no runtime binding. path repository-relative, file package-relative; pivots normalized to full canvas.",
+  "totalWebpBytes": 6346846,
+  "assets": [
+    {
+      "id": "biome/maren/far",
+      "path": "design-assets/p1-james-01/biome/maren/far.webp",
+      "file": "biome/maren/far.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 451590,
+      "sha256": "867759ea69db58977ce014d7d6cb62cc8a72aa837223da988ff7cb892f58ca97",
+      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y≈.66, front y≈.78. y=.72 midline."
+    },
+    {
+      "id": "biome/maren/foreground",
+      "path": "design-assets/p1-james-01/biome/maren/foreground.webp",
+      "file": "biome/maren/foreground.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 80848,
+      "sha256": "92eff94b8f4ecee1c351a93b149587289bda9d805e2eab72b26d127c5fae9093",
+      "alphaRange": [
+        0,
+        245
+      ],
+      "notes": "Independent translucent coastal fog; slow drift optional."
+    },
+    {
+      "id": "biome/maren/map-header",
+      "path": "design-assets/p1-james-01/biome/maren/map-header.webp",
+      "file": "biome/maren/map-header.webp",
+      "width": 1536,
+      "height": 864,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 282612,
+      "sha256": "25cdd0bca7ad0ff3281ab916035fd8ac7f57ea886f7c8ca1b5c87b889cea76a6",
+      "notes": "Independent monochrome print-style route/chapter header, not battlefield."
+    },
+    {
+      "id": "biome/noctum/far",
+      "path": "design-assets/p1-james-01/biome/noctum/far.webp",
+      "file": "biome/noctum/far.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 302408,
+      "sha256": "76e58cc033205322da91c86ff4e8477a83f1a33bcc7fb46eb788025b6f8460bf",
+      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y≈.66, front y≈.78. y=.72 midline."
+    },
+    {
+      "id": "biome/noctum/map-header",
+      "path": "design-assets/p1-james-01/biome/noctum/map-header.webp",
+      "file": "biome/noctum/map-header.webp",
+      "width": 1536,
+      "height": 864,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 258580,
+      "sha256": "aa9210914f2be13cc0a57a6566b188a2f2959651f3f0dd1e005b32f20cb61cce",
+      "notes": "Independent monochrome print-style route/chapter header, not battlefield."
+    },
+    {
+      "id": "biome/sahr/far",
+      "path": "design-assets/p1-james-01/biome/sahr/far.webp",
+      "file": "biome/sahr/far.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 382488,
+      "sha256": "4a32af2e5242c2fd33981938076e84ac7540b0657065d789f8ecb3ccb50bea1e",
+      "notes": "Opaque full scene composite; do not assume separated background planes. Ground stage rear contact y≈.66, front y≈.78. y=.72 midline."
+    },
+    {
+      "id": "biome/sahr/map-header",
+      "path": "design-assets/p1-james-01/biome/sahr/map-header.webp",
+      "file": "biome/sahr/map-header.webp",
+      "width": 1536,
+      "height": 864,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 298736,
+      "sha256": "252e9685654ef544d0389032364b6f205b854b69d393a97d95bb6ba52fa6badb",
+      "notes": "Independent monochrome print-style route/chapter header, not battlefield."
+    },
+    {
+      "id": "enemy/arenachampion/idle-01",
+      "path": "design-assets/p1-james-01/enemy/arenachampion/idle-01.webp",
+      "file": "enemy/arenachampion/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.4473,
+      "pivotY": 0.9951,
+      "alpha": true,
+      "bytes": 155876,
+      "sha256": "02dda5b15f45c1dbbd9febd9b9ddf0bc8ee56a558e6ae97a601cbdc2cf9ff966",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/aufseher/idle-01",
+      "path": "design-assets/p1-james-01/enemy/aufseher/idle-01.webp",
+      "file": "enemy/aufseher/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.474,
+      "pivotY": 0.993,
+      "alpha": true,
+      "bytes": 69748,
+      "sha256": "995919f57d616a749d95e1037a2cb524bc126b59c421f271380804cd4401e8a2",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/direktor/idle-01",
+      "path": "design-assets/p1-james-01/enemy/direktor/idle-01.webp",
+      "file": "enemy/direktor/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.37,
+      "pivotY": 0.993,
+      "alpha": true,
+      "bytes": 101414,
+      "sha256": "fe8301820e5b6a2f8b8a8b4cee0d554b8c3ff0c1d4b6378b06653dea3e89de1a",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/erntekoloss/idle-01",
+      "path": "design-assets/p1-james-01/enemy/erntekoloss/idle-01.webp",
+      "file": "enemy/erntekoloss/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.49,
+      "pivotY": 0.965,
+      "alpha": true,
+      "bytes": 270974,
+      "sha256": "4cb05987e4198a035902ee313daeea18b890ffe29bd868165374b254b487c6ee",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/glasskorpion/idle-01",
+      "path": "design-assets/p1-james-01/enemy/glasskorpion/idle-01.webp",
+      "file": "enemy/glasskorpion/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.57,
+      "pivotY": 0.787,
+      "alpha": true,
+      "bytes": 136070,
+      "sha256": "bbc87657f01d395d7b258f7bf471fec38b18fc5c5a0c8aa325f4daa06ecbd443",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/hofgardist/idle-01",
+      "path": "design-assets/p1-james-01/enemy/hofgardist/idle-01.webp",
+      "file": "enemy/hofgardist/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.64,
+      "pivotY": 0.963,
+      "alpha": true,
+      "bytes": 171864,
+      "sha256": "54552929122ae27f1fae99600c03aa55817fcb03ca941704276896f023d84b6c",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/klammer/idle-01",
+      "path": "design-assets/p1-james-01/enemy/klammer/idle-01.webp",
+      "file": "enemy/klammer/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5033,
+      "pivotY": 0.8994,
+      "alpha": true,
+      "bytes": 161116,
+      "sha256": "4593ec89d800b46e39e1157be67c37506a7f8a92082c5ea3c51f57b73dfb1105",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/klippenwaechter/idle-01",
+      "path": "design-assets/p1-james-01/enemy/klippenwaechter/idle-01.webp",
+      "file": "enemy/klippenwaechter/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.6,
+      "pivotY": 0.888,
+      "alpha": true,
+      "bytes": 192490,
+      "sha256": "fad746cac8ca620b5c01e23c5399d8037452e5c3ecffb5647919f6bbd978bb5e",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/konvoidrohne/idle-01",
+      "path": "design-assets/p1-james-01/enemy/konvoidrohne/idle-01.webp",
+      "file": "enemy/konvoidrohne/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.817,
+      "alpha": true,
+      "bytes": 113572,
+      "sha256": "bdcab1979c5eceb0eb1c9520afc14ebebedccec4956b28589370b5a5ac2a565f",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/lichtschneider/idle-01",
+      "path": "design-assets/p1-james-01/enemy/lichtschneider/idle-01.webp",
+      "file": "enemy/lichtschneider/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.488,
+      "pivotY": 0.986,
+      "alpha": true,
+      "bytes": 109168,
+      "sha256": "da46509c00bc26682cd74ce71756dd73ee74a6dc52e1e48131ef87fc2ead5af9",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/nebellaeufer/idle-01",
+      "path": "design-assets/p1-james-01/enemy/nebellaeufer/idle-01.webp",
+      "file": "enemy/nebellaeufer/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.52,
+      "pivotY": 0.974,
+      "alpha": true,
+      "bytes": 147848,
+      "sha256": "49ca3c44e5fdd40139ba56d107ffcd597eb47be25f60edc29b03d5afd9cb1a06",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/pikenier/idle-01",
+      "path": "design-assets/p1-james-01/enemy/pikenier/idle-01.webp",
+      "file": "enemy/pikenier/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.56,
+      "pivotY": 0.927,
+      "alpha": true,
+      "bytes": 103088,
+      "sha256": "b677bfb69024e47e6f49c3de1e312ed3524d9d52ff2fda01317c3c798887b788",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/schichtlaeufer/idle-01",
+      "path": "design-assets/p1-james-01/enemy/schichtlaeufer/idle-01.webp",
+      "file": "enemy/schichtlaeufer/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.49,
+      "pivotY": 0.989,
+      "alpha": true,
+      "bytes": 86264,
+      "sha256": "840001487566ee0e4db63c0c23d1e574bde1ee9472cf82965556f597d0158301",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/schildkommandant/idle-01",
+      "path": "design-assets/p1-james-01/enemy/schildkommandant/idle-01.webp",
+      "file": "enemy/schildkommandant/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.927,
+      "alpha": true,
+      "bytes": 175446,
+      "sha256": "3b860c10c25f3104fa679e4b602fd607d1cebc4c75773584d5da7acee29a066c",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/signaltraeger/idle-01",
+      "path": "design-assets/p1-james-01/enemy/signaltraeger/idle-01.webp",
+      "file": "enemy/signaltraeger/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.927,
+      "alpha": true,
+      "bytes": 138064,
+      "sha256": "2ce754f9f6140d85e012829946a0812f9cdfde7090ed85f8302f5e18e6bf52a0",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/stanzdrohne/idle-01",
+      "path": "design-assets/p1-james-01/enemy/stanzdrohne/idle-01.webp",
+      "file": "enemy/stanzdrohne/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.525,
+      "pivotY": 0.921,
+      "alpha": true,
+      "bytes": 126322,
+      "sha256": "fe8faed2f30b791d6f9d770bab49e62c528d05e6a57794c05755c31864830fa9",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/staubreiter/idle-01",
+      "path": "design-assets/p1-james-01/enemy/staubreiter/idle-01.webp",
+      "file": "enemy/staubreiter/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.748,
+      "alpha": true,
+      "bytes": 111546,
+      "sha256": "1ee5ce4c4fc8ee30aec485bd955921583c906a766729b3bccff78350af586932",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/wasserdieb/idle-01",
+      "path": "design-assets/p1-james-01/enemy/wasserdieb/idle-01.webp",
+      "file": "enemy/wasserdieb/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.974,
+      "alpha": true,
+      "bytes": 186382,
+      "sha256": "5f334853963e2df73c53c95ca83bc5b96056ee5e22037f9e26dbf5c2c3d21812",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "enemy/wuestenschatten/idle-01",
+      "path": "design-assets/p1-james-01/enemy/wuestenschatten/idle-01.webp",
+      "file": "enemy/wuestenschatten/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.47,
+      "pivotY": 0.81,
+      "alpha": true,
+      "bytes": 170620,
+      "sha256": "4b090390f8b25b2ed73ed13627df80c23b8e8205bd0fb91d2d3b680229f4ee1e",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/kael/attack-01",
+      "path": "design-assets/p1-james-01/hero/kael/attack-01.webp",
+      "file": "hero/kael/attack-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.927,
+      "alpha": true,
+      "bytes": 160428,
+      "sha256": "1b91a30d3ed0bd804cbf8b759535bb68c64ddebde0b1be725db06520c8332885",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "durationMs": 480,
+      "notes": "Original matching motion key pose, not rig; show at specified pivot, restore idle."
+    },
+    {
+      "id": "hero/kael/idle-01",
+      "path": "design-assets/p1-james-01/hero/kael/idle-01.webp",
+      "file": "hero/kael/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.927,
+      "alpha": true,
+      "bytes": 167754,
+      "sha256": "b6616568a77501085eff9b9c7409bde5098cdebc144936ed6bf29dd83c583b1a",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/kael/portrait",
+      "path": "design-assets/p1-james-01/hero/kael/portrait.webp",
+      "file": "hero/kael/portrait.webp",
+      "width": 512,
+      "height": 512,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 73058,
+      "sha256": "c01a745caa4d7ecaf25b59eed7928ef282b97c269ffec722f5759cbd93e826c5",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/nyra/attack-01",
+      "path": "design-assets/p1-james-01/hero/nyra/attack-01.webp",
+      "file": "hero/nyra/attack-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.49,
+      "pivotY": 0.803,
+      "alpha": true,
+      "bytes": 126234,
+      "sha256": "fe0d9fb8d57d4f1384870da703f9b961e480a5f5413930b5ea552c34e40f7b5d",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "durationMs": 480,
+      "notes": "Original matching motion key pose, not rig; show at specified pivot, restore idle."
+    },
+    {
+      "id": "hero/nyra/idle-01",
+      "path": "design-assets/p1-james-01/hero/nyra/idle-01.webp",
+      "file": "hero/nyra/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.52,
+      "pivotY": 0.875,
+      "alpha": true,
+      "bytes": 155484,
+      "sha256": "26356fe0ab3ee511aad9a0874d0f8ccf8d1cfd83f133b8831925255e0d1ac134",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/nyra/portrait",
+      "path": "design-assets/p1-james-01/hero/nyra/portrait.webp",
+      "file": "hero/nyra/portrait.webp",
+      "width": 512,
+      "height": 512,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 83256,
+      "sha256": "8d02a3d2693525df81f2bd26f1f000f075001c9b00d93ade66c9fb7a38718a75",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/sera/heal-01",
+      "path": "design-assets/p1-james-01/hero/sera/heal-01.webp",
+      "file": "hero/sera/heal-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.982,
+      "alpha": true,
+      "bytes": 137940,
+      "sha256": "fa7e56e39c9197906cc5b6102b74ef5528b566c75eaafec19d1074b27359894f",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "durationMs": 480,
+      "notes": "Original matching motion key pose, not rig; show at specified pivot, restore idle."
+    },
+    {
+      "id": "hero/sera/idle-01",
+      "path": "design-assets/p1-james-01/hero/sera/idle-01.webp",
+      "file": "hero/sera/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.982,
+      "alpha": true,
+      "bytes": 148362,
+      "sha256": "977d859e05b0fe7833810d6711192e0699cc83a44c19f6b8a035aa890ef5e98b",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/sera/portrait",
+      "path": "design-assets/p1-james-01/hero/sera/portrait.webp",
+      "file": "hero/sera/portrait.webp",
+      "width": 512,
+      "height": 512,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 61614,
+      "sha256": "8a613ad21ae7d8142d107f235aad52c29f6e84dc0414bf8c9ac1833619f54550",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/veyr/attack-01",
+      "path": "design-assets/p1-james-01/hero/veyr/attack-01.webp",
+      "file": "hero/veyr/attack-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.440104,
+      "pivotY": 0.988281,
+      "alpha": true,
+      "bytes": 98106,
+      "sha256": "e2d778c6a7d692d60ae929244421199c1d432aa949a0a168fcb2ebf27fc197d5",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "durationMs": 480,
+      "notes": "Original matching motion key pose, not rig; show at specified pivot, restore idle."
+    },
+    {
+      "id": "hero/veyr/idle-01",
+      "path": "design-assets/p1-james-01/hero/veyr/idle-01.webp",
+      "file": "hero/veyr/idle-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.440104,
+      "pivotY": 0.988281,
+      "alpha": true,
+      "bytes": 106920,
+      "sha256": "f3ae6267d0fcc98be40dc936cd0a65cff1db7d407df279109e7ac048efc1f8cc",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "hero/veyr/portrait",
+      "path": "design-assets/p1-james-01/hero/veyr/portrait.webp",
+      "file": "hero/veyr/portrait.webp",
+      "width": 512,
+      "height": 512,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 59940,
+      "sha256": "a9f2330abe1922fad163b755608657e84016534832dd8798ab1368b92e6841e0",
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "id": "intent/attack",
+      "path": "design-assets/p1-james-01/intent/attack.webp",
+      "file": "intent/attack.webp",
+      "width": 128,
+      "height": 128,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 2920,
+      "sha256": "aa6237a114a9607d054765ceaab92585ac62f31c9dbac0250f9c4636205415ec",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/intent/attack.svg"
+    },
+    {
+      "id": "intent/block",
+      "path": "design-assets/p1-james-01/intent/block.webp",
+      "file": "intent/block.webp",
+      "width": 128,
+      "height": 128,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 2562,
+      "sha256": "1b0f1af3dc7c5ed6fd5745044abf9013f0fca201619f19c4aa166b8935ffc392",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/intent/block.svg"
+    },
+    {
+      "id": "skill/kael_bastion",
+      "path": "design-assets/p1-james-01/skill/kael_bastion.webp",
+      "file": "skill/kael_bastion.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 13338,
+      "sha256": "e5ff83fbd40ba4ca94fa51aca27fcb9aee58479eb73b7b6442bbe35f2c45fac7",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/kael_bastion.svg"
+    },
+    {
+      "id": "skill/kael_breach",
+      "path": "design-assets/p1-james-01/skill/kael_breach.webp",
+      "file": "skill/kael_breach.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 13756,
+      "sha256": "2ead0b33607f06553ccee8001e19f15fd019903b4c13a8859a8ab2f3328fb5e8",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/kael_breach.svg"
+    },
+    {
+      "id": "skill/kael_cover",
+      "path": "design-assets/p1-james-01/skill/kael_cover.webp",
+      "file": "skill/kael_cover.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 13224,
+      "sha256": "eaea8ebed768aba405bd573e256cfaaf06e693b0242a6d34f5ebfb54e0395e68",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/kael_cover.svg"
+    },
+    {
+      "id": "skill/nyra_cut",
+      "path": "design-assets/p1-james-01/skill/nyra_cut.webp",
+      "file": "skill/nyra_cut.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 12576,
+      "sha256": "86192d0a0b90eae0cd74af8d0c5b42fe79f1a07a2b0d44d420d5197eb923e933",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/nyra_cut.svg"
+    },
+    {
+      "id": "skill/nyra_flurry",
+      "path": "design-assets/p1-james-01/skill/nyra_flurry.webp",
+      "file": "skill/nyra_flurry.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 19226,
+      "sha256": "8e7ad67f946b7024f883b29ddcb7e0589ec812037f920e5acf130addfbebf320",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/nyra_flurry.svg"
+    },
+    {
+      "id": "skill/nyra_trail",
+      "path": "design-assets/p1-james-01/skill/nyra_trail.webp",
+      "file": "skill/nyra_trail.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 12928,
+      "sha256": "fceab36262c69715142ac9885a09471b51353d137dce6161fcc39365a7199f58",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/nyra_trail.svg"
+    },
+    {
+      "id": "skill/sera_clean",
+      "path": "design-assets/p1-james-01/skill/sera_clean.webp",
+      "file": "skill/sera_clean.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 12510,
+      "sha256": "d5e0d917b452e313e19d90d96f79f1937d63d0233a477f3a2f812299552b5a54",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/sera_clean.svg"
+    },
+    {
+      "id": "skill/sera_pulse",
+      "path": "design-assets/p1-james-01/skill/sera_pulse.webp",
+      "file": "skill/sera_pulse.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 17968,
+      "sha256": "77d2b222a8547ed219d495b71b989d602e836f0ded4f07fbf57d3e3c498be9fb",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/sera_pulse.svg"
+    },
+    {
+      "id": "skill/sera_reserve",
+      "path": "design-assets/p1-james-01/skill/sera_reserve.webp",
+      "file": "skill/sera_reserve.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 9470,
+      "sha256": "883007de1eb2ad40271b0a718400944598b9f6684c9ebac787feddc07afad1d7",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/sera_reserve.svg"
+    },
+    {
+      "id": "skill/veyr_disrupt",
+      "path": "design-assets/p1-james-01/skill/veyr_disrupt.webp",
+      "file": "skill/veyr_disrupt.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 12638,
+      "sha256": "00684b8f5e656b04500926f3fbb223264fc8d05b490d3ece120e945e7d6235e7",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/veyr_disrupt.svg"
+    },
+    {
+      "id": "skill/veyr_fragment",
+      "path": "design-assets/p1-james-01/skill/veyr_fragment.webp",
+      "file": "skill/veyr_fragment.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 18656,
+      "sha256": "794c1c97fb7a1001267d30bdf2cf68078aae8efc58d4cafc9734ef1cd55ade7d",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/veyr_fragment.svg"
+    },
+    {
+      "id": "skill/veyr_redirect",
+      "path": "design-assets/p1-james-01/skill/veyr_redirect.webp",
+      "file": "skill/veyr_redirect.webp",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 14938,
+      "sha256": "1cc2b064394f6d0ee65cfca72f2de4dc141b79ab527fdb8a5f33e8c13a87c211",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/skill/veyr_redirect.svg"
+    },
+    {
+      "id": "status/marked",
+      "path": "design-assets/p1-james-01/status/marked.webp",
+      "file": "status/marked.webp",
+      "width": 128,
+      "height": 128,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 2856,
+      "sha256": "32f2e288f5b3ef1a105dcf549d8248b5749fab1c77b2d4bdb775bc6f3f1840d7",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/status/marked.svg"
+    },
+    {
+      "id": "status/wound",
+      "path": "design-assets/p1-james-01/status/wound.webp",
+      "file": "status/wound.webp",
+      "width": 128,
+      "height": 128,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": true,
+      "bytes": 3050,
+      "sha256": "a405e4f4da72cd1edc077607bc0edbd8ed6c897e024c15a9bb1ec2218f8c7986",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "sourceSvg": "design-assets/p1-james-01/status/wound.svg"
+    }
+  ]
+}

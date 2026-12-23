@@ -1,0 +1,134 @@
+{
+  "version": "0.1.0-candidates",
+  "status": "proposal-not-runtime",
+  "heroes": [
+    {
+      "id": "ivo",
+      "displayName": "Ivo",
+      "role": "Panzertechniker",
+      "origin": "Noctum – ehemalige Wartungssektoren",
+      "maxHp": 34,
+      "skills": [
+        {
+          "id": "ivo_rivet",
+          "name": "Nietenblock",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "self",
+          "effects": [
+            {
+              "type": "block",
+              "amount": 7
+            }
+          ]
+        },
+        {
+          "id": "ivo_shear",
+          "name": "Scherschnitt",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "removeBlock",
+              "amount": 4
+            },
+            {
+              "type": "damage",
+              "amount": 4,
+              "direct": true
+            }
+          ]
+        },
+        {
+          "id": "ivo_release",
+          "name": "Druckentladung",
+          "cost": 2,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "spendOwnBlockDamage",
+              "maxOwnBlock": 6,
+              "baseDamage": 8,
+              "direct": true,
+              "proposal": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tarek",
+      "displayName": "Tarek",
+      "role": "Grenzaufklärer",
+      "origin": "Sahr – entlegene Karawanenwege",
+      "maxHp": 26,
+      "skills": [
+        {
+          "id": "tarek_probe",
+          "name": "Vorstoß",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 4,
+              "direct": true
+            },
+            {
+              "type": "conditionalDamageBonus",
+              "condition": "offensive-intent-at-selection",
+              "amount": 2,
+              "proposal": true
+            }
+          ]
+        },
+        {
+          "id": "tarek_warning",
+          "name": "Warnimpuls",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "enemy-with-direct-attack-intent",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 3,
+              "direct": true
+            },
+            {
+              "type": "reduceIntentDamage",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "tarek_opening",
+          "name": "Zeitfenster",
+          "cost": 2,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "amount": 7,
+              "direct": true
+            },
+            {
+              "type": "conditionalDamageBonus",
+              "condition": "intent-is-guard-or-buff-or-charge-at-selection",
+              "amount": 6,
+              "proposal": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "newEffectNotes": {
+    "spendOwnBlockDamage": "Use up to min(own block,6) immediately; apply one direct hit of base plus spent, consumed mark once. Preview reads own block exactly; ally block unaffected.",
+    "conditionalDamageBonus": "Implementation suggestion: combine amount with the directly preceding hit into ONE hit BEFORE block and marked calculations, not a second damage event. Target condition is checked on current stored intent; if not met, only base damage. Proposed effect encodings are not valid content until Claude defines/tests them."
+  },
+  "notes": "Same concept-data schema, NOT automatically importable. New proposed effect kinds and self target must be reviewed/implemented later; choose these heroes after P1 if useful."
+}

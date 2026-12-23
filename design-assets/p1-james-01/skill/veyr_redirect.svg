@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Original T-Slay skill emblem">
+ <defs>
+   <clipPath id="inset"><path d="M128 25L216 75V181L128 231L40 181V75Z"/></clipPath>
+   <pattern id="paper-grain" width="17" height="19" patternUnits="userSpaceOnUse">
+     <circle cx="2" cy="3" r=".7" fill="#D7D5CE" opacity=".14"/>
+     <circle cx="12" cy="8" r=".9" fill="#D7D5CE" opacity=".10"/>
+     <circle cx="7" cy="15" r=".5" fill="#D7D5CE" opacity=".20"/>
+     <path d="M1 14h2M11 1h3" stroke="#111111" stroke-width=".8" opacity=".27"/>
+   </pattern>
+ </defs>
+ <path d="M128 5L235 64V192L128 251L21 192V64Z" fill="#111111" stroke="#080808" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M128 11L229 68V188L128 245L27 188V68Z" fill="#A0A09D" stroke="#D7D5CE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M128 11L229 68L216 75L128 25L40 75L27 68Z" fill="#F2EFE8" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M27 68L40 75V181L128 231V245L27 188Z" fill="#565654" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M229 68L216 75V181L128 231V245L229 188Z" fill="#858582" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M128 25L216 75V181L128 231L40 181V75Z" fill="#242424" stroke="#121212" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+ <g clip-path="url(#inset)">
+ <path d="M22 182L211 42H245L232 81L59 223Z" fill="#575754" opacity=".28"/>
+ <path d="M20 200L229 65" stroke="#979793" stroke-width="1.5" opacity=".18"/>
+ <path d="M63 40L30 76V110 M193 216L225 183V155" stroke="#979793" fill="none" stroke-width="3" opacity=".55"/>
+ <path d="M51 79V63L128 19L205 63" fill="none" stroke="#D7D5CE" stroke-width="2" opacity=".31"/>
+ <path d="M52 181L128 225L204 181" fill="none" stroke="#D7D5CE" stroke-width="2" opacity=".25"/>
+ <circle cx="128" cy="128" r="80" fill="#575754" opacity=".12"/>
+ <path d="M128 25L216 75V181L128 231L40 181V75Z" fill="url(#paper-grain)"/>
+ </g>
+ <path d="M47 142H107Q134 142 134 114V88H165" fill="none" stroke="#575754" stroke-width="21" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 142H107Q134 142 134 114V88H165" fill="none" stroke="#D7D5CE" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" /><path d="M161 72L181 88L161 104Z" fill="#F6C21C" stroke="#121212" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><ellipse cx="48" cy="142" rx="8" ry="8" fill="#F2EFE8" stroke="#121212" stroke-width="4"/><path d="M107 142H165" fill="none" stroke="#979793" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 10"/><path d="M177 139L196 151L177 163" fill="none" stroke="#979793" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M162 44L180 36L198 44V58Q198 78 180 89Q162 78 162 58Z" fill="#575754" stroke="#121212" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M170 49L180 45L190 49V58Q190 70 180 78Q170 70 170 58Z" fill="#D7D5CE" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M67 169L80 146L102 155L89 178Z" fill="#979793" stroke="#121212" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M58 193H112" fill="none" stroke="#D7D5CE" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M33 88V75L53 64M223 168V181L203 192" fill="none" stroke="#D7D5CE" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M118 17L128 11L138 17 M118 239L128 245L138 239" fill="none" stroke="#D7D5CE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+ </svg>

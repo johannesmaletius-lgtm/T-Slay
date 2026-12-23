@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Original T-Slay skill emblem">
+ <defs>
+   <clipPath id="inset"><path d="M128 25L216 75V181L128 231L40 181V75Z"/></clipPath>
+   <pattern id="paper-grain" width="17" height="19" patternUnits="userSpaceOnUse">
+     <circle cx="2" cy="3" r=".7" fill="#D7D5CE" opacity=".14"/>
+     <circle cx="12" cy="8" r=".9" fill="#D7D5CE" opacity=".10"/>
+     <circle cx="7" cy="15" r=".5" fill="#D7D5CE" opacity=".20"/>
+     <path d="M1 14h2M11 1h3" stroke="#111111" stroke-width=".8" opacity=".27"/>
+   </pattern>
+ </defs>
+ <path d="M128 5L235 64V192L128 251L21 192V64Z" fill="#111111" stroke="#080808" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M128 11L229 68V188L128 245L27 188V68Z" fill="#A0A09D" stroke="#D7D5CE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M128 11L229 68L216 75L128 25L40 75L27 68Z" fill="#F2EFE8" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M27 68L40 75V181L128 231V245L27 188Z" fill="#565654" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M229 68L216 75V181L128 231V245L229 188Z" fill="#858582" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M128 25L216 75V181L128 231L40 181V75Z" fill="#242424" stroke="#121212" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+ <g clip-path="url(#inset)">
+ <path d="M22 182L211 42H245L232 81L59 223Z" fill="#575754" opacity=".28"/>
+ <path d="M20 200L229 65" stroke="#979793" stroke-width="1.5" opacity=".18"/>
+ <path d="M63 40L30 76V110 M193 216L225 183V155" stroke="#979793" fill="none" stroke-width="3" opacity=".55"/>
+ <path d="M51 79V63L128 19L205 63" fill="none" stroke="#D7D5CE" stroke-width="2" opacity=".31"/>
+ <path d="M52 181L128 225L204 181" fill="none" stroke="#D7D5CE" stroke-width="2" opacity=".25"/>
+ <circle cx="128" cy="128" r="80" fill="#575754" opacity=".12"/>
+ <path d="M128 25L216 75V181L128 231L40 181V75Z" fill="url(#paper-grain)"/>
+ </g>
+ <path d="M55 150 Q29 93 86 55" fill="none" stroke="#575754" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" /><path d="M49 141 Q42 95 76 74" fill="none" stroke="#D7D5CE" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" /><path d="M182 65 Q219 104 197 153" fill="none" stroke="#575754" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" /><path d="M192 77Q214 112 199 141" fill="none" stroke="#D7D5CE" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" /><g transform="translate(0 0) scale(1)"><path d="M128 43 L181 63 L181 111 Q179 162 128 198 Q77 163 75 111 L75 63 Z" fill="#575754" stroke="#121212" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" /><path d="M128 53 L169 69 L169 111 Q168 151 128 183 Q88 151 87 111 L87 69 Z" fill="#979793" stroke="#121212" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M128 57 V179 Q91 148 91 112 V72Z" fill="#D7D5CE" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M128 57 L165 72V111Q163 150 128 179 Z" fill="#979793" stroke="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M94 105 V76L128 64" fill="none" stroke="#F2EFE8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" /><path d="M149 151 L158 134 L162 116" fill="none" stroke="#575754" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M128 86 L143 107 L128 131 L112 107 Z" fill="#F2EFE8" stroke="#121212" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M128 131V161" fill="none" stroke="#F2EFE8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /></g><path d="M46 164L62 181M195 168L182 182" fill="none" stroke="#F6C21C" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M33 88V75L53 64M223 168V181L203 192" fill="none" stroke="#D7D5CE" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+ <path d="M118 17L128 11L138 17 M118 239L128 245L138 239" fill="none" stroke="#D7D5CE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+ </svg>
