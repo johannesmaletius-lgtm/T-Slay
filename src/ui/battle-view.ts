@@ -446,7 +446,7 @@ export class BattleView {
       const t = legalTargets(this.s, this.skill);
       text = info.def.target === 'all-living-allies' ? 'Tippe auf einen Helden, um alle zu schützen' : t.length === 1 ? 'Tippe auf das Ziel oder noch einmal auf die Fähigkeit' : 'Wähle das Ziel. Die Zahl zeigt genau, was passiert.';
     } else if (this.o.tutorial && this.tutorialStep < 9 && this.s.phase === 'player') {
-      text = this.tutorialStep === 0 ? 'Die Linien zeigen, wen die Gegner gleich angreifen. Wähle unten eine Fähigkeit.'
+      text = this.tutorialStep === 0 ? 'Linien zeigen die Ziele der Gegner. Wähle eine Fähigkeit.'
         : this.tutorialStep <= 2 ? (this.s.energy > 0 ? `Noch ${this.s.energy} Energie für das ganze Team. Jeder Held darf handeln, in jeder Reihenfolge.` : 'Energie verbraucht. Beende die Runde.')
           : 'Tippe einen Gegner an, um sein Muster zu sehen.';
     } else if (this.o.tutorial && this.tutorialStep >= 9) this.o.onTutorialDone();

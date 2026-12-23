@@ -211,7 +211,7 @@
   .team .unit:nth-child(odd), .foes[data-count='3'] .unit:nth-child(2) { transform: none; }
   .foes[data-count='3'] { --H: min(28cqh, 42cqw, 310px); }
   .foes .body { max-height: calc(54cqh - 106px); }
-  .team .body { max-height: calc(46cqh - 88px); }
+  .team .body { max-height: calc(46cqh - 93px); }
   .plate { width: calc(100% - 6px); max-width: 190px; padding: 2px 5px 1px; background: rgb(11 11 12 / 0.66); }
   .side { padding-bottom: 2px; }
   .hud { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; padding: 6px var(--pad) max(14px, env(safe-area-inset-bottom)); }
@@ -267,9 +267,9 @@
   .plate .row { min-height: 15px; }
   .plate { margin-top: 2px; gap: 2px; }
   .tag { min-height: 36px; }
-  .hint { min-height: 16px; font-size: 12px; }
-  .foes .body { max-height: calc(54cqh - 88px); }
-  .team .body { max-height: calc(46cqh - 68px); }
+  .hint { min-height: 16px; font-size: 11.5px; }
+  .foes .body { max-height: calc(54cqh - 98px); }
+  .team .body { max-height: calc(46cqh - 86px); }
 }
 
 /* ---------- Flaches Querformat (Handy) ---------- */
