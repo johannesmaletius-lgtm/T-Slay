@@ -46,7 +46,7 @@
 .tag { min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; margin-bottom: 6px; z-index: 2; pointer-events: none; white-space: nowrap; }
 .tag .main { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 7px; font-size: 21px; line-height: 1; background: rgb(11 11 12 / 0.82); box-shadow: inset 0 0 0 1.5px rgb(235 228 211 / 0.5); }
 .tag b { font-weight: 900; font-stretch: 116%; letter-spacing: -0.02em; }
-.tag small { font-size: 12.5px; font-weight: 600; color: var(--bone); text-shadow: 0 0 6px var(--ink), 0 0 3px var(--ink); }
+.tag small { font-size: 12.5px; line-height: 1.35; font-weight: 600; color: var(--bone); background: rgb(11 11 12 / 0.72); padding: 0 6px; }
 .k-attack .main, .k-sweep .main { background: var(--bone); color: var(--ink); box-shadow: 3px 3px 0 rgb(0 0 0 / 0.55); }
 .tag.heavy .main { background: var(--acc); font-size: 30px; }
 .k-charge .main { box-shadow: inset 0 0 0 2px var(--acc); color: var(--acc); }
@@ -197,7 +197,10 @@
   .team { --H: min(28cqh, 38cqw, 290px); }
   .team .unit:nth-child(odd), .foes[data-count='3'] .unit:nth-child(2) { transform: none; }
   .foes[data-count='3'] { --H: min(28cqh, 42cqw, 310px); }
-  .body { max-height: 38cqh; }
+  .foes .body { max-height: calc(54cqh - 106px); }
+  .team .body { max-height: calc(46cqh - 88px); }
+  .plate { width: calc(100% - 6px); max-width: 190px; padding: 2px 5px 1px; background: rgb(11 11 12 / 0.66); }
+  .side { padding-bottom: 2px; }
   .hud { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; padding: 6px var(--pad) max(14px, env(safe-area-inset-bottom)); }
   .portraits { grid-template-columns: repeat(4, clamp(46px, 12vw, 80px)); gap: 7px; }
   .skills { grid-column: 1 / -1; order: 3; gap: 7px; max-width: none; }

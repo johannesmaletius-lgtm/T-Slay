@@ -31,21 +31,21 @@ function value(s: BattleState): number {
 const key = (s: BattleState) => JSON.stringify([s.energy, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent]), s.skills]);
 
 /** Strahlsuche über die Zugfolge einer Runde, bewertet nach der echten Gegnerphase. */
-function bestRound(s: BattleState, width: number): BattleState {
-  let layer = [s];
-  let best = endRound(s).state, bestV = value(best);
+export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Action[] } {
+  let layer: { s: BattleState; plan: Action[] }[] = [{ s, plan: [] }];
+  let best = { end: endRound(s).state, plan: [] as Action[] }, bestV = value(best.end);
   for (let depth = 0; depth < 8 && layer.length; depth++) {
-    const seen = new Map<string, { s: BattleState; end: BattleState; v: number }>();
-    for (const cur of layer) for (const a of actions(cur)) {
-      const n = useSkill(cur, a).state;
+    const seen = new Map<string, { s: BattleState; plan: Action[]; end: BattleState; v: number }>();
+    for (const cur of layer) for (const a of actions(cur.s)) {
+      const n = useSkill(cur.s, a).state;
       const k = key(n);
       if (seen.has(k)) continue;
       const end = n.phase === 'player' ? endRound(n).state : n;
-      seen.set(k, { s: n, end, v: value(end) });
+      seen.set(k, { s: n, plan: [...cur.plan, a], end, v: value(end) });
     }
     const list = [...seen.values()].sort((a, b) => b.v - a.v).slice(0, width);
-    if (list[0] && list[0].v > bestV) { best = list[0].end; bestV = list[0].v; }
-    layer = list.filter((x) => x.s.phase === 'player').map((x) => x.s);
+    if (list[0] && list[0].v > bestV) { best = list[0]; bestV = list[0].v; }
+    layer = list.filter((x) => x.s.phase === 'player');
   }
   return best;
 }
@@ -56,7 +56,7 @@ export function playBattle(s: BattleState, kind: BotKind, rnd: () => number): Ba
     if (kind === 'zufall') {
       for (let a = actions(s); a.length && s.phase === 'player'; a = actions(s)) s = useSkill(s, a[Math.floor(rnd() * a.length)]!).state;
       s = endRound(s).state;
-    } else s = bestRound(s, kind === 'klug' ? 7 : 1);
+    } else s = bestRound(s, kind === 'klug' ? 7 : 1).end;
   }
   if (s.phase === 'player') throw new Error('Kampf endet nicht: ' + s.enemies.map((e) => e.defId).join('+'));
   return s;

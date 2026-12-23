@@ -150,7 +150,10 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
   const relicOpen = w.relics.length > 0 && !w.relicTaken, boonOpen = w.boons.length > 0 && !w.boonTaken;
   const label = relicOpen ? 'Liegen lassen' : boonOpen ? `Ablehnen, +${R.SKIP_WATER} Wasser` : 'Weiter';
   const leave = () => go(relicOpen && boonOpen ? { ...r, reward: { ...w, relicTaken: true } } : R.leaveReward(r));
-  return shell('reward', r, w.title, w.water ? `+${w.water} Wasser` : '', body, [btn(label, leave, relicOpen || boonOpen ? 'quiet' : 'main')]);
+  const cost = R.rerollCost(r), canRoll = !relicOpen && boonOpen && w.boons.some((b) => b.kind === 'upgrade');
+  return shell('reward', r, w.title, w.water ? `+${w.water} Wasser` : '', body, [
+    ...(canRoll ? [btn(`Neu auslegen, −${cost} Wasser`, () => { sfx.select(); go(R.reroll(r)); }, 'quiet', r.water < cost)] : []),
+    btn(label, leave, relicOpen || boonOpen ? 'quiet' : 'main')]);
 }
 
 // ---------- Lager ----------

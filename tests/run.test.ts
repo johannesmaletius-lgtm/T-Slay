@@ -220,3 +220,25 @@ describe('Befunde aus James’ technischem Review', () => {
     }
   });
 });
+
+describe('Neu auslegen', () => {
+  const loot = () => ({ ...win(R.enterNode(fresh('neu'), R.availableNodes(fresh('neu'))[0]!)), water: 60 });
+  test('kostet Wasser, wird jedes Mal teurer und bringt andere Verbesserungen', () => {
+    const r = loot();
+    const a = R.reroll(r);
+    expect(a.water).toBe(60 - R.rerollCost(r));
+    expect(R.rerollCost(a)).toBeGreaterThan(R.rerollCost(r));
+    expect(a.reward!.boons).toHaveLength(3);
+    expect(a.reward!.boons).not.toEqual(r.reward!.boons);
+  });
+  test('geht nicht ohne Wasser, nicht nach der Wahl und nicht außerhalb der Beute', () => {
+    const r = loot();
+    const poor = { ...r, water: R.rerollCost(r) - 1 };
+    expect(R.reroll(poor)).toBe(poor);
+    const taken = R.takeBoon(r, 0);
+    expect(R.reroll(taken)).toBe(taken);
+    const map = fresh();
+    expect(R.reroll(map)).toBe(map);
+  });
+  test('der Zwischenstand lässt sich speichern', () => { const a = R.reroll(loot()); expect(loadRun(serializeRun(a))).toEqual(a); });
+});

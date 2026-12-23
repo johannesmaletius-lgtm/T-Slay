@@ -27,6 +27,8 @@ export interface Reward {
   boss: boolean;
   /** Stammt die Beute aus dem Üben am Lager? */
   camp?: boolean;
+  /** Wie oft wurde schon neu ausgelegt? */
+  rerolls?: number;
 }
 
 export type ShopItem = { price: number; sold: boolean } & ({ kind: 'relic'; id: string } | { kind: 'upgrade'; id: string } | { kind: 'heal'; amount: number });
@@ -250,6 +252,20 @@ export function takeBoon(run: RunState, i: number): RunState {
   const r = structuredClone(run);
   applyBoon(r, b);
   r.reward!.boonTaken = true;
+  return r;
+}
+
+/** Neu auslegen kostet Wasser und wird bei derselben Beute jedes Mal teurer. */
+export const rerollCost = (r: RunState): number => 15 + 10 * (r.reward?.rerolls ?? 0);
+
+export function reroll(run: RunState): RunState {
+  const w = run.reward;
+  if (run.screen !== 'reward' || !w || w.boonTaken || !w.boons.some((b) => b.kind === 'upgrade') || run.water < rerollCost(run)) return run;
+  const r = structuredClone(run), old = JSON.stringify(w.boons);
+  r.water -= rerollCost(run);
+  // Ein paar Versuche, damit nie genau dasselbe noch einmal liegt.
+  for (let i = 0; i < 6 && JSON.stringify(r.reward!.boons) === old; i++) r.reward!.boons = offerBoons(r, 3);
+  r.reward!.rerolls = (w.rerolls ?? 0) + 1;
   return r;
 }
 
