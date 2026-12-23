@@ -26,3 +26,5 @@ Importer ergänzt `boss/*/arena` und `boss/sahr/body` (volle Szene), `boss/sahr/
 Lager/Shop: dekoratives Bild hinter bestehendem Inhalt; dunklen Verlauf unter Legenden und Karten legen, keinen Event-spezifischen riesigen oberen Leerraum auf mobile Shop-/Lagerseite kopieren. Die Weltkarte selbst ist funktional und übersichtlich; als spätere kleine Verbesserung die vorhandenen Weltbilder sehr dezent hinter der Route nutzen (keine neue Kartenillustration nötig). Titelseite ist gelungen, unverändert lassen.
 
 Abnahme: echte Klicks auf die beiden Klauen in unterschiedlichen Reihenfolgen, Vorhersage aktualisiert sofort, alle LP getrennt, auf kleinen Screens keine Überlagerung, Reduced Motion statische Markierung. Asset-Fallback bei fehlender Grafik. Behauptete Spielregeln nur aus Core; die Vorschaustudie demonstriert Ausrichtung und Energie ohne vollständige Simulation.
+
+**Mobile Designstudie 390×664:** [Screenshot](p4-boss-facing-mobile.webp), beide Klauen/HP/Teams/Skills sichtbar, rechter Zielbereich tatsächlich per simuliertem Touch betätigt. Keine horizontale Überbreite, keine JS-Ausnahme. Nur Layoutstudie, nicht Produktionsspiel.
