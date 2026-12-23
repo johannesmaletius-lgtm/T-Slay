@@ -13,6 +13,8 @@ export interface Meta extends Standing {
   motion: boolean;
   /** Illustrierte Figuren statt Scherenschnitt. */
   illustrated: boolean;
+  /** Ausführliche Kampfansicht. Fehlt der Eintrag wie in alten Ständen, gilt die ruhige. */
+  combatDetails?: boolean;
   /** Gegner, deren Eigenart schon einmal erklärt wurde. */
   met: string[];
 }

@@ -65,6 +65,37 @@ function effectShort(fx: Effect, group: boolean): string {
   }
 }
 
+export interface Brief { icon: string; text: string }
+
+/** Zeichen und Zahl für den ruhigen Kampfbildschirm. Der ganze Satz steht hinter dem Fragezeichen und im ausführlichen Modus. */
+function effectBrief(fx: Effect, group: boolean): Brief[] {
+  const one = (icon: string, ...text: (string | false | undefined)[]): Brief => ({ icon, text: text.filter(Boolean).join(' · ') });
+  switch (fx.type) {
+    case 'damage': return [
+      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}`, !!fx.chain && `+${fx.chain} Kette`),
+      ...(fx.killEnergy ? [one('energy', `+${fx.killEnergy} bei Fall`)] : []),
+    ];
+    case 'removeBlock': return [one('block', `−${fx.amount}`)];
+    case 'block': return [one('block', `+${fx.amount}${fx.to === 'self' ? ' selbst' : fx.to === 'lowest-ally' ? ' Schwächster' : group ? ' alle' : ''}`)];
+    case 'heal': return [one('mend', `+${fx.amount}${fx.afflicted ? `/${fx.amount + fx.afflicted}` : ''}`)];
+    case 'status': return [one('marked', fx.to === 'all-enemies' ? 'alle' : 'Marke')];
+    case 'cleanse': return [one('sera_clean', fx.count > 1 ? 'reinigt beides' : 'reinigt')];
+    case 'reduceIntentDamage': return [one('veyr_disrupt', `−${fx.amount}/−${fx.sweepAmount ?? SWEEP_DISRUPT}`, fx.stripRider && 'ohne Status')];
+    case 'redirectIntent': return [one('veyr_redirect', 'umlenken'), one('block', `+${fx.blockBonus}`)];
+    case 'reflectIntent': return [one('veyr_redirect', 'auf Gegner')];
+    case 'brace': return [one('brace', `Konter +${fx.amount}`)];
+    case 'foresee': return [one('omen', '+1 bei Fall')];
+    case 'energy': return [one('energy', `+${fx.amount}`)];
+    case 'reduceCooldown': return [one('hourglass', `−${fx.amount}`)];
+  }
+}
+
+export const skillBrief = (d: SkillDef): Brief[] => {
+  const out = d.effects.flatMap((e) => effectBrief(e, d.target === 'all-living-allies'));
+  // Wer selbst markiert, muss nicht noch sagen, dass die Marke bleibt.
+  return d.effects.some((e) => e.type === 'damage' && (e.keepMark || e.direct === false)) && !d.effects.some((e) => e.type === 'status') ? [...out, { icon: 'marked', text: 'bleibt' }] : out;
+};
+
 export interface SkillChange { text: string; good: boolean }
 
 /** Was sich von `a` zu `b` ändert, je Punkt einmal, Nachteile eingeschlossen. Verglichen wird nur Gleiches mit Gleichem. */

@@ -1,0 +1,9 @@
+/* Das Licht wechselt mit dem Planeten. Eingefärbt werden nur Bilder, nie Zahlen, Zeichen oder Knöpfe.
+   Mareen zeigt die Figuren in ihren eigenen Farben, Noctum und der Titel im Druck aus Tinte und Knochen.
+   Nur Sahr braucht zusätzlich Wüstenlicht: auf Figuren, Porträts, Hütern, Arena und Lager. */
+#app[data-world='sahr'] .figure > :is(img, svg),
+#app[data-world='sahr'] :not(.bag) > .portrait > :is(img, svg),
+#app[data-world='sahr'] [data-guide] > img,
+#app[data-world='sahr'] .figure-large > img,
+#app[data-world='sahr'] .plane > img,
+#app[data-world='sahr'] .art { filter: sepia(.72) saturate(1.38) hue-rotate(-6deg) contrast(1.04) brightness(1.06); }

@@ -66,6 +66,7 @@ export class App {
     setSound(this.meta.sound);
     this.back.setMotion(this.meta.motion);
     this.root.classList.toggle('still', !this.meta.motion);
+    this.root.classList.toggle('compact-battle', this.meta.combatDetails !== true);
   }
 
   private change = (m: Partial<Meta>): void => {
@@ -143,8 +144,9 @@ export class App {
     this.run = null;
     const back = () => { this.run = run; if (inside && run) { this.back.setScene(worlds[run.act]!.id); this.render(); } else this.title(); };
     const begin = (mode: R.RunMode) => { this.run = run; this.muster(Math.min(first?.d ?? 0, R.maxDifficulty[mode]), mode); };
+    this.back.setScene('maren');
     const view = new Training({
-      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tools: () => this.menuButton(),
+      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, world: (scene) => { this.back.setScene(scene); setMood(scene); }, tools: () => this.menuButton(),
       later: first ? 'Direkt aufbrechen' : 'Zurück',
       ways: () => (first || !run
         ? [way('Expedition', () => begin('expedition'), true, 'expedition'), way('Kurzer Run', () => begin('kurz'), false, 'kurz'), ...(first ? [] : [way('Zum Titel', back, false)])]
@@ -154,7 +156,6 @@ export class App {
       onDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
     });
     this.training = view;
-    this.back.setScene('maren');
     setMood('maren');
     this.show(view.el);
   }
@@ -185,8 +186,8 @@ export class App {
 
   private enterWorld(first: boolean): void {
     const r = this.run!;
-    preload([...r.team, ...worldFoes(r.act, r.mode === 'expedition' ? 'expedition' : 'kurz'), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     this.back.setScene(worlds[r.act]!.id);
+    preload([...r.team, ...worldFoes(r.act, r.mode === 'expedition' ? 'expedition' : 'kurz'), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     setMood(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
   }
@@ -230,7 +231,7 @@ export class App {
     const view = new BattleView({
       state: r.battle!, act: r.act, intro: news?.text, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id, r.battle!.enemies[0]!.defId) : null,
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
-      tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r), this.menuButton()),
+      tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r, true), this.menuButton()),
       onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },
       onEnd: (battle) => { if (this.layer.firstChild) this.pending = () => this.afterBattle(battle); else this.afterBattle(battle); },
       onTutorialDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },

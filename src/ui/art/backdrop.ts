@@ -8,6 +8,8 @@
  * Bewegt werden nur die fertigen Bögen; neu gezeichnet werden allein die Partikel.
  */
 
+import { setArtWorld } from './index';
+
 export type BackdropId = 'maren' | 'sahr' | 'noctum' | 'title';
 
 export interface Backdrop {
@@ -509,6 +511,8 @@ function topShade(p: Press, s: Sheet, a = 0.7): void {
 function maren(p: Press): Scene {
   const { W, H } = p;
   const rnd = seeded(11);
+  // Meer, Wolken und kühles natürliches Licht statt der Noctum-Grauskala.
+  const STONE: RGB = [67, 87, 91], ASH: RGB = [128, 155, 159], BONE: RGB = [213, 230, 226];
   const m = 18;
   const wide = W > H;
   const horizon = p.y(0.6);
@@ -516,11 +520,11 @@ function maren(p: Press): Scene {
   // Bogen 1: Himmel, Dunst und blasse Scheibe
   const sky = p.sheet(m, m);
   p.vfill(sky, [
-    [0, '#101312'],
-    [0.25, '#1a1e1c'],
-    [0.52, '#2b302d'],
-    [0.6, '#363b37'],
-    [1, '#1a1d1b'],
+    [0, '#17353e'],
+    [0.25, '#305460'],
+    [0.52, '#4b717a'],
+    [0.6, '#62828a'],
+    [1, '#243e45'],
   ]);
   const cx = p.x(wide ? 0.435 : 0.4);
   const cy = p.y(wide ? 0.295 : 0.27);
@@ -538,9 +542,9 @@ function maren(p: Press): Scene {
     return 0.2 * Math.exp(-Math.max(0, d - 1) * 0.9) * smooth(0.3, 0.75, band) + 0.16 * smooth(0.45, 0.6, y / H) * band;
   }), { screen: p.dots, from: STONE, to: ASH, box: [-m, -m, W + m, horizon + 20] });
   const body = g.createLinearGradient(0, cy - r, 0, cy + r);
-  body.addColorStop(0, '#3a3f3b');
-  body.addColorStop(0.55, 'rgba(44,49,46,0.8)');
-  body.addColorStop(1, 'rgba(44,49,46,0)');
+  body.addColorStop(0, '#7b9fa6');
+  body.addColorStop(0.55, 'rgba(96,133,141,0.8)');
+  body.addColorStop(1, 'rgba(96,133,141,0)');
   g.fillStyle = body;
   g.beginPath();
   g.arc(cx, cy, r, 0, TAU);
@@ -573,7 +577,7 @@ function maren(p: Press): Scene {
   const block = cut([
     [xf, topF], [right, topAt(right)], [right, H], [outer(H), H], [outer(horizon), horizon],
   ], rnd, 0.7);
-  paste(w, block, '#171a18', 0.8);
+  paste(w, block, '#26383a', 0.8);
 
   const zNear = 1 / (right - vx);
   const zFar = 1 / (xf - vx);
@@ -630,11 +634,11 @@ function maren(p: Press): Scene {
   w.save();
   w.clip(block);
   for (const q of ribs) {
-    w.fillStyle = '#1b1f1d';
+    w.fillStyle = '#2d4344';
     w.fill(q.reveal);
-    w.fillStyle = '#0e100f';
+    w.fillStyle = '#152b30';
     w.fill(q.front);
-    w.fillStyle = '#252a27';
+    w.fillStyle = '#3e5a5c';
     w.fill(q.cap);
   }
   w.restore();
@@ -659,7 +663,7 @@ function maren(p: Press): Scene {
   w.lineTo(right, topAt(right, 0.93));
   w.lineTo(xf - p.u(10), topAt(xf, 0.93));
   w.closePath();
-  w.fillStyle = '#232826';
+  w.fillStyle = '#364e50';
   w.fill();
   w.strokeStyle = 'rgba(8,9,9,0.95)';
   w.lineWidth = p.u(5);
@@ -705,11 +709,11 @@ function maren(p: Press): Scene {
   w.fillRect(wx - ww / 2, wy - wh / 2, ww, wh);
   // Dunst am Mauerfuß
   p.vfill(wall, [
-    [0, 'rgba(50,56,52,0)'],
-    [0.3, 'rgba(50,56,52,0)'],
-    [0.45, 'rgba(50,56,52,0.32)'],
-    [0.6, 'rgba(50,56,52,0.8)'],
-    [1, 'rgba(50,56,52,0.8)'],
+    [0, 'rgba(69,114,124,0)'],
+    [0.3, 'rgba(69,114,124,0)'],
+    [0.45, 'rgba(69,114,124,0.32)'],
+    [0.6, 'rgba(69,114,124,0.8)'],
+    [1, 'rgba(69,114,124,0.8)'],
   ], true);
   p.grain(wall);
 
@@ -718,8 +722,8 @@ function maren(p: Press): Scene {
   const f = front.g;
   const quay = p.y(0.69);
   const sea = f.createLinearGradient(0, horizon, 0, quay);
-  sea.addColorStop(0, '#2b302d');
-  sea.addColorStop(1, '#141716');
+  sea.addColorStop(0, '#4b717a');
+  sea.addColorStop(1, '#193a44');
   f.fillStyle = sea;
   f.fillRect(0, horizon, W, H - horizon);
   // Dünung: lange, verschieden kräftige Linien wie im Holzschnitt
@@ -755,7 +759,7 @@ function maren(p: Press): Scene {
   const bx = p.x(wide ? 0.225 : 0.17);
   const by = horizon + p.u(9);
   const bu = p.u(1);
-  f.fillStyle = '#0c0e0d';
+  f.fillStyle = '#112b30';
   f.beginPath();
   f.moveTo(bx - 34 * bu, by - 5 * bu);
   f.lineTo(bx + 38 * bu, by - 5 * bu);
@@ -774,9 +778,9 @@ function maren(p: Press): Scene {
   f.fill(slab);
   f.restore();
   const qg = f.createLinearGradient(0, quay, 0, p.y(0.86));
-  qg.addColorStop(0, '#2d322f');
-  qg.addColorStop(0.35, '#1f2321');
-  qg.addColorStop(1, '#0c0d0d');
+  qg.addColorStop(0, '#405c5f');
+  qg.addColorStop(0.35, '#284348');
+  qg.addColorStop(1, '#101d20');
   f.fillStyle = qg;
   f.fill(slab);
   p.plate(front, (t) => {
@@ -791,7 +795,7 @@ function maren(p: Press): Scene {
     t.globalCompositeOperation = 'multiply';
     const side = t.createRadialGradient(cx, quay, 0, cx, quay, Math.max(W * 0.72, p.u(500)));
     side.addColorStop(0, '#fff');
-    side.addColorStop(1, '#3a3a3a');
+    side.addColorStop(1, '#506a6a');
     t.fillStyle = side;
     t.fillRect(0, quay, W, H);
     t.restore();
@@ -838,6 +842,8 @@ function maren(p: Press): Scene {
 function sahr(p: Press): Scene {
   const { W, H } = p;
   const rnd = seeded(23);
+  // Goldene Wüstensonne, warme Schatten und vom Staub verschluckter Horizont.
+  const STONE: RGB = [145, 98, 54], ASH: RGB = [200, 154, 79], BONE: RGB = [255, 221, 158], SUN: RGB = [255, 213, 107];
   const m = 20;
   const wide = W > H;
   const cx = p.x(wide ? 0.565 : 0.56);
@@ -846,15 +852,15 @@ function sahr(p: Press): Scene {
 
   const sky = p.sheet(m, m);
   p.vfill(sky, [
-    [0, '#131110'],
-    [0.3, '#1e1b18'],
-    [0.6, '#38322a'],
-    [1, '#1a1714'],
+    [0, '#514027'],
+    [0.3, '#967040'],
+    [0.6, '#c69b58'],
+    [1, '#402918'],
   ]);
   const g = sky.g;
   const halo = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 2.5);
-  halo.addColorStop(0, css(SUN, 0.17));
-  halo.addColorStop(0.35, css(SUN, 0.05));
+  halo.addColorStop(0, css(SUN, 0.35));
+  halo.addColorStop(0.35, css(SUN, 0.12));
   halo.addColorStop(1, css(SUN, 0));
   g.fillStyle = halo;
   g.fillRect(-m, -m, W + 2 * m, H + 2 * m);
@@ -864,7 +870,7 @@ function sahr(p: Press): Scene {
     const n = fbm(x / p.u(520), y / p.u(90) + 4, 4);
     return smooth(0.18, 0.62, v) * (0.12 + 0.3 * smooth(0.35, 0.8, n));
   }), { screen: p.dotsB, from: STONE, to: ASH, box: skyBox });
-  g.fillStyle = '#221c12';
+  g.fillStyle = '#a97537';
   g.beginPath();
   g.arc(cx, cy, r, 0, TAU);
   g.fill();
@@ -897,7 +903,7 @@ function sahr(p: Press): Scene {
   const edge: Pt[] = [
     [lean(my0) + p.u(6), my0], [lean(my1), my1], [lean(my1) - side, my1], [lean(my0) - side + p.u(8), my0 + p.u(12)],
   ];
-  paste(d, cut(edge, rnd, 0.6), '#1d1a17');
+  paste(d, cut(edge, rnd, 0.6), '#514027');
   p.plate(mid, (t) => {
     const gr = t.createLinearGradient(0, my0, 0, my1);
     gr.addColorStop(0, grey(0.62));
@@ -907,7 +913,7 @@ function sahr(p: Press): Scene {
     t.fill(cut(edge, rnd, 0.3));
   }, { screen: p.linesB, from: STONE, to: BONE, atop: true, box: [lean(my1) - side - 4, my0 - 4, lean(my0) + mw, my1] });
   const stele = cut(slab, rnd, 0.7);
-  d.fillStyle = '#100e0c';
+  d.fillStyle = '#392719';
   d.fill(stele);
   // Verwitterte Schichten, kaum heller als die Fläche
   const sBox: Box = [lean(my1) - 4, my0, lean(my0) + mw + 4, my1];
@@ -929,10 +935,10 @@ function sahr(p: Press): Scene {
   d.arc(lean(ey) + mw * 0.5, ey, p.u(24), Math.PI * 0.05, Math.PI * 0.75);
   d.stroke();
   p.vfill(mid, [
-    [0, 'rgba(62,54,43,0)'],
-    [0.36, 'rgba(62,54,43,0)'],
-    [0.62, 'rgba(62,54,43,0.75)'],
-    [1, 'rgba(62,54,43,0.75)'],
+    [0, 'rgba(160,107,55,0)'],
+    [0.36, 'rgba(160,107,55,0)'],
+    [0.62, 'rgba(160,107,55,0.75)'],
+    [1, 'rgba(160,107,55,0.75)'],
   ], true);
 
   interface Dune {
@@ -958,14 +964,14 @@ function sahr(p: Press): Scene {
   const spineB = p.x(0.12);
   const bend = wide ? 1 : 1.9;
   const dunes: Dune[] = [
-    { top: topFar, spine: () => -W, lit: 0.2, fall: 3, fill: '#2b261f', rim: 0.18, box: [p.x(0.2), p.y(0.56), W + m, p.y(0.71)] },
+    { top: topFar, spine: () => -W, lit: 0.2, fall: 3, fill: '#9f6b3b', rim: 0.18, box: [p.x(0.2), p.y(0.56), W + m, p.y(0.71)] },
     {
       top: topA,
       spine: (y) => {
         const v = (y - topA(spineA)) / H;
         return spineA - W * (1.25 * bend * Math.pow(Math.max(0, v), 1.12) + 0.008 * Math.sin(v * 24));
       },
-      lit: 0.42, fall: 0.34, fill: '#1c1815', rim: 0.3, box: [p.x(0.28), p.y(0.46), W + m, p.y(0.72)],
+      lit: 0.42, fall: 0.34, fill: '#74491f', rim: 0.3, box: [p.x(0.28), p.y(0.46), W + m, p.y(0.72)],
     },
     {
       top: topB0,
@@ -973,7 +979,7 @@ function sahr(p: Press): Scene {
         const v = (y - topB0(spineB)) / H;
         return spineB + W * (1.62 * bend * Math.pow(Math.max(0, v), 1.24) + 0.016 * Math.sin(v * 22));
       },
-      lit: 0.56, fall: 0.3, fill: '#14110f', rim: 0.5, box: [-m, p.y(0.43), W + m, p.y(0.72)],
+      lit: 0.56, fall: 0.3, fill: '#50331a', rim: 0.5, box: [-m, p.y(0.43), W + m, p.y(0.72)],
     },
   ];
   dunes.forEach((dn, k) => {
@@ -999,7 +1005,7 @@ function sahr(p: Press): Scene {
   });
   // Karawane auf dem Grat, winzig
   const topB = dunes[2]!.top;
-  d.fillStyle = '#0b0a09';
+  d.fillStyle = '#25190e';
   for (let i = 0; i < 6; i++) {
     const px = p.x(wide ? 0.335 : 0.3) + i * p.u(17) + rnd() * p.u(5);
     const py = topB(px);
@@ -1020,9 +1026,9 @@ function sahr(p: Press): Scene {
     H * (0.7 - 0.022 * Math.sin((x / W) * 3.4 + 0.3) + 0.006 * Math.sin((x / W) * 9));
   const shape = below(W, 2, H, ground);
   const gg = f.createLinearGradient(0, p.y(0.67), 0, p.y(0.86));
-  gg.addColorStop(0, '#332d26');
-  gg.addColorStop(0.4, '#231f1a');
-  gg.addColorStop(1, '#0d0c0b');
+  gg.addColorStop(0, '#95612c');
+  gg.addColorStop(0.4, '#624022');
+  gg.addColorStop(1, '#24180e');
   f.fillStyle = gg;
   f.fill(shape);
   const gBox: Box = [0, p.y(0.665), W, p.y(0.82)];
@@ -1788,6 +1794,9 @@ export function createBackdrop(host: HTMLElement): Backdrop {
     setScene(id) {
       if (dead) return;
       wanted = id;
+      setArtWorld(id);
+      // Nur die Bildschichten, nie Schadenszahlen/LP oder Steuerelemente, werden eingefärbt.
+      if (host.parentElement) host.parentElement.dataset.world = id;
       if (measure()) fitAir();
       show(id, false);
     },

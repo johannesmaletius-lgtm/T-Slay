@@ -73,6 +73,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
         is(energy === await p.locator('.energy b').innerText(), 'Hilfe hat Energie gekostet');
       } else for (const m of step.solution) {
         if (m === 'end') { await press(p, '[data-key=ende]'); await idle(p); continue; }
+        if ('face' in m) { await press(p,`[data-to=${m.face}]`); await idle(p); continue; }
         await press(p, `[data-key=held-${m.skill.split('_')[0]}]`); await press(p, `[data-skill=${m.skill}]`);
         if (step.id === 'schutz' && m.skill === 'kael_cover') { await layout(p, 'Zielwahl'); await p.screenshot({ path: `${S}/einf-${tag}-02-zielwahl.png` }); }
         await press(p, `[data-uid=${m.at}]`); await idle(p);
@@ -114,10 +115,10 @@ await Promise.all(sizes.map(async ([w, h]) => {
   await press(q, '.coach .again'); await q.waitForTimeout(200);
   is((await state(q)) === 'open' && (await q.locator('.energy b').innerText()) === '4', 'neuer Anlauf setzt nicht zurück');
   // Schneller geht es nicht: Der Doppelklick-Schutz schluckt den zweiten Klick auf neuem Inhalt.
-  for (let i = 0; i < 5; i++) { await press(q, '.coach .next'); await q.waitForTimeout(420); }
+  for (let i = 0; i < 6; i++) { await press(q, '.coach .next'); await q.waitForTimeout(420); }
   is((await q.locator('.training').getAttribute('data-step')) === 'karte', 'Überspringen mit Weiter');
   await press(q, '.coach .prev'); await q.waitForTimeout(120);
-  is((await q.locator('.training').getAttribute('data-step')) === 'ladung', 'Zurück');
+  is((await q.locator('.training').getAttribute('data-step')) === 'blick', 'Zurück');
   await press(q, '.coach .next'); await q.waitForTimeout(420);
   // Drehen und Einstellungen dürfen die Übung nicht gegen den echten Run tauschen.
   await q.setViewportSize({ width: h, height: w }); await q.waitForTimeout(250); await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(250);

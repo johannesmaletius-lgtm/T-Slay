@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import manifest from '../src/content/asset-manifest.json';
 import { begin, goTo, report, solve, steps, type BattleStep, type Drill, type RunStep } from '../src/content/training';
-import { endRound, forecast, skillInfo, useSkill } from '../src/core/battle';
+import { endRound, forecast, setFacing, skillInfo, useSkill } from '../src/core/battle';
 import * as R from '../src/core/run';
 import { loadRun, serializeRun } from '../src/core/save';
 import type { BattleState } from '../src/core/types';
@@ -19,8 +19,8 @@ const use = (d: Drill, skillId: string, targetId?: string): Drill => {
 const end = (d: Drill) => report(d, { state: endRound(fight(d)).state });
 
 describe('Einführung: der Weg', () => {
-  test('zwölf Schritte, jeder mit eigenem Namen und höchstens drei Sätzen', () => {
-    expect(steps.map((s) => s.id)).toEqual(['absicht', 'schutz', 'marke', 'runde', 'hilfe', 'ladung', 'karte', 'belohnung', 'fund', 'markt', 'lager', 'vertrag']);
+  test('dreizehn Schritte, jeder mit eigenem Namen und höchstens drei Sätzen', () => {
+    expect(steps.map((s) => s.id)).toEqual(['absicht', 'schutz', 'marke', 'runde', 'hilfe', 'ladung', 'blick', 'karte', 'belohnung', 'fund', 'markt', 'lager', 'vertrag']);
     expect(new Set(steps.map((s) => s.title)).size).toBe(steps.length);
     for (const s of steps) {
       expect(s.title.length, s.id).toBeLessThanOrEqual(14);
@@ -134,6 +134,16 @@ describe('Einführung: Kampf', () => {
     d = use(d, 'nyra_flurry', 'e0');
     expect(d.done).toBe(true);
     expect(fight(d).enemies[0]!.intent!.kind).toBe('rest');
+  });
+  test('Blickrichtung: 4 Schaden weniger je Held und keine Energie', () => {
+    const d = at('blick'), s = fight(d), before = forecast(s);
+    const turned = setFacing(s, 'left');
+    expect(turned.ok).toBe(true);
+    expect(turned.state.energy).toBe(s.energy);
+    for (const u of s.heroes) expect(before[u.uid]!.loss - forecast(turned.state)[u.uid]!.loss, u.uid).toBe(4);
+    expect(report(d, { state: s }).done).toBe(false);
+    expect(report(d, { state: turned.state }).done).toBe(true);
+    expect(end(d).missed).toBe(true);
   });
   test('verfehlt, wenn die Energie weg oder die Runde vorbei ist', () => {
     expect(end(at('schutz')).missed).toBe(true);

@@ -2,7 +2,7 @@ import {
   alive, bonusOf, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
-import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank } from '../core/types';
+import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
 import { ownerOf, skillById } from '../content/heroes';
 import { itemById } from '../content/items';
 import { modById } from '../content/mods';
@@ -14,7 +14,7 @@ import { icon } from './art/icons';
 import { clear, h } from './dom';
 import { help, describeBattleSkill } from './context-help';
 import { sfx } from './sound';
-import { bonusNote, describeSkill, flankText, hasPartner, intentSentence, moveText, moveValue, openingHint, reactionTrait, statusInfo, statusText, traits } from './text';
+import { bonusNote, describeSkill, flankText, hasPartner, intentSentence, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits } from './text';
 
 export interface BattleViewOptions {
   state: BattleState;
@@ -42,6 +42,18 @@ interface UnitEls {
 }
 
 const KEYS = ['Q', 'W', 'E'];
+
+/** Kurzzeichen statt ganzer Sätze. Vorgelesen wird die volle Beschreibung am Knopf. */
+function briefRow(def: SkillDef, mod?: string, uses = Infinity): HTMLElement {
+  const item = (glyph: string | null, text: string) => h('span.effect', glyph ? h('i', { html: icon(glyph) }) : null, text);
+  return h('span.brief-effects', { 'aria-hidden': true }, ...skillBrief(def).map((x) => item(x.icon, x.text)), mod ? item(`mod_${mod}`, '') : null, Number.isFinite(uses) ? item(null, `${uses}×`) : null);
+}
+
+/** Lange Wörter laufen schmaler, damit der Preis daneben frei bleibt. Die Stufe einer Verbesserung zeigt in der ruhigen Ansicht nur die Raute. */
+function skillTitle(full: string): HTMLElement {
+  const [name, grade] = full.split(' · ') as [string, string?];
+  return h('span.title', { class: Math.max(...name.split(' ').map((x) => x.length)) >= 11 ? 'long' : '' }, name, grade ? h('span.grade', ` · ${grade}`) : null);
+}
 
 export class BattleView {
   readonly el: HTMLElement;
@@ -88,7 +100,7 @@ export class BattleView {
     this.s.enemies.forEach((u) => this.addFoe(u));
     this.stage.append(this.threads, team, this.foes, this.sluice, this.banner, this.info);
     if (this.s.facing) {
-      const side = (to: Flank) => h('button', { type: 'button', 'data-to': to, 'aria-label': `Blick nach ${flankText[to]}`, onclick: () => this.turn(to) }, h('i', { html: icon('arrow') }), h('span', to === 'left' ? 'Links' : 'Rechts'));
+      const side = (to: Flank) => h('button', { type: 'button', 'data-to': to, 'aria-label': `Blick nach ${flankText[to]}`, title: `Blick nach ${flankText[to]}`, ...help('Blickrichtung', `Schaut ihr nach ${flankText[to]}, macht ein Angriff von dort ${FACING_GUARD} Schaden weniger. Angriffe aus dem Rücken treffen voll. Die Richtung lässt sich in jeder Runde gezielt festlegen.`), onclick: () => this.turn(to) }, h('i', { html: icon('arrow') }), h('span', to === 'left' ? 'Links' : 'Rechts'));
       this.gaze = h('div.gaze', { role: 'group', 'aria-label': 'Blickrichtung', title: 'Pfeiltasten links und rechts' }, side('left'), h('small', 'Blick'), side('right'));
       this.stage.classList.add('flanks');
       this.stage.append(this.gaze);
@@ -152,7 +164,9 @@ export class BattleView {
       e.root.classList.add('claw-unit');
     }
     if (def?.summon) for (const x of def.summon.at) e.bar.append(h('i.notch', { style: `left:${x * 100}%` }));
-    e.root.append(e.tag, h('div.body', h('i.shadow'), e.root.classList.contains('claw-unit') ? null : e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name-group', factionBadge(u.defId), h('span.name', u.name)), e.status), e.bar, h('div.row', e.hp, e.block)));
+    // Bei den Klauen sagt die Seite des Bildschirms schon, welche es ist.
+    const name = def?.flank ? h('span.name', h('span.full-name', u.name), h('span.compact-name', 'Klaue')) : h('span.name', u.name);
+    e.root.append(e.tag, h('div.body', h('i.shadow'), e.root.classList.contains('claw-unit') ? null : e.fig, e.chip, e.floats), h('div.plate', h('div.row', h('span.name-group', factionBadge(u.defId), name), e.status), e.bar, h('div.row', e.hp, e.block)));
     e.root.addEventListener('click', (ev) => { if (ev.detail > 0) e.root.blur(); this.clickUnit(u.uid); });
     e.root.addEventListener('pointerenter', () => { e.root.classList.add('hot'); this.drawThreads(); });
     e.root.addEventListener('pointerleave', () => { e.root.classList.remove('hot'); this.drawThreads(); });
@@ -291,6 +305,8 @@ export class BattleView {
     this.s = r.state;
     this.o.onChange(this.s);
     this.sync();
+    // Ein Blickwechsel ist sofort fertig (keine Trefferanimation), auch der Coach darf reagieren.
+    this.o.onSettled?.();
   }
 
   /** Schleuse öffnen: eine Teamaktion, deshalb ohne Held und ohne Ziel. */
@@ -540,14 +556,19 @@ export class BattleView {
     else if (it.kind === 'flee') sub = 'zieht ab';
     else sub = it.broken ? 'aus dem Takt' : 'wartet';
     const note = this.intentNote(u, it), flank = this.s.defs[u.uid]!.flank;
-    if (hits && !own && flank && this.s.facing) sub += this.s.facing === flank ? ` · im Blick −${FACING_GUARD}` : ' · im Rücken';
+    const flankDetail = hits && !own && flank && this.s.facing ? (this.s.facing === flank ? ` · im Blick −${FACING_GUARD}` : ' · im Rücken') : '';
     e.tag.classList.toggle('faced', hits && !!flank && this.s.facing === flank);
-    e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}</span>${sub ? '<small></small>' : ''}${note ? '<small class="note"></small>' : ''}`;
+    const marker = flankDetail && this.s.facing === flank ? `<i class="compact-guard">${icon('block')}</i>` : '';
+    const variable = note ? `<i class="compact-guard">${icon(it.kind === 'attack' && it.order ? 'order' : it.kind === 'attack' && it.tracks ? 'tracks' : 'tempo')}</i>` : '';
+    e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}${marker}${variable}</span>${sub ? '<small class="intent-target"></small>' : ''}${note ? '<small class="note"></small>' : ''}`;
     const extra = e.tag.querySelector('.note');
     if (extra) extra.textContent = note;
     e.tag.classList.toggle('charged', bonusOf(this.s, u) > 0 || (it.kind === 'attack' && !!it.order));
-    const small = e.tag.querySelector('small');
-    if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
+    const small = e.tag.querySelector('.intent-target');
+    if (small) {
+      small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
+      if (flankDetail) small.append(h('span.flank-detail', flankDetail));
+    }
     e.tag.title = `${u.name} ${intentSentence(this.s, it)}${this.flankNote(u, it)}.`;
     e.tag.dataset.helpTitle = 'Absicht: ' + u.name;
     e.tag.dataset.help = e.tag.title + (hits && n ? ` Angezeigter Schaden jetzt: ${n}.` : '') + (it.kind === 'charge' ? ` Noch ${Math.max(0, it.threshold - u.lostThisRound)} LP Schaden nötig, um die Aufladung abzubrechen.` : '') + ' Die Absicht wird ausgeführt, wenn ihr die Runde beendet. Schütze das Ziel oder verhindere die Aktion.';
@@ -629,14 +650,14 @@ export class BattleView {
     let rule = '';
     if (s.hazard?.kind === 'storm') {
       const n = stormIn(s);
-      rule = `<span class="rule ${n === 1 ? 'now' : ''}" title="${w.rule}">${icon('storm')}${n === 1 ? `Sturm am Rundenende: ${has(s, 'sandanker') ? 'nur Gegner' : 'alle'} −${s.hazard.damage}` : `Sturm in ${n} Runden`}</span>`;
+      rule = `<span class="rule ${n === 1 ? 'now' : ''}" title="${w.rule}">${icon('storm')}<span class="rule-full">${n === 1 ? `Sturm am Rundenende: ${has(s, 'sandanker') ? 'nur Gegner' : 'alle'} −${s.hazard.damage}` : `Sturm in ${n} Runden`}</span><span class="rule-short">${n === 1 ? `−${s.hazard.damage} ${has(s,'sandanker')?'Gegner':'alle'}` : `${n} R`}</span></span>`;
     } else if (s.hazard?.kind === 'shift') {
       const fire = shiftIsFire(s.round);
-      rule = `<span class="rule" title="${w.rule}">${icon(fire ? 'shift_fire' : 'shift_steel')}${fire ? `Drucktakt: Angriffe ${has(s, 'sandanker') ? 'unverändert' : `+${s.hazard.damage}`}` : `Stahltakt: Gegner +${s.hazard.block} Block`}</span>`;
+      rule = `<span class="rule" title="${w.rule}">${icon(fire ? 'shift_fire' : 'shift_steel')}<span class="rule-full">${fire ? `Drucktakt: Angriffe ${has(s, 'sandanker') ? 'unverändert' : `+${s.hazard.damage}`}` : `Stahltakt: Gegner +${s.hazard.block} Block`}</span><span class="rule-short">${fire ? `Angriff ${has(s,'sandanker')?'±0':'+'+s.hazard.damage}` : `Gegner +${s.hazard.block}`}</span></span>`;
     }
     this.roundEl.innerHTML = `<b>${s.round}</b><span>Runde<br>${w.name}</span>${rule}`;
     const ruleEl = this.roundEl.querySelector<HTMLElement>('.rule');
-    if (ruleEl) { ruleEl.dataset.helpDirect = ''; ruleEl.dataset.helpTitle = 'Weltregel: ' + w.name; ruleEl.dataset.help = (ruleEl.title || '') + ' ' + ruleEl.textContent; ruleEl.setAttribute('role', 'button'); ruleEl.tabIndex = 0; }
+    if (ruleEl) { ruleEl.dataset.helpDirect = ''; ruleEl.dataset.helpTitle = 'Weltregel: ' + w.name; ruleEl.dataset.help = (ruleEl.title || '') + ' ' + (ruleEl.querySelector('.rule-full')?.textContent ?? ruleEl.textContent); ruleEl.setAttribute('role', 'button'); ruleEl.tabIndex = 0; }
   }
 
   private renderHud(): void {
@@ -662,9 +683,9 @@ export class BattleView {
     if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
       const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
-      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
+      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, title: describeSkill(info.def), 'aria-label': `${info.def.name}. ${describeBattleSkill(info,s.energy,why,mod?.text)}`, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
-        h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null)),
+        h('span.txt', skillTitle(info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null), briefRow(info.def, mod?.id, info.usesLeft)),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
         lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : h('kbd', KEYS[i]!)));
     });
@@ -696,7 +717,7 @@ export class BattleView {
 
   private say(text: string): void {
     this.hint.textContent = text;
-    this.hint.classList.remove('pop');
+    this.hint.classList.remove('ambient','pop');
     void this.hint.offsetWidth;
     this.hint.classList.add('on', 'pop');
     window.setTimeout(() => { if (!this.dead && this.hint.textContent === text) this.renderHint(); }, 1800);
@@ -714,6 +735,7 @@ export class BattleView {
     } else if (this.o.tutorial && this.tutorialStep >= 9) this.o.onTutorialDone();
     if (!text && this.s.round === 1 && !this.s.acted.length && this.s.phase === 'player') text = openingHint(Object.values(this.s.defs)) || (this.o.intro ?? '');
     this.hint.textContent = text;
+    this.hint.classList.toggle('ambient', !this.skill && this.item === null && !this.o.tutorial);
     this.hint.classList.toggle('on', !!text);
   }
 
@@ -744,7 +766,7 @@ export class BattleView {
         p.setAttribute('class', `${it?.kind}${hot ? ' hot' : ''}`);
         const tip = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         tip.setAttribute('d', `M${x2 - 5} ${y2 - 6} L${x2} ${y2 + 1} L${x2 + 5} ${y2 - 6}`);
-        tip.setAttribute('class', `tip${hot ? ' hot' : ''}`);
+        tip.setAttribute('class', `tip ${it?.kind}${hot ? ' hot' : ''}`);
         this.threads.append(p, tip);
       }
     }

@@ -57,7 +57,7 @@ function hsv(r, g, b) {
 }
 
 /** Tonwerte in fünf Druckfarben zerlegen, Übergänge als 45-Grad-Raster. */
-function printLook(px, w, h, accent, cell) {
+function printLook(px, w, h, accent, cell, natural = false) {
   const lum = new Float32Array(w * h), solid = [];
   for (let i = 0; i < w * h; i++) {
     lum[i] = 0.3 * px[i * 4] + 0.59 * px[i * 4 + 1] + 0.11 * px[i * 4 + 2];
@@ -74,7 +74,7 @@ function printLook(px, w, h, accent, cell) {
     const t = clamp((lum[i] - lo) / (hi - lo));
     const hit = [YELLOW, accent].some((a) => a && (a.from <= a.to ? hue >= a.from && hue <= a.to : hue >= a.from || hue <= a.to) && sat >= a.sat && val >= a.val && x / w >= (a.x0 ?? 0) && y / h <= (a.y1 ?? 1) && !(a.not && x / w >= a.not[0] && y / h >= a.not[1] && x / w <= a.not[2] && y / h <= a.not[3]));
     let from, to, mix;
-    if (hit) {
+    if (hit && !natural) {
       const p = clamp(t * 1.7, 0, 1.999);
       [from, to] = p < 1 ? [TONES[0], ACC] : [ACC, ACC];
       mix = clamp((p - dot) / 0.22 + 0.5);
@@ -83,7 +83,14 @@ function printLook(px, w, h, accent, cell) {
       [from, to] = [TONES[k], TONES[k + 1]];
       mix = clamp((p - k - dot) / 0.22 + 0.5);
     }
-    for (let c = 0; c < 3; c++) px[o + c] = Math.round(from[c] * (1 - mix) + to[c] * mix);
+    for (let c = 0; c < 3; c++) {
+      const printed = from[c] * (1 - mix) + to[c] * mix;
+      // Originalfarben der Kleidung erhalten, nur die Tonwerte tragen den Siebdruck.
+      // Kühlere Schatten, neutrales Tageslicht; weder eine neue Pose noch eine zweite Figur.
+      const tone = printed * 0.68 + lum[i] * 0.32;
+      const chroma = (px[o + c] - lum[i]) * 0.95;
+      px[o + c] = Math.round(natural ? clamp(tone + chroma + [-3, 1, 5][c] * (1 - t), 0, 255) : printed);
+    }
   }
   return px;
 }
@@ -104,7 +111,13 @@ async function save(id, img) {
 async function figure(a, name, box, pxHeight, cell) {
   const h = Math.round(pxHeight), w = Math.round((box.width * h) / box.height);
   const { data } = await sharp(join(ROOT, a.path)).ensureAlpha().extract(box).resize(w, h, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
-  await save(a.id, sharp(printLook(data, w, h, ACCENT[a.id] ?? ACCENT[name], cell), { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 84, alphaQuality: 90, effort: 6 }));
+  const raw = { width: w, height: h, channels: 4 }, accent = ACCENT[a.id] ?? ACCENT[name];
+  // printLook überschreibt seine Eingabe, deshalb bekommt die Farbfassung eine eigene Kopie.
+  const coloured = printLook(Buffer.from(data), w, h, accent, cell, true);
+  await Promise.all([
+    save(a.id, sharp(printLook(data, w, h, accent, cell), { raw }).webp({ quality: 84, alphaQuality: 90, effort: 6 })),
+    save(`${a.id}-color`, sharp(coloured, { raw }).webp({ quality: 81, alphaQuality: 90, effort: 5 })),
+  ]);
 }
 
 // ---------- Einlesen und prüfen ----------
@@ -137,24 +150,24 @@ const jobs = Object.values(all).map(async (a) => {
     const raw = await sharp(join(ROOT, a.path)).ensureAlpha().raw().toBuffer();
     const box = bounds(raw, a.width, a.height), H = HEIGHT[name] ?? 410, scale = H / box.height;
     await figure(a, name, box, H * 1.6, 9);
-    const entry = { path, w: r1(box.width * scale), h: H };
+    const entry = { path, colorPath: `${a.id}-color.webp`, w: r1(box.width * scale), h: H };
     const p = all[`${kind}/${name}/attack-01`] ?? all[`${kind}/${name}/heal-01`];
     if (p) {
       const pb = bounds(await sharp(join(ROOT, p.path)).ensureAlpha().raw().toBuffer(), p.width, p.height);
       await figure(p, name, pb, pb.height * scale * 1.6, 9);
       // Lage der Pose im Ruhebild, am gemeinsamen Fußpunkt ausgerichtet, in Prozent.
       const dx = (pb.left - p.pivotX * p.width) - (box.left - a.pivotX * a.width), dy = (pb.top - p.pivotY * p.height) - (box.top - a.pivotY * a.height);
-      entry.pose = { path: `${p.id}.webp`, x: r1((100 * dx) / box.width), y: r1((100 * dy) / box.height), w: r1((100 * pb.width) / box.width), h: r1((100 * pb.height) / box.height) };
+      entry.pose = { path: `${p.id}.webp`, colorPath: `${p.id}-color.webp`, x: r1((100 * dx) / box.width), y: r1((100 * dy) / box.height), w: r1((100 * pb.width) / box.width), h: r1((100 * pb.height) / box.height) };
     }
     out[a.id] = entry;
   } else if (kind === 'hero' && part === 'portrait') {
     await figure(a, name, { left: 0, top: 0, width: a.width, height: a.height }, 240, 6);
-    out[a.id] = { path, w: 240, h: 240 };
+    out[a.id] = { path, colorPath: `${a.id}-color.webp`, w: 240, h: 240 };
   } else if (kind === 'guide' && part === 'figure') {
     // Dialogfiguren kämpfen nicht, tragen aber denselben Druck-Look: ein Gelb, sonst Tinte und Knochen.
     const box = bounds(await sharp(join(ROOT, a.path)).ensureAlpha().raw().toBuffer(), a.width, a.height);
     await figure(a, name, box, 1000, 9);
-    out[a.id] = { path, w: r1((500 * box.width) / box.height), h: 500 };
+    out[a.id] = { path, colorPath: `${a.id}-color.webp`, w: r1((500 * box.width) / box.height), h: 500 };
   } else if (kind === 'event' || kind === 'screen') {
     await save(a.id, sharp(join(ROOT, a.path)).resize({ width: 1280 }).webp({ quality: 70, effort: 6 }));
     out[a.id] = { path, w: 1280, h: Math.round((1280 * a.height) / a.width) };

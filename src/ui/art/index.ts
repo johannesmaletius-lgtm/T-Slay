@@ -7,11 +7,19 @@ import { marenFigures } from './figures-maren';
 import { sahrFigures } from './figures-sahr';
 import { noctumFigures } from './figures-noctum';
 
-interface Pose { path: string; x: number; y: number; w: number; h: number }
-export interface AssetEntry { path: string; w: number; h: number; pose?: Pose }
+interface Pose { path: string; colorPath?: string; x: number; y: number; w: number; h: number }
+export interface AssetEntry { path: string; colorPath?: string; w: number; h: number; pose?: Pose }
 const assets = manifest as Record<string, AssetEntry>;
+type ArtWorld = 'title' | 'maren' | 'sahr' | 'noctum';
+let artWorld: ArtWorld = 'title';
+/**
+ * Licht der Welt: Mareen und Sahr zeigen die Figuren in ihren eigenen Farben, das Wüstengold kommt per CSS dazu.
+ * Noctum und der Titel behalten den Druck in Tinte und Knochen. Fehlt eine Farbfassung, bleibt der Druck.
+ */
+export const setArtWorld = (world: ArtWorld): void => { artWorld = world; };
+const artPath = (a: { path: string; colorPath?: string }): string => ((artWorld === 'maren' || artWorld === 'sahr') && a.colorPath) || a.path;
 /** Bild zu einer logischen ID, erzeugt von `npm run assets`. */
-export const assetUrl = (id: string): string | null => (assets[id] ? `./assets/${assets[id].path}` : null);
+export const assetUrl = (id: string): string | null => (assets[id] ? `./assets/${artPath(assets[id])}` : null);
 
 /** Illustrierte Figuren (Paket James) oder die gezeichneten Scherenschnitte. */
 let illustrated = true;
@@ -26,7 +34,7 @@ export const arenaUrl = (world: string, boss: string): string | null => (illustr
 export function preload(ids: string[]): void {
   for (const id of ids) {
     const a = bitmap(id) ?? assets[id];
-    for (const path of [a?.path, a?.pose?.path]) if (path) new Image().src = `./assets/${path}`;
+    for (const item of [a, a?.pose]) if (item) new Image().src = `./assets/${artPath(item)}`;
   }
 }
 
@@ -74,11 +82,11 @@ export function figureEl(id: string): HTMLElement {
     el.innerHTML = svg(f);
     return el;
   }
-  const idle = picture(a.path, () => { el.className = 'figure'; el.innerHTML = svg(f); });
+  const idle = picture(artPath(a), () => { el.className = 'figure'; el.innerHTML = svg(f); });
   idle.className = 'idle';
   el.append(idle);
   if (a.pose) {
-    const pose = picture(a.pose.path, () => { pose.remove(); el.classList.remove('has-pose'); });
+    const pose = picture(artPath(a.pose), () => { pose.remove(); el.classList.remove('has-pose'); });
     pose.className = 'pose';
     pose.style.cssText = `left:${a.pose.x}%;top:${a.pose.y}%;width:${a.pose.w}%;height:${a.pose.h}%`;
     el.classList.add('has-pose');
@@ -92,7 +100,7 @@ export function portraitEl(id: string): HTMLElement {
   el.className = 'portrait';
   const drawn = () => { el.innerHTML = `<svg viewBox="0 0 160 160" aria-hidden="true">${heroPortraits[id] ? unique(heroPortraits[id]) : '<circle cx="80" cy="66" r="34" fill="#8A857A"/><path d="M20 160c6-44 30-58 60-58s54 14 60 58z" fill="#8A857A"/>'}</svg>`; };
   const a = illustrated ? assets[`hero/${id}/portrait`] : undefined;
-  if (a) el.append(picture(a.path, drawn));
+  if (a) el.append(picture(artPath(a), drawn));
   else drawn();
   return el;
 }

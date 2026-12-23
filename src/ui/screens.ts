@@ -37,9 +37,14 @@ export type Go = (next: RunState) => void;
 
 const btn = (label: string, onclick: () => void, cls = '', disabled = false) => h('button.cta', { type: 'button', class: cls, onclick, disabled }, label);
 
-export function relicRow(r: RunState): HTMLElement {
-  const row = h('div.relics');
+export function relicRow(r: RunState, battle = false): HTMLElement {
+  const row = h('div.relics', { class: battle ? 'battle-relics' : '' });
   for (const id of r.relics) row.append(h('button.relic', { type: 'button', ...help(relicById[id]!.name, relicById[id]!.text, true), title: `${relicById[id]!.name}: ${relicById[id]!.text}`, 'aria-label': `${relicById[id]!.name}: ${relicById[id]!.text}`, html: icon(id), onclick: (e: Event) => { sfx.tap(); e.currentTarget!.dispatchEvent(new CustomEvent('tslay:relics', { bubbles: true })); } }));
+  if (battle && r.relics.length > 1) {
+    const text = r.relics.map((id) => `${relicById[id]!.name}: ${relicById[id]!.text}`).join('\n\n');
+    row.classList.add('summarized');
+    row.append(h('button.relic-summary', { type: 'button', ...help('Fundstücke', text), 'aria-label': `${r.relics.length} Fundstücke anzeigen`, title: 'Fundstücke anzeigen', onclick: (e: Event) => { sfx.tap(); e.currentTarget!.dispatchEvent(new CustomEvent('tslay:relics', { bubbles: true })); } }, h('span', { html: icon('relic') }), h('b', String(r.relics.length))));
+  }
   return row;
 }
 
@@ -509,13 +514,13 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
 // ---------- Einstellungen und Pause ----------
 
 export function settingsModal(meta: Meta, change: (m: Partial<Meta>) => void, close: () => void, extra: { label: string; run(): void }[] = []): HTMLElement {
-  const sw = (key: 'sound' | 'fast' | 'motion' | 'illustrated', name: string, text: string) => {
-    const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key], onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
+  const sw = (key: 'sound' | 'fast' | 'motion' | 'illustrated' | 'combatDetails', name: string, text: string) => {
+    const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key] === true, onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
     return b;
   };
   return h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Einstellungen', onclick: (e: Event) => { if (e.target === e.currentTarget) close(); } },
     h('div.sheet', h('header', h('h2', extra.length ? 'Pause' : 'Einstellungen'), h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })),
-      sw('sound', 'Ton', 'Klänge und leiser Grundton'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'),
+      sw('sound', 'Ton', 'Klänge und leiser Grundton'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'), sw('combatDetails', 'Ausführliche Kampfdetails', 'Aus: ruhige Ansicht. Das Fragezeichen erklärt weiterhin alles.'),
       h('div.actions', ...extra.map((x) => btn(x.label, x.run, 'quiet')))));
 }
 

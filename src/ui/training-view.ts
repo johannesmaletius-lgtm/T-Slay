@@ -2,6 +2,7 @@
 import type { RunState } from '../core/run';
 import type { BattleState } from '../core/types';
 import { begin, goTo, report, steps, type Drill, type Signal } from '../content/training';
+import { arenaUrl } from './art';
 import { BattleView } from './battle-view';
 import { h } from './dom';
 import { guideEl, portraitScreen } from './guide';
@@ -11,6 +12,8 @@ import { sfx } from './sound';
 export interface TrainingOptions {
   speed: () => number;
   motion: () => boolean;
+  /** Hintergrund und Licht der Übung. */
+  world?: (scene: 'maren' | 'sahr') => void;
   /** Fragezeichen und Pause. */
   tools: () => HTMLElement;
   /** Zweiter Knopf der Begrüßung: gleich los oder zurück. */
@@ -54,6 +57,7 @@ export class Training {
   private portrait(name: string, sub: string, text: string, ways: HTMLElement[]): void {
     this.destroy();
     this.d = null;
+    this.o.world?.('maren');
     const el = portraitScreen(guideEl('rovan', 'figure-large'), name, sub, text, ways);
     this.el.dataset.step = 'rovan';
     this.el.replaceChildren(el);
@@ -108,11 +112,14 @@ export class Training {
     this.destroy();
     this.coach();
     let el: HTMLElement;
+    // Die zwei Klauen gibt es nur in der Wüste, mit eigener Arena.
+    const claws = step.kind === 'battle' && step.scene === 'flanke';
+    this.o.world?.(claws ? 'sahr' : 'maren');
     if (step.kind === 'battle') {
       // Der Stand zählt sofort, Rovan spricht erst, wenn die Bewegung vorbei ist.
       let told = d;
       this.battle = new BattleView({
-        state: d.state as BattleState, act: 0, tier: 'normal', arena: null, tutorial: false, speed: this.o.speed, motion: this.o.motion, topRight: h('div'),
+        state: d.state as BattleState, act: claws ? 1 : 0, tier: claws ? 'boss' : 'normal', arena: claws ? arenaUrl('sahr', 'wuestenschatten_linke_klaue') : null, tutorial: false, speed: this.o.speed, motion: this.o.motion, topRight: h('div'),
         onChange: (state) => { told = this.d!; this.d = report(told, { state }); },
         onSettled: () => { const now = this.d!; this.d = told; this.take(now); },
         onInspect: () => this.signal('inspect'),
