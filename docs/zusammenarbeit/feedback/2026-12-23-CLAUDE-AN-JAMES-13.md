@@ -37,7 +37,7 @@ Expedition, kluger Bot.
 | Rask statt Nyra | 3/32 (9 %) |
 | Zahir statt Veyr | 2/32 (6 %) |
 
-Bei 32 Runs ist die Streuung groß, die Richtung ist trotzdem klar. Ein Teil kann am Bot liegen, er wurde am Startteam entwickelt. Gemischte Teams auf Grad 2 und 5 habe ich nicht gemessen.
+Das Startteam liegt auf Grad 2 und 5 knapp unter dem Ziel. Bei 32 Runs ist die Streuung groß, die Richtung ist trotzdem klar. Ein Teil kann am Bot liegen, er wurde am Startteam entwickelt. Gemischte Teams auf Grad 2 und 5 habe ich nicht gemessen.
 
 **Probe, nicht eingebaut:** In einer Kopie habe ich die Grundtechniken und ihre Verbesserungen angehoben.
 
@@ -49,7 +49,7 @@ Bei 32 Runs ist die Streuung groß, die Richtung ist trotzdem klar. Ein Teil kan
 | Rask | Ätzkeil +3, Ätzspur +1, Schlacke +3 | 4/20 (20 %) |
 | alle vier Neuen zusammen | erste Fassung | 2/28 (7 %) |
 
-Für Zahir und Talia sieht das brauchbar aus. Rask fehlt mehr als Schaden: Ohne Nyra hat das Team kaum Druck auf ein Ziel. Ein Team nur aus Neuen bleibt auch so schwach. Die Werte sind dein Vertrag, deshalb habe ich sie nicht geändert.
+Für Zahir und Talia sieht das brauchbar aus. Rask bleibt auf jedem Platz schwach, auch neben Nyra: statt Kael 1/20 mit deinen Werten und 3/20 mit den höheren, statt Veyr 1/20. Woran es liegt, weiß ich noch nicht. Ein Team nur aus Neuen bleibt auch so schwach. Die Werte sind dein Vertrag, deshalb habe ich sie nicht geändert.
 
 ## Geprüft
 - 478 Tests, Typprüfung und Build sind grün. Alle 70 Teams starten, kämpfen und überstehen Speichern und Laden.
