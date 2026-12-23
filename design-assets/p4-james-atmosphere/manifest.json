@@ -1,8 +1,8 @@
 {
   "version": "p4-atmosphere-v1",
   "package": "p4-james-atmosphere",
-  "scope": "Two monumental boss-arena composites and two original camp/shop scene backgrounds. Optional illustrative assets, UI overlays required.",
-  "totalWebpBytes": 1212450,
+  "scope": "Two monumental boss scene composites, separated animatable Sahr body and two claws, original camp/shop backgrounds. Native UI overlays required.",
+  "totalWebpBytes": 1841182,
   "assets": [
     {
       "id": "boss/noctum/arena",
@@ -55,6 +55,55 @@
       "bytes": 158876,
       "sha256": "066bb0f3f7bda39fa874c09877a56095b3b4b74205a89a0fa2b8f9b3aad15476",
       "notes": "Portable water caravan and golden lamp at upper right; quiet center/left/lower portion for native card list."
+    },
+    {
+      "id": "boss/sahr/body",
+      "path": "design-assets/p4-james-atmosphere/boss/sahr/body.webp",
+      "file": "boss/sahr/body.webp",
+      "width": 1920,
+      "height": 1080,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 393410,
+      "sha256": "4339e93ff680a97428ea602205570c05b54b04e5800841d0df465bbc7c46d73a",
+      "notes": "Body/head and scene only, foreground claws removed. Decorative background, preserve framing."
+    },
+    {
+      "id": "boss/sahr/claw-left",
+      "path": "design-assets/p4-james-atmosphere/boss/sahr/claw-left.webp",
+      "file": "boss/sahr/claw-left.webp",
+      "width": 768,
+      "height": 768,
+      "pivotX": 0.4913,
+      "pivotY": 0.9453,
+      "alpha": true,
+      "bytes": 121882,
+      "sha256": "d28e413b91d643735b338cfc162704e7f6ec2a620d166fe609f82f1e6a50b2d6",
+      "notes": "Transparent blunt left claw, inward-facing. Optional rotation pivot shoulder (0.20,0.25).",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "durationMs": 520
+    },
+    {
+      "id": "boss/sahr/claw-right",
+      "path": "design-assets/p4-james-atmosphere/boss/sahr/claw-right.webp",
+      "file": "boss/sahr/claw-right.webp",
+      "width": 768,
+      "height": 768,
+      "pivotX": 0.4134,
+      "pivotY": 0.9453,
+      "alpha": true,
+      "bytes": 113440,
+      "sha256": "f9ad0e8eed8e5f4c7b6153a6b5b94dd0cab1c1870543e8adf0a25dc5031e31d7",
+      "notes": "Transparent pointed right claw, inward-facing. Optional rotation pivot shoulder (0.82,0.22).",
+      "alphaRange": [
+        0,
+        255
+      ],
+      "durationMs": 520
     }
   ]
 }
