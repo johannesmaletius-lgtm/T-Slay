@@ -3,7 +3,7 @@
  * Braucht Playwright (nicht Teil des Projekts) und einen laufenden Server mit dem fertigen Build:
  *   npm run build && npm run preview -- --port 5199
  *   PORT=5199 npx vite-node docs/zusammenarbeit/qa/ui-run.ts name 1440 900 31 7
- *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). MODE=kurz spielt den kurzen Run, sonst Expedition. Bilder landen in SHOTS oder im Temp-Ordner.
+ *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). MODE=kurz spielt den kurzen Run, sonst Expedition. GRAD=10 spielt auf Härtegrad 10. Bilder landen in SHOTS oder im Temp-Ordner.
  */
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
@@ -17,7 +17,7 @@ const [name, w, h, seed, width] = [process.argv[2]!, Number(process.argv[3]), Nu
 const problems: string[] = [];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: w, height: h }, ...(w < 900 ? { hasTouch: true, isMobile: true } : {}) });
-await c.addInitScript((s: number) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true })); }, seed);
+await c.addInitScript(([s, unlocked]: [number, number]) => { let x = s; Math.random = () => ((x = (x * 48271) % 2147483647) / 2147483647); if (!localStorage.getItem('tslay.meta')) localStorage.setItem('tslay.meta', JSON.stringify({ fast: true, sound: true, motion: true, tutorialDone: true, unlocked })); }, [seed, Number(process.env.GRAD ?? 0)] as [number, number]);
 const p = await c.newPage();
 p.setDefaultTimeout(8000);
 p.on('pageerror', (e: Error) => problems.push('JS ' + e.message)); p.on('console', (m: any) => m.type() === 'error' && problems.push('KONSOLE ' + m.text()));

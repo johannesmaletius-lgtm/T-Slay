@@ -9,7 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { SAVE_VERSION, type RunState } from './run';
+import { SAVE_VERSION, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
   return JSON.stringify(r);
@@ -72,7 +72,7 @@ function isRun(r: unknown): r is RunState {
   if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
   if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;
-  if (!int(r['difficulty'], 0, 5) || !int(r['act'], 0, worlds.length - 1) || !int(r['water']) || !int(r['fights'])) return false;
+  if (!int(r['difficulty'], 0, maxDifficulty[(r['mode'] as RunMode | undefined) ?? 'kurz']) || !int(r['act'], 0, worlds.length - 1) || !int(r['water']) || !int(r['fights'])) return false;
   if (!(r['pos'] === null || nodes.includes(r['pos'] as string)) || !list(r['path'], (x) => nodes.includes(x as string))) return false;
   if (!isUpgradeMap(r['upgrades']) || !list(r['relics'], isRelic) || !Array.isArray(r['restUsed']) || !list(r['seenEvents'], known(eventById))) return false;
   if (!(r['pending'] === null || isObj(r['pending'])) || !isStats(r['stats'], ['battles', 'rounds', 'waterEarned', 'hpLost'])) return false;

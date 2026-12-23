@@ -125,12 +125,19 @@ function relicCard(id: string, onclick: () => void, extra?: Node, disabled = fal
 // ---------- Titel ----------
 
 export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onBook(): void; onSettings(): void }): HTMLElement {
-  let diff = o.meta.unlocked;
+  // `wish` bleibt beim Wechsel der Länge erhalten, auch wenn der kurze Run nur bis 5 geht.
+  let wish = o.meta.unlocked;
   let mode: R.RunMode = 'expedition';
-  const label = h('span.diff-text');
-  const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText(mode).slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`.replaceAll(' %', '\u00a0%'); };
+  const top = () => Math.min(o.meta.unlocked, R.maxDifficulty[mode]), diff = () => Math.min(wish, top());
+  const label = h('span.diff-text'), grades = h('div.grades', { role: 'group', 'aria-label': 'Härtegrad' });
+  const show = () => {
+    grades.replaceChildren(...Array.from({ length: top() + 1 }, (_, i) => h('button', { type: 'button', class: i === diff() ? 'on' : '', 'aria-label': `Härtegrad ${i}`, 'aria-pressed': i === diff(), onclick: () => { wish = i; show(); grades.querySelectorAll('button')[i]!.focus(); sfx.tap(); } }, String(i))));
+    // Die neue Regel dieses Grades zuerst, was von den unteren weiter gilt, klein darunter.
+    const rules = R.difficultyRules(mode, diff()).map((x) => `${x}.`.replaceAll(' %', '\u00a0%').replaceAll(' LP', '\u00a0LP')), rest = rules.slice(0, -1);
+    label.replaceChildren(h('b', `Härtegrad ${diff()}. ${rules.at(-1)!}`), ...(rest.length ? [h('small', `Dazu: ${rest.join(' ')}`)] : []));
+  };
   show();
-  const pickDiff = o.meta.unlocked > 0 ? h('div.diff', ...Array.from({ length: o.meta.unlocked + 1 }, (_, i) => h('button', { type: 'button', class: i === diff ? 'on' : '', 'aria-label': `Härtegrad ${i}`, 'aria-pressed': i === diff, onclick: (e: Event) => { diff = i; (e.currentTarget as Element).parentElement!.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); }); show(); } }, String(i))), label) : null;
+  const pickDiff = o.meta.unlocked > 0 ? h('div.diff', grades, label) : null;
   const modes: [R.RunMode, string, string][] = [['expedition', 'Expedition', '39 Orte'], ['kurz', 'Kurz', '23 Orte']];
   const modeText: Record<R.RunMode, string> = { expedition: 'Gegner werden mit jeder Welt stärker.', kurz: 'Weniger Orte, leichtere Gegner.' };
   const modeLabel = h('span.diff-text', modeText[mode]);
@@ -146,7 +153,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     h('p.lead', 'Vier Leute, vier Energie, drei Welten. Bringt das Wasser zurück.'),
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
-      btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff, mode), o.saved ? 'quiet' : 'main'),
+      btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
       btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
@@ -179,7 +186,7 @@ export function interludeScreen(r: RunState, first: boolean, done: () => void): 
 
 // ---------- Karte ----------
 
-const bossNote = (r: RunState): string => bossRule(R.bossOf(r).map((id) => enemyById[id]!));
+const bossNote = (r: RunState): string => bossRule(R.bossDefs(r));
 
 export function mapScreen(r: RunState, go: Go): HTMLElement {
   const w = worlds[r.act]!, open = R.availableNodes(r);
@@ -238,6 +245,7 @@ function aims(r: RunState): HTMLElement {
   const q = questById[r.quest?.id ?? ''], c = contractById[r.contract ?? ''];
   return h('p.aims',
     h('span.aim', h('i', { html: icon('node_boss'), 'aria-hidden': true }), h('span', h('b', `${bossTitle(R.bossOf(r))}. `), bossNote(r))),
+    R.isMaster(r, 8) ? h('span.aim', h('i', { html: icon('node_battle'), 'aria-hidden': true }), h('span', h('b', 'Festung. '), 'Schwerere Gruppen.')) : null,
     q ? h('span.aim', { class: r.quest!.done ? 'done' : '', title: 'Nebenaufgabe, optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren.' }, h('i', { html: icon('quest'), 'aria-hidden': true }), h('span', `${q.text}. `, h('b', r.quest!.done ? 'Erledigt' : `${r.quest!.n}/${q.goal}`))) : null,
     c ? h('span.aim', { title: `${c.gain} ${c.price}` }, factionEmblem(c.id), h('span', h('b', `${c.name}. `), `${c.gain} ${c.price}`)) : null);
 }
@@ -412,6 +420,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
+      h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Verträge '), 'gelten eine Welt lang, sind freiwillig und haben immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),

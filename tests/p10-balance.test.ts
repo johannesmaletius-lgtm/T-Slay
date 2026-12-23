@@ -54,7 +54,7 @@ describe('Härtegrade je Modus', () => {
   });
   test('die Expedition nennt genau die Zahlen, die in ihr gelten', () => {
     const s = R.difficultySteps.expedition, text = R.difficultyText('expedition'), pct = (n: number) => `${Math.round(n * 100)} %`;
-    expect(text).toHaveLength(R.MAX_DIFFICULTY + 1);
+    expect(text).toHaveLength(R.maxDifficulty.expedition + 1);
     expect(text[1]).toContain(pct(s.hp - 1));
     expect(text[2]).toContain(pct(s.rest));
     expect(text[3]).toContain(`${s.damage} Schaden`);

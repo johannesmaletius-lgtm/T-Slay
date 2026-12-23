@@ -185,9 +185,8 @@ export class App {
 
   private finish(): void {
     const r = this.run!;
-    let unlocked: number | null = null;
+    const unlocked = R.unlockedBy(r, this.meta.unlocked);
     if (r.screen === 'won') {
-      if (r.difficulty >= this.meta.unlocked && r.difficulty < R.MAX_DIFFICULTY) unlocked = r.difficulty + 1;
       this.change({ wins: this.meta.wins + 1, unlocked: unlocked ?? this.meta.unlocked, best: Math.max(this.meta.best, r.difficulty) });
     } else sfx.lose();
     saveRun(null);
