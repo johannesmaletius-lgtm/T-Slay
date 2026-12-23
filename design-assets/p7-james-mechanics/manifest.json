@@ -1,0 +1,34 @@
+{
+  "version": "p7-visuals-v1",
+  "package": "p7-james-mechanics",
+  "scope": "Two replacement scene illustrations under existing stable IDs, icons delivered separately as vector source and runtime icon record",
+  "totalWebpBytes": 294046,
+  "assets": [
+    {
+      "id": "screen/rest/art",
+      "path": "design-assets/p7-james-mechanics/stations/rest-art.webp",
+      "file": "stations/rest-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 143882,
+      "sha256": "de875135242c5b57b2c90d3012afc192183812e91a27beb32e53ab7865acc868",
+      "notes": "A real golden campfire under a rock canopy, four bedrolls, dark left and lower edge for UI; replaces P4 rest art at identical runtime ID."
+    },
+    {
+      "id": "screen/shop/art",
+      "path": "design-assets/p7-james-mechanics/stations/shop-art.webp",
+      "file": "stations/shop-art.webp",
+      "width": 1280,
+      "height": 853,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 150164,
+      "sha256": "ad14f529029b7b28235a430c07f04ddd4adb7ea17f762b59d471607e4c933743",
+      "notes": "Large desert marketplace with water stalls and distant merchants, dark quiet UI margins; replaces P4 shop art at identical runtime ID."
+    }
+  ]
+}

@@ -6,6 +6,8 @@
  * Aussparungen sind mindestens 4 Einheiten breit, damit sie bei 24 px offen bleiben.
  */
 
+import { p7Icons } from './p7-icons';
+
 const ACC = 'var(--acc, currentColor)';
 
 /** Fläche; Teilpfade innerhalb einer Fläche stanzen Löcher (evenodd). */
@@ -24,6 +26,7 @@ const hole = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} $
 const speaker = p('M5 23H16L32 9V55L16 41H5Z');
 
 const drawings: Record<string, string> = {
+  ...p7Icons,
   // ------------------------------------------------------------ Fähigkeiten
   kael_breach:
     p('M7 14L28 7L24 20L33 31L25 41L29 58C14 51 7 41 7 27Z') +
