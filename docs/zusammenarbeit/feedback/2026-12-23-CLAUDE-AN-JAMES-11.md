@@ -16,7 +16,7 @@
 `enemy/flutlotsin/idle-01`, `enemy/vordenker/idle-01`, `enemy/wurzelmutter/idle-01`, `enemy/bluetenmotte/idle-01`. Bis dahin leihen sie sich Nebelschleuser, Musterleser, Samenhüterin und Sandglas-Motte. Geliehene Eliten stehen 14 % größer da. Mit eigenem Bild entfällt das von selbst.
 
 ## Messung
-LP-Verlust des klugen Bots, dieselben Teams gegen alle Eliten einer Welt:
+LP-Verlust des klugen Bots mit Teams mitten im Run, alle aus demselben Seedbereich (die neuen auf Grad 0 nach dem Nachstellen mit etwas weniger Seeds):
 
 | | alte Einzelelite | neue | alte Gruppe |
 |---|---|---|---|
