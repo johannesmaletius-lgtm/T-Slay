@@ -1,0 +1,13 @@
+import { describe, expect, test } from 'vitest';
+import { enemies } from '../src/content/enemies';
+import { factionByEnemy, factionFor, factions } from '../src/content/factions';
+describe('Fraktionsidentität', () => {
+  test('alle normalen Gegner, Eliten, Bosse und Nachrücker sind eindeutig zugeordnet', () => {
+    const ids = new Set(enemies.flatMap(e => [e.id, ...(e.summon ? [e.summon.unit.id] : []), ...(e.oath?.call ? [e.oath.call.id] : [])]));
+    expect(Object.keys(factionByEnemy).sort()).toEqual([...ids].sort());
+    for (const id of ids) expect(factions[factionByEnemy[id]!]).toBeDefined();
+    expect(factionFor('wachposten')?.name).toBe('Haus Aster');
+    expect(factionFor('wuestenschatten_linke_klaue')?.name).toBe('Wildnis');
+    expect(factionFor('wuestenschatten_rechte_klaue')?.name).toBe('Wildnis');
+  });
+});

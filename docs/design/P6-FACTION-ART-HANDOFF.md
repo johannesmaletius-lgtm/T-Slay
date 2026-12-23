@@ -1,0 +1,15 @@
+# P6 – Fraktionen sichtbar machen
+
+Jo 03:29: Gegner gehören erkennbar zu Häusern, Orden und Wassergruppen; einheitliche Ausrüstung und wiederkehrende Effekte. Keine Original-Dune-Häuser, Figuren, Wappen oder Kostümkopien.
+
+- [Haus Aster (links) / Zisternenbund (rechts)](p6-aster-zisternen.webp): spitze helle Schildwachen gegenüber tiefen gewickelten Stoffen und runden Wasserbehältern. Die gezeigten sechs Figuren sind Original-Archetypen der Art Direction, keine sechs neuen Runtime-Gegner oder 1:1-ID-Ersetzungen.
+- [Haus Varr (links) / Direktorat (rechts)](p6-varr-direktorat.webp): schwarze Industriekonturen und gelbe Leitungsdetails gegenüber symmetrischen, langen Knochen-Mänteln und runden Sonnensiegeln.
+- [Fraktionsvertrag](../gameplay/FRAKTIONEN-V4.md): konkrete Zugehörigkeit sämtlicher 21 IDs, passende Kampfweisen, Gegenmittel, neue Begegnungen und Testfälle. Varrs fiktionale Gift-/Ätzspur nutzt geplante/bestehende Wunde-Regel ohne zusätzliche Stapel; Zisternenbund Durst/Störung und sichtbare Beuteentscheidungen; Direktorat klar angekündigte Befehle; Aster Formation. Keine zusätzliche versteckte Aura.
+
+## Implementierter visueller Schritt 
+
+In diesem James-Branch existiert jetzt `src/content/factions.ts` als einzelne Metadatenquelle, 5 Vektorwappen, `src/ui/faction.ts` und kleine, nicht interaktive Fraktionszeichen an allen gegnerischen Namensschildern. Die Gruppe steht zusätzlich im gewünschten Gegner-Infofenster und im nach Fraktion geordneten Handbuch, auch im ARIA-Label. Keine Änderungen an Core, LP, Status, Energie oder RNG. Engine-Effekte werden später ausschließlich über die konkrete V3/P5-Signatur aktiviert.
+
+**Verifiziert:** 161/161 Tests (acht Dateien), Build erfolgreich. Alle 21 Definitionen einschließlich Wachposten und beide Klauen eindeutig abgedeckt, ein exakter Coverage-Test. A1: Hofgardist Aster, Signalträger Direktorat. Bei 1440×900 Maus- und 390×664 Touch-Eingabe: beide Zeichen vorhanden, Gegnerinfo zeigt Namen/Kampfidentität, Handbuch zählt Aster 5 / Zisternenbund 3 / Varr 6 / Direktorat 4 / Wildnis 3. Keine horizontale Überbreite, keine JS-/Netzfehler. [Tatsächliche mobile Info](p6-runtime-mobile.webp) · [Tatsächliches Handbuch](p6-runtime-bestiary.webp).
+
+Als nächste Art-Verbesserung gezielt schlecht unterscheidbare vorhandene Figuren überarbeiten, zuerst Signalträger (imperiales Wappen), Nebelläufer (Varr-Metallkerben), Wasserdieb (Zisternenzeichen); Original-ID, Pose, Transparenz und Fußkontakt bewahren. Keine 21 Neugenerierungen.

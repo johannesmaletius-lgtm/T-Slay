@@ -7,6 +7,8 @@ import { heroById, heroes, ownerOf, skillById } from '../content/heroes';
 import { upgradeById, upgrades } from '../content/upgrades';
 import { relicById, relics } from '../content/relics';
 import { enemies, enemyById } from '../content/enemies';
+import { factionBadge } from './faction';
+import { factionId, factions } from '../content/factions';
 import { eventById } from '../content/events';
 import { worlds } from '../content/worlds';
 import { assetUrl, figureEl, portraitEl } from './art';
@@ -235,7 +237,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
     ['Helden', () => h('div.roster', ...heroes.map((x) => h('article', figureEl(x.id), h('div', h('h2', x.displayName), h('p.sub', `${x.role} · ${r?.maxHp[x.id] ?? x.maxHp} LP`), ...x.skills.map((s) => {
       const now = r ? resolveSkill(s.id, r.upgrades)! : s, v = r?.upgrades[s.id];
       return h('div.sk', h('span.glyph', { html: icon(s.id) }), h('div', h('b', now.name), h('span', `${describeSkill(now)} ${skillMeta(now)}`), v ? null : h('small', upgrades.filter((u) => u.skillId === s.id).map((u) => `${u.name}: ${u.text}`).join(' ')))); }))))) ],
-    ['Gegner', () => h('div.roster.foes', ...enemies.map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', t))))))],
+    ['Gegner', () => h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), h('p', e.line), h('ol.pattern', ...e.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...traits(e).map((t) => h('p.trait', t))))))],
     ['Fundstücke', () => {
       const own = r?.relics ?? [];
       const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));
