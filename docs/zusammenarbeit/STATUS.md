@@ -41,7 +41,7 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 1. Branch `claude/keen-maxwell-wft4i3` nehmen, `npm ci`, `npm test` (488 Tests), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden) und [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht) lesen. Als Nächstes: James prüft die geänderten Heldenwerte. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel, der kurze Modus ist unverändert.
-4. `main` ist noch auf dem alten Stand, alles Neue liegt auf dem Branch.
+4. `main` ist seit P17 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
 
 ## Offene Entscheidungen
 - Endgültige Namen/Spieluniversum: Originalfiguren vorgesehen; Dune-Referenz, noch keine lizenzierte Adaption behaupten. Planetennamen sind vor Veröffentlichung zu entscheiden; keine Rechte für Dune-Originalassets angenommen.
