@@ -3,7 +3,7 @@
  * Braucht Playwright (nicht Teil des Projekts) und einen laufenden Server mit dem fertigen Build:
  *   npm run build && npm run preview -- --port 5199
  *   PORT=5199 npx vite-node docs/zusammenarbeit/qa/ui-run.ts name 1440 900 31 7
- *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). Bilder landen in SHOTS oder im Temp-Ordner.
+ *   (Name, Breite, Höhe, Zufallszahl, Suchbreite des Bots). MODE=kurz spielt den kurzen Run, sonst Expedition. Bilder landen in SHOTS oder im Temp-Ordner.
  */
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
@@ -24,6 +24,7 @@ p.on('pageerror', (e: Error) => problems.push('JS ' + e.message)); p.on('console
 p.on('response', (r: any) => r.status() >= 400 && problems.push(`HTTP ${r.status()} ${r.url()}`));
 await p.goto('http://localhost:' + (process.env.PORT ?? '5199') + '/'); await p.waitForTimeout(800);
 await p.screenshot({ path: `${S}e2e-${name}-00-title.png` });
+if (process.env.MODE) await p.click(`[data-mode=${process.env.MODE}]`);
 await p.click('text=Aufbrechen');
 const read = async (): Promise<RunState | null> => { const t = await p.evaluate(() => localStorage.getItem('tslay.run')); if (!t) return null; const r = loadRun(t); if (!r) problems.push('Spielstand wird nicht akzeptiert'); return r; };
 const used: Record<string, number> = {}; const seen = new Set<string>(); let shotN = 1, clicks = 0;

@@ -118,20 +118,28 @@ function relicCard(id: string, onclick: () => void, extra?: Node, disabled = fal
 
 // ---------- Titel ----------
 
-export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number): void; onBook(): void; onSettings(): void }): HTMLElement {
+export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onBook(): void; onSettings(): void }): HTMLElement {
   let diff = o.meta.unlocked;
   const label = h('span.diff-text');
   const show = () => { label.textContent = `Härtegrad ${diff}. ${R.difficultyText.slice(diff === 0 ? 0 : 1, diff + 1).join('. ')}.`; };
   show();
   const pickDiff = o.meta.unlocked > 0 ? h('div.diff', ...Array.from({ length: o.meta.unlocked + 1 }, (_, i) => h('button', { type: 'button', class: i === diff ? 'on' : '', 'aria-label': `Härtegrad ${i}`, 'aria-pressed': i === diff, onclick: (e: Event) => { diff = i; (e.currentTarget as Element).parentElement!.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', String(j === i)); }); show(); } }, String(i))), label) : null;
+  let mode: R.RunMode = 'expedition';
+  const modes: [R.RunMode, string, string][] = [['expedition', 'Expedition', '39 Orte'], ['kurz', 'Kurz', '23 Orte']];
+  const pickMode = h('div.diff.modes', { role: 'group', 'aria-label': 'Länge des Runs' }, ...modes.map(([id, name, text]) => h('button', { type: 'button', class: id === mode ? 'on' : '', 'data-mode': id, 'aria-pressed': id === mode, onclick: () => {
+    mode = id;
+    pickMode.querySelectorAll('button').forEach((b) => { const on = b.dataset.mode === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    sfx.tap();
+  } }, name, h('small', text))));
   return h('section.title-screen',
     h('h1.logo', { 'aria-label': 'T-Slay' }, 'T‑Slay'),
     h('p.lead', 'Vier Leute, vier Energie, drei Welten. Bringt das Wasser zurück.'),
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
-      btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff), o.saved ? 'quiet' : 'main'),
+      btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff, mode), o.saved ? 'quiet' : 'main'),
       btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
+    pickMode,
     pickDiff,
     o.meta.runs > 0 ? h('p.tiny', `${o.meta.runs} ${o.meta.runs === 1 ? 'Run' : 'Runs'}, ${o.meta.wins} ${o.meta.wins === 1 ? 'Sieg' : 'Siege'}`) : null);
 }
@@ -165,11 +173,11 @@ const bossNote = (r: RunState): string => bossRule(R.bossOf(r).map((id) => enemy
 
 export function mapScreen(r: RunState, go: Go): HTMLElement {
   const w = worlds[r.act]!, open = R.availableNodes(r);
-  const plot = h('div.plot');
-  const portrait = matchMedia('(orientation: portrait)').matches;
+  const portrait = isPortrait(), trip = R.progress(r);
+  const plot = h('div.plot', { style: `--steps:${r.map.layers + 1}`, 'data-portrait': String(portrait), 'data-at': (r.map.nodes.find((n) => n.id === r.pos)?.layer ?? 0) / (r.map.layers + 1) });
   const pos = (n: MapNode) => {
-    const main = (n.layer + 0.5) / (r.map.layers + 1), wob = n.type === 'boss' ? 0 : ((n.layer * 37 + n.col * 61) % 11 - 5) / 190;
-    const cross = n.type === 'boss' ? 0.5 : (n.col + 0.5) / r.map.cols + wob;
+    const main = (n.layer + 0.5) / (r.map.layers + 1), wob = !Number.isInteger(n.col) ? 0 : ((n.layer * 37 + n.col * 61) % 11 - 5) / 190;
+    const cross = (n.col + 0.5) / r.map.cols + wob;
     return portrait ? { x: 100 * cross, y: 100 * (1 - main) } : { x: 100 * main, y: 100 * cross };
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -192,7 +200,27 @@ export function mapScreen(r: RunState, go: Go): HTMLElement {
     const locality = n.type === 'rest' || n.type === 'shop' ? worldVisuals[w.id][n.type].title : boss && `${boss}. ${bossNote(r)}`;
     plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', boss ?? nodeText[n.type])));
   }
-  return h('section.screen.map', h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), aims(r)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
+  return h('section.screen.map', { class: trip ? 'long' : '' }, h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), aims(r), trip && trek(trip)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
+}
+
+export const isPortrait = (): boolean => matchMedia('(orientation: portrait)').matches;
+
+/** Rollt eine lange Karte dorthin, wo die Gruppe steht. Der größere Teil des Bildes zeigt den Weg voraus. */
+export function centerMap(el: HTMLElement): void {
+  const box = el.matches('.map.long') ? el.querySelector<HTMLElement>('.content') : null, plot = box?.querySelector<HTMLElement>('.plot');
+  if (!box || !plot) return;
+  const at = Number(plot.dataset.at);
+  if (plot.dataset.portrait === 'true') box.scrollTop = (1 - at) * plot.offsetHeight - 0.8 * box.clientHeight;
+  else box.scrollLeft = at * plot.offsetWidth - 0.2 * box.clientWidth;
+}
+
+/** Drei Abschnitte als Linie, gefüllt bis zum letzten besuchten Ort. */
+function trek(p: R.Progress): HTMLElement {
+  const where = p.done ? `Ort ${p.done} von ${p.total}` : `${p.total} Orte`;
+  return h('div.trek', { role: 'img', 'aria-label': `${p.sections[p.section]!.name}, ${where}` }, ...p.sections.map((s, i) => {
+    const size = s.to - s.from, full = Math.max(0, Math.min(1, (p.done - s.from) / size));
+    return h('span', { class: i === p.section ? 'on' : '', style: `flex:${size}` }, h('i', h('i', { style: `width:${100 * full}%` })), h('b', s.name));
+  }), h('small', where));
 }
 
 /** Eine Zeile: wer am Ende wartet, laufende Nebenaufgabe und Vertrag. */
@@ -371,6 +399,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Blick '), 'zählt nur, wenn ein Boss von zwei Seiten angreift. Von dort, wohin ihr schaut, trifft jeden 4 Schaden weniger. Gezielte Aktionen drehen euch zum Ziel, Schutz und Flächen nicht. Vorher dürft ihr euch frei drehen.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
+      h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen.'),
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Verträge '), 'gelten eine Welt lang, sind freiwillig und haben immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),

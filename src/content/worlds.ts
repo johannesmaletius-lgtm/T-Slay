@@ -1,3 +1,4 @@
+import type { ExpeditionPlan } from '../core/map';
 import type { HazardDef } from '../core/types';
 import { enemyById } from './enemies';
 
@@ -11,7 +12,10 @@ export interface WorldDef {
   outro: string;
   rule: string | null;
   hazard: HazardDef | null;
+  /** Ebenen vor dem Boss im kurzen Run. */
   layers: number;
+  /** Bauplan derselben Welt in der Expedition. */
+  expedition: ExpeditionPlan;
   /** Mehrere Bosse sind Alternativen: Einer davon steht schon bei der Ankunft fest. Der erste gilt für den ersten Run und alte Stände. */
   encounters: Record<Tier, string[][]>;
 }
@@ -21,7 +25,7 @@ export const worlds: WorldDef[] = [
     id: 'maren', name: 'Maren', subtitle: 'Küste. Regen seit neun Wochen.',
     intro: 'Das Meer ist salzig, das Trinkwasser gehört Haus Ozai. In der Küstenfestung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.',
     outro: 'Hinter euch schließt sich das Tor. Im Hafen wartet ein Schiff, das in keiner Liste steht. Auf der ersten Seite des Quellbuchs steht: Sahr.',
-    rule: null, hazard: null, layers: 6,
+    rule: null, hazard: null, layers: 6, expedition: { sections: [3, 2, 2], fights: [6, 8] },
     encounters: {
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
       normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier']],
@@ -34,7 +38,7 @@ export const worlds: WorldDef[] = [
     intro: 'Der Brunnen auf Seite eins ist leer gepumpt. Sera erkennt die Zeichen einer alten Karawane der Drakaren. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
     outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie endet an einer Verladestation. Veyr vergleicht das Zeichen mit dem Quellbuch: Noctum.',
     rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
-    hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7,
+    hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7, expedition: { sections: [4, 3, 2], fights: [7, 9] },
     encounters: {
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
       normal: [['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
@@ -47,7 +51,7 @@ export const worlds: WorldDef[] = [
     intro: 'Die Leitungen enden hier. Das Werk trinkt drei Welten leer und schläft nie. Oben sitzt einer, der die Hähne kennt. Ihr kennt jetzt auch seine Liste.',
     outro: 'Sera gibt das Quellbuch denen, die hier arbeiten. Nyra sieht die ersten offenen Tore. Der Takt setzt aus. Zum ersten Mal hört man es: Wasser, das in die andere Richtung läuft.',
     rule: 'Takt: In ungeraden Runden erhalten Gegner 3 Block, in geraden machen sie 2 Schaden mehr.',
-    hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7,
+    hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7, expedition: { sections: [4, 4, 3], fights: [8, 10] },
     encounters: {
       easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
       normal: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher'], ['lichtschneider', 'lichtschneider']],
@@ -56,6 +60,9 @@ export const worlds: WorldDef[] = [
     },
   },
 ];
+
+/** Namen der drei Abschnitte einer Expedition. */
+export const sectionNames = ['Einlass', 'Hinterland', 'Festung'];
 
 /** Name für Karte und Weltentitel. Die zwei Klauen gehören zu einem einzigen Riesen. */
 export const bossTitle = (ids: string[]): string => (ids[0]!.startsWith('wuestenschatten') ? 'Wüstenschatten' : ids.map((id) => enemyById[id]!.name.replace(/^(Der|Die) /, '')).join(' und '));

@@ -8,7 +8,7 @@ import { enemyById } from '../content/enemies';
 import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
-import { worlds } from '../content/worlds';
+import { sectionNames, worlds } from '../content/worlds';
 import { SAVE_VERSION, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
@@ -35,6 +35,8 @@ const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.
 
 function isMap(m: unknown): boolean {
   if (!isObj(m) || !int(m['layers'], 1) || !Array.isArray(m['nodes']) || m['nodes'].length === 0) return false;
+  const sections = m['sections'];
+  if (!isOpt(sections, (x) => list(x, (n) => int(n, 1)) && x.length === sectionNames.length && (x as number[]).reduce((a, n) => a + n + 1, 0) === m['layers'])) return false;
   const ids = new Set(m['nodes'].map((n: unknown) => (isObj(n) ? n['id'] : undefined)));
   return m['nodes'].every((n: unknown) => isObj(n) && typeof n['id'] === 'string' && int(n['layer']) && Number.isFinite(n['col']) && ['battle', 'elite', 'rest', 'event', 'shop', 'boss'].includes(String(n['type'])) && list(n['next'], (x) => ids.has(x)));
 }
@@ -66,6 +68,7 @@ function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
   const team = r['team'], map = r['map'], maxHp = r['maxHp'], hp = r['hp'];
   if (!list(team, known(heroById)) || team.length === 0 || !isMap(map)) return false;
+  if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
   if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;
   if (!int(r['difficulty'], 0, 5) || !int(r['act'], 0, worlds.length - 1) || !int(r['water']) || !int(r['fights'])) return false;

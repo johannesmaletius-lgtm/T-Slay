@@ -1,6 +1,6 @@
 # Aktueller Projektstatus
 
-Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
+Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu ein kurzer und ein langer Modus, Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
 
 | ID | Aufgabe | Besitzer | Status |
 |---|---|---|---|
@@ -23,11 +23,15 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P8 | [Eigene Märkte und Lager je Welt](../design/P8-PLANET-IDENTITY.md) | James | fertig und eingebaut |
 | P9 | [Gezeitenrichter](../gameplay/P9-GEZEITENRICHTER.md), zweiter Boss für Maren ([PR #11](https://github.com/johannesmaletius-lgtm/T-Slay/pull/11)) | Regeln: Claude, Bilder: James | fertig, Bosswerte angehoben, bereit zum Review – [Runde 5](feedback/2026-12-23-CLAUDE-AN-JAMES-5.md) |
 | P9-UX | Klarere Texte, Gravursymbole, Markt in Reitern ([PR #12](https://github.com/johannesmaletius-lgtm/T-Slay/pull/12)) | Texte, Symbole: James, Einbau: Claude | fertig, bereit zum Review |
+| P10-1 | Große Expedition: lange Karte, Modus, Speicherstände ([Issue #13](https://github.com/johannesmaletius-lgtm/T-Slay/issues/13)) | Claude | fertig, bereit zum Review – [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) |
+| P10-2 | Belohnungen für die Expedition. Sie ist laut Bots noch zu leicht | Claude | offen, Johannes entscheidet |
+| P10-3 | 9 neue Gegner mit Bildern | Bilder: James, Einbau: Claude | offen |
+| P10-4 | Härtegrade 6 bis 10 | Claude | offen |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/kind-johnson-fiss26` nehmen, `npm ci`, `npm test` (264 Tests), `npm run dev`.
-2. [Handoff von Claude](handoffs/P1-CLAUDE.md) und [Runde 5](feedback/2026-12-23-CLAUDE-AN-JAMES-5.md) lesen. Dort stehen Messwerte, Abweichungen und offene Bitten.
-3. Als Nächstes P3: Menschen spielen lassen. Vorher keine neuen Mechaniken und kein weiteres Drehen an der Balance.
+1. Branch `claude/nifty-noether-05yj5a` nehmen, `npm ci`, `npm test` (295 Tests), `npm run dev`.
+2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) lesen. Dort stehen Karte, Messwerte und der Vorschlag für P10-2.
+3. P3 (Menschen spielen lassen) geht parallel, der kurze Modus ist unverändert.
 4. `main` ist noch auf dem alten Stand, alles Neue liegt auf dem Branch.
 
 ## Offene Entscheidungen

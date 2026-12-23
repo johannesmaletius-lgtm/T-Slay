@@ -94,6 +94,14 @@ describe('Dauerlauf mit Zufallszügen', () => {
   test('ganze Runs laufen ohne Sackgasse bis zum Ende', () => {
     for (let i = 0; i < 6; i++) expect(['won', 'lost']).toContain(playRun(`voll-${i}`, 'mittel', i).screen);
   }, 20000);
+  test('Expeditionen laufen ohne Sackgasse bis zum Ende und lassen sich an jeder Stelle speichern', () => {
+    const acts = new Set<number>();
+    for (let i = 0; i < 6; i++) expect(['won', 'lost']).toContain(playRun(`lang-${i}`, 'mittel', i % 3, undefined, (r) => {
+      acts.add(r.act);
+      expect(loadRun(serializeRun(r))).toEqual(r);
+    }, true, 'expedition').screen);
+    expect(acts.size).toBeGreaterThan(1);
+  }, 20000);
   test('jeder Zwischenstand echter Runs übersteht Speichern und Laden', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 12; i++) playRun(`save-${i}`, 'mittel', 0, undefined, (r) => {

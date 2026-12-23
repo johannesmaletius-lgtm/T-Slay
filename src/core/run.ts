@@ -8,10 +8,10 @@ import { questById, quests } from '../content/quests';
 import { upgrades as allUpgrades, upgradeById } from '../content/upgrades';
 import { relics as allRelics } from '../content/relics';
 import { enemyById } from '../content/enemies';
-import { worlds, type Tier } from '../content/worlds';
+import { sectionNames, worlds, type Tier } from '../content/worlds';
 import { eventById, events, type Outcome } from '../content/events';
 import { createBattle } from './battle';
-import { generateMap, type RunMap } from './map';
+import { generateExpedition, generateMap, sectionAt, type RunMap } from './map';
 import { hashSeed, pick, randInt, shuffle } from './rng';
 import type { BattleState, EnemyDef, Move } from './types';
 
@@ -49,9 +49,14 @@ export type ShopItem = { price: number; sold: boolean } & ({ kind: 'relic'; id: 
 
 export type Screen = 'map' | 'battle' | 'reward' | 'rest' | 'event' | 'shop' | 'interlude' | 'contract' | 'learn' | 'won' | 'lost';
 
+/** `kurz` sind 23 Orte, `expedition` 39. */
+export type RunMode = 'kurz' | 'expedition';
+
 export interface RunState {
   version: number;
   seed: string;
+  /** Fehlt in Ständen vor P10, dann ist es ein kurzer Run. */
+  mode?: RunMode;
   rng: number;
   difficulty: number;
   act: number;
@@ -99,7 +104,7 @@ export const difficultyText = [
   'Bosse haben weitere 20 % LP',
 ];
 
-export function newRun(opts: { seed: string; difficulty?: number; team?: string[]; contracts?: boolean }): RunState {
+export function newRun(opts: { seed: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode }): RunState {
   const team = opts.team ?? startTeam;
   const r: RunState = {
     version: SAVE_VERSION, seed: opts.seed, rng: hashSeed(opts.seed), difficulty: opts.difficulty ?? 0, act: 0,
@@ -109,7 +114,8 @@ export function newRun(opts: { seed: string; difficulty?: number; team?: string[
     stats: { battles: 0, rounds: 0, waterEarned: 0, hpLost: 0, energyByHero: {}, usesBySkill: {}, damageByHero: {} },
   };
   for (const id of team) r.hp[id] = r.maxHp[id] = heroById[id]!.maxHp;
-  r.map = generateMap(r, worlds[0]!.layers);
+  if (opts.mode) r.mode = opts.mode;
+  drawMap(r);
   r.quest = { id: pick(r, quests).id, n: 0 };
   // Wer die Grundregeln kennt, bekommt Verträge und wechselnde Bosse.
   if (opts.contracts) {
@@ -127,6 +133,25 @@ export const bossOf = (r: RunState): string[] => r.bossEncounter ?? world(r).enc
 /** Eigener Würfel aus dem Seed, damit Karte, Beute und Kämpfe davon unberührt bleiben. */
 function chooseBoss(r: RunState): void {
   r.bossEncounter = pick({ rng: hashSeed(`${r.seed}/boss/${r.act}`) }, world(r).encounters.boss);
+}
+
+/** Karte einer Expedition. Eigener Würfel aus dem Seed: Der Weg durch eine Welt ändert die nächste nicht. */
+export const expeditionMap = (seed: string, act: number): RunMap => generateExpedition({ rng: hashSeed(`${seed}/expedition/${act}`) }, worlds[act]!.expedition);
+
+function drawMap(r: RunState): void {
+  r.map = r.mode === 'expedition' ? expeditionMap(r.seed, r.act) : generateMap(r, world(r).layers);
+}
+
+export interface Progress { done: number; total: number; section: number; sections: { name: string; from: number; to: number }[] }
+
+/** Wo die Gruppe in dieser Welt steht. Kurze Runs haben keine Abschnitte. */
+export function progress(r: RunState): Progress | null {
+  const s = r.map.sections;
+  if (!s) return null;
+  const done = r.pos === null ? 0 : r.map.nodes.find((n) => n.id === r.pos)!.layer + 1, total = r.map.layers + 1;
+  let from = 0;
+  const sections = s.map((n, i) => ({ name: sectionNames[i]!, from, to: (from = i === s.length - 1 ? total : from + n + 1) }));
+  return { done, total, section: sectionAt(s, done), sections };
 }
 
 export function availableNodes(r: RunState): string[] {
@@ -412,7 +437,7 @@ export function leaveReward(run: RunState): RunState {
     r.act += 1;
     r.pos = null;
     r.path = [];
-    r.map = generateMap(r, world(r).layers);
+    drawMap(r);
     r.quest = { id: pick(r, quests).id, n: 0 };
     chooseBoss(r);
     for (const id of r.team) r.hp[id] = Math.min(r.maxHp[id]!, r.hp[id]! + Math.ceil(r.maxHp[id]! * 0.5));

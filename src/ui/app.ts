@@ -31,7 +31,8 @@ export class App {
     root.append(bg, h('div.grain', { 'aria-hidden': 'true' }), this.main, this.layer);
     this.back = createBackdrop(bg);
     this.applySettings();
-    addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector('.map')) this.show(this.withMenu(S.mapScreen(this.run, this.go)), false); });
+    // Neu gezeichnet wird nur beim Drehen, sonst spränge die gescrollte Karte.
+    addEventListener('resize', () => { this.back.resize(); if (this.run?.screen === 'map' && this.main.querySelector<HTMLElement>('.map .plot')?.dataset.portrait === String(!S.isPortrait())) this.show(this.withMenu(S.mapScreen(this.run, this.go)), false); });
     addEventListener('pointerdown', () => unlockSound(), { once: true });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layer.firstChild) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
     // Der zweite Klick eines Doppelklicks darf nichts auf dem neuen Bildschirm auslösen.
@@ -68,6 +69,7 @@ export class App {
     this.main.replaceChildren(el);
     if (fade) el.classList.add('enter');
     this.main.scrollTop = 0;
+    S.centerMap(el);
     this.shownAt = performance.now();
     if (this.layer.firstChild) return;
     // Screenreader und Tastatur beginnen beim neuen Bildschirm.
@@ -100,21 +102,21 @@ export class App {
     this.show(S.titleScreen({
       meta: this.meta, saved, broken: hasBrokenRun(),
       onContinue: () => { sfx.select(); this.render(); },
-      onNew: (d) => {
+      onNew: (d, mode) => {
         sfx.select();
-        if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', () => this.start(d), this.close));
-        else this.start(d);
+        if (saved) this.open(S.confirmModal('Der laufende Run geht dabei verloren.', 'Neu beginnen', () => this.start(d, mode), this.close));
+        else this.start(d, mode);
       },
       onBook: () => this.open(S.bookScreen(null, this.close)),
       onSettings: () => this.open(S.settingsModal(this.meta, this.change, this.close)),
     }));
   };
 
-  private start(difficulty: number): void {
+  private start(difficulty: number, mode: R.RunMode): void {
     this.close();
     const seed = Math.random().toString(36).slice(2, 8);
     // Verträge kommen erst dazu, wenn jemand die Grundregeln kennt.
-    this.run = R.newRun({ seed, difficulty, contracts: this.meta.tutorialDone });
+    this.run = R.newRun({ seed, difficulty, mode, contracts: this.meta.tutorialDone });
     this.change({ runs: this.meta.runs + 1 });
     saveRun(this.run);
     this.enterWorld(true);
@@ -190,7 +192,7 @@ export class App {
     } else sfx.lose();
     saveRun(null);
     this.run = null;
-    this.show(S.endScreen(r, unlocked, () => this.start(r.difficulty), this.title));
+    this.show(S.endScreen(r, unlocked, () => this.start(r.difficulty, r.mode ?? 'kurz'), this.title));
   }
 
   /** Einzelkampf aus der Testmatrix, ohne Run und ohne Speicherstand. */

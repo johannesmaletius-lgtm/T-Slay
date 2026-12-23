@@ -8,6 +8,10 @@
 .diff .on { background: var(--bone); color: var(--ink); }
 .diff-text { margin-left: 10px; color: var(--ash); max-width: 56ch; }
 
+.diff.modes button { width: auto; height: 48px; padding-inline: 14px; text-align: left; line-height: 1.25; }
+.diff.modes button:not(.on) { background: var(--ink); }
+.modes small { display: block; font-size: 12px; font-weight: 500; opacity: 0.7; }
+
 /* ---------- Weltentitel ---------- */
 .interlude { min-height: 100%; padding: var(--pad); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 16px; background: linear-gradient(transparent 25%, rgb(11 11 12 / 0.9) 82%); }
 .interlude .huge { margin-left: -0.05em; }
@@ -103,6 +107,22 @@
 .node.done span { background: var(--acc); color: var(--ink); box-shadow: none; }
 .node.done:not(.here) span { transform: scale(0.72); }
 @media (hover: hover) { .node:hover small { opacity: 1; } }
+
+/* Expedition: Abschnitte als Linie im Kopf, die Karte rollt in Laufrichtung. */
+.trek { display: flex; gap: 6px; max-width: 760px; font-size: 12.5px; color: var(--ash); }
+.trek span { min-width: 0; white-space: nowrap; }
+.trek span > i { display: block; height: 3px; margin-bottom: 7px; background: var(--line); }
+.trek i i { display: block; height: 100%; background: var(--acc); }
+.trek b { font-weight: 600; }
+.trek .on b { color: var(--bone); font-weight: 850; }
+.trek small { flex: none; margin: 10px 0 0 10px; font-size: inherit; color: var(--bone); }
+.map.long .content { display: block; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-inline: 24px; margin-inline: -24px; -webkit-mask: linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent); }
+.map.long .plot { position: relative; inset: auto; height: 100%; min-width: calc(var(--steps) * 72px); }
+@media (orientation: portrait) {
+  .map.long .content { padding: 24px 0; margin: 0; -webkit-mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent); mask: linear-gradient(transparent, #000 24px calc(100% - 24px), transparent); }
+  .map.long .trek { margin-right: -60px; }
+  .map.long .plot { min-width: 0; height: max(100%, calc(var(--steps) * 66px)); }
+}
 
 /* ---------- Ereignis ---------- */
 .event .content { max-width: 760px; }
@@ -206,6 +226,7 @@
 }
 @media (orientation: portrait) and (max-height: 740px) {
   .map .content { min-height: 330px; }
+  .map.long .content { min-height: 280px; }
   .map .mate .portrait { display: none; }
   .map .foot { gap: 8px; }
   .node span { width: 38px; height: 38px; font-size: 24px; }

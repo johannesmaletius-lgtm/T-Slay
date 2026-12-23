@@ -83,8 +83,8 @@ export function playBattle(s: BattleState, kind: BotKind, rnd: () => number): Ba
   return s;
 }
 
-export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void, contracts = false): R.RunState {
-  let r = R.newRun({ seed, difficulty, contracts });
+export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void, contracts = false, mode?: R.RunMode): R.RunState {
+  let r = R.newRun({ seed, difficulty, contracts, ...(mode && { mode }) });
   let x = 1;
   const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
   const health = () => r.team.reduce((a, h) => a + r.hp[h]! / r.maxHp[h]!, 0) / r.team.length;

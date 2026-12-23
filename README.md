@@ -27,6 +27,7 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | `npm test` | alle Tests |
 | `npm run build` | Typprüfung und fertige Version in `dist/` |
 | `npm run sim -- 30 klug` | 30 Runs vom Bot spielen lassen |
+| `npm run sim -- 30 klug 0 expedition` | dasselbe mit der langen Karte |
 | `npm run sim:boss -- 60` | die beiden Bosse von Maren mit denselben Teams vergleichen |
 | `npm run assets` | Bilder aus `design-assets/` prüfen und übernehmen |
 

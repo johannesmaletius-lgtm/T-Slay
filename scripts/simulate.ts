@@ -1,5 +1,6 @@
-/** npm run sim -- [Läufe] [klug|mittel|zufall] [Härtegrad] */
+/** npm run sim -- [Läufe] [klug|mittel|zufall] [Härtegrad] [kurz|expedition] */
 import { playRun, type BotKind } from './bot';
+import type { RunMode } from '../src/core/run';
 import { worlds } from '../src/content/worlds';
 import { enemyById } from '../src/content/enemies';
 import type { Move } from '../src/core/types';
@@ -15,7 +16,7 @@ worlds.forEach((w, i) => {
   }
 });
 
-const runs = Number(process.argv[2] ?? 60), kind = (process.argv[3] ?? 'klug') as BotKind, diff = Number(process.argv[4] ?? 0);
+const runs = Number(process.argv[2] ?? 60), kind = (process.argv[3] ?? 'klug') as BotKind, diff = Number(process.argv[4] ?? 0), mode = (process.argv[5] ?? 'kurz') as RunMode;
 const enc: Record<string, { n: number; lost: number; rounds: number; hp: number }> = {};
 const energy: Record<string, number> = {}, uses: Record<string, number> = {};
 const deaths: Record<string, number> = {};
@@ -28,14 +29,14 @@ for (let i = 0; i < runs; i++) {
     const e = (enc[k] ??= { n: 0, lost: 0, rounds: 0, hp: 0 });
     e.n++; e.rounds += end.round; e.hp += end.stats.hpLost;
     if (end.phase === 'lost') { e.lost++; deaths[k] = (deaths[k] ?? 0) + 1; }
-  }, undefined, true);
+  }, undefined, true, mode);
   for (let a = 0; a <= r.act; a++) reached[a]!++;
   if (r.screen === 'won') won++;
   for (const [k, v] of Object.entries(r.stats.energyByHero)) energy[k] = (energy[k] ?? 0) + v;
   for (const [k, v] of Object.entries(r.stats.usesBySkill)) uses[k] = (uses[k] ?? 0) + v;
 }
 const pct = (o: Record<string, number>) => { const t = Object.values(o).reduce((a, b) => a + b, 0); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(100 * v / t).toFixed(0)}%`).join('  '); };
-console.log(`${kind}, Härtegrad ${diff}: ${won}/${runs} gewonnen (${(100 * won / runs).toFixed(0)}%), Welten erreicht: ${reached.map((n, i) => `${worlds[i]!.name} ${n}`).join(', ')}  [${((Date.now() - t0) / runs).toFixed(0)} ms/Run]`);
+console.log(`${mode}, ${kind}, Härtegrad ${diff}: ${won}/${runs} gewonnen (${(100 * won / runs).toFixed(0)}%), Welten erreicht: ${reached.map((n, i) => `${worlds[i]!.name} ${n}`).join(', ')}  [${((Date.now() - t0) / runs).toFixed(0)} ms/Run]`);
 for (const [k, e] of Object.entries(enc).sort()) console.log(`${k.padEnd(56)} n=${String(e.n).padStart(3)}  Runden ${(e.rounds / e.n).toFixed(1).padStart(4)}  LP-Verlust ${(e.hp / e.n).toFixed(0).padStart(3)}  verloren ${e.lost}`);
 console.log('Energie:', pct(energy));
 console.log('Skills: ', pct(uses));
