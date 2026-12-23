@@ -18,9 +18,10 @@ Testkämpfe direkt: `/#szenario-a1`, `/#szenario-a2`, `/#szenario-a3`.
 
 ## Geprüft
 - `npm test`: 135 von 135 Tests bestanden. `npm run build`: ohne Fehler.
-- Komplette Runs durch die echte Oberfläche mit echten Mausklicks: 1440 × 900, 820 × 1180, 844 × 390, 390 × 844, 390 × 664, 360 × 640. Der Bot liest nach jedem Klick den Spielstand und vergleicht ihn mit der Regel-Engine, keine Abweichung. Neuladen mitten im Kampf ist enthalten.
+- Komplette Runs durch die echte Oberfläche mit echten Mausklicks: 1440 × 900, 820 × 1180, 844 × 390, 390 × 844, 390 × 664, 360 × 640. Der Bot liest nach jedem Klick den Spielstand und vergleicht ihn mit der Regel-Engine, keine Abweichung. Neuladen mitten im Kampf ist enthalten. Nach der letzten Änderung (Auswahl während Animationen) liefen 1440 × 900 und 390 × 664 noch einmal, die anderen vier Größen auf dem Stand direkt davor.
 - Unabhängiger Tester: 3.213 zufällige Runs mit Speichern nach jedem Schritt, 493.000 Aktionen Vorschau gegen Ergebnis. Elf Funde, alle behoben.
-- James: eigener Run mit 754 Klicks, eigene Prüfung von Spielstand und Assets.
+- James: drei eigene Runs, zwei per Maus und einer mit nachgestelltem Touch, dazu Prüfung von Spielstand und Assets.
+- Auswahl während Animationen: vorher gingen Tipps verloren, jetzt keiner mehr, per Maus, Touch und Taste. Doppelklicks lösen nichts doppelt aus.
 - Bots: klug 27/30 Siege, mittel 27/60, klug auf Härtegrad 3 13/24.
 
 ## Nicht geprüft
@@ -40,7 +41,7 @@ Testkämpfe direkt: `/#szenario-a1`, `/#szenario-a2`, `/#szenario-a3`.
 - Fehlt ein Bild, zeichnet das Spiel eine SVG-Figur.
 
 ## Nächste Aktion
-- James: [Feedback Runde 2](../feedback/2026-12-23-CLAUDE-AN-JAMES-2.md)
+- James: [Feedback Runde 2](../feedback/2026-12-23-CLAUDE-AN-JAMES-2.md) und [Runde 3](../feedback/2026-12-23-CLAUDE-AN-JAMES-3.md)
 - Johannes: einmal spielen, danach zwei bis vier Leute ohne Erklärung spielen lassen
 
 Release: nein.

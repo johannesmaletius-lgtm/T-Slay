@@ -39,6 +39,10 @@ export class BattleView {
   private inspect: string | null = null;
   private busy = false;
   private skip = false;
+  /** Auswahl, die während einer Animation getippt wurde. Läuft danach, in derselben Reihenfolge. */
+  private queue: (() => void)[] = [];
+  /** Figur, deren Antippen die laufende Aktion ausgelöst hat. Ihr zweiter Tipp wählt niemanden aus. */
+  private aimed: string | null = null;
   private dead = false;
   private stage = h('div.stage');
   private threads = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -99,8 +103,12 @@ export class BattleView {
 
   private onKey(e: KeyboardEvent): void {
     if (document.querySelector('.modal') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (this.busy) { this.skip = true; return; }
     const k = e.key.toLowerCase();
+    if (this.busy) {
+      this.skip = true;
+      if (/^[1-4qwe]$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
+      return;
+    }
     const row = [...this.s.heroes].reverse();
     if ('1234'.includes(k)) { const u = row[Number(k) - 1]; if (u) this.selectHero(u.uid); }
     else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const sk = heroById[this.hero]?.skills[KEYS.indexOf(k.toUpperCase())]; if (sk) this.clickSkill(sk.id); }
@@ -111,8 +119,9 @@ export class BattleView {
   }
 
   private selectHero(uid: string): void {
+    if (this.busy) return void this.queue.push(() => this.selectHero(uid));
     const u = unitById(this.s, uid);
-    if (this.busy || !u || u.side !== 'hero' || u.hp <= 0) return;
+    if (!u || u.side !== 'hero' || u.hp <= 0) return;
     if (this.hero !== uid) sfx.tap();
     this.hero = uid;
     this.skill = null;
@@ -121,7 +130,7 @@ export class BattleView {
   }
 
   private clickSkill(skillId: string): void {
-    if (this.busy) return;
+    if (this.busy) return void this.queue.push(() => { this.selectHero(skillInfo(this.s, skillId).owner); this.clickSkill(skillId); });
     const v = this.whyNot(skillId);
     if (v) {
       sfx.deny();
@@ -155,12 +164,12 @@ export class BattleView {
   }
 
   private clickUnit(uid: string): void {
-    if (this.busy) return;
     const u = unitById(this.s, uid);
+    if (this.busy) { if (u?.side === 'hero' && uid !== this.aimed) this.selectHero(uid); return; }
     if (!u || u.hp <= 0) return;
     if (this.skill) {
       const group = skillInfo(this.s, this.skill).def.target === 'all-living-allies';
-      if (legalTargets(this.s, this.skill).includes(uid)) return void this.act(this.skill, group ? undefined : uid);
+      if (legalTargets(this.s, this.skill).includes(uid)) { this.aimed = uid; return void this.act(this.skill, group ? undefined : uid); }
     }
     if (u.side === 'hero') return this.selectHero(uid);
     this.skill = null;
@@ -198,6 +207,7 @@ export class BattleView {
   private async commit(next: BattleState, events: BattleEvent[]): Promise<void> {
     this.busy = true;
     this.skip = false;
+    this.queue = [];
     this.s = next;
     this.o.onChange(next);
     this.el.classList.add('busy');
@@ -213,8 +223,10 @@ export class BattleView {
         this.busy = false;
         this.el.classList.remove('busy');
         if ((unitById(this.s, this.hero)?.hp ?? 0) <= 0) this.hero = alive(this.s.heroes)[0]?.uid ?? '';
+        this.aimed = null;
         this.sync();
         if (this.s.phase !== 'player') this.o.onEnd(this.s);
+        else for (const run of this.queue.splice(0)) run();
       }
     }
   }
