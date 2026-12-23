@@ -462,7 +462,8 @@ function raiseMax(r: RunState, amount: number): void {
 
 /** Ist diese Fähigkeit gerade dabei? Nach einem Tausch hätten Verbesserung und Gravur der abgelegten keine Wirkung. */
 export const equipped = (r: RunState, skillId: string): boolean => r.team.some((h) => skillsOfHero(r, h).some((s) => s.id === skillId));
-export const canUpgrade = (r: RunState, upgradeId: string): boolean => equipped(r, upgradeById[upgradeId]!.skillId);
+/** Wirkt diese Verbesserung noch? Je Fähigkeit gilt nur eine, eine zweite hätte keinen oder den falschen Effekt. */
+export const canUpgrade = (r: RunState, upgradeId: string): boolean => { const { skillId } = upgradeById[upgradeId]!; return equipped(r, skillId) && !r.upgrades[skillId]; };
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
@@ -520,6 +521,7 @@ export function reroll(run: RunState): RunState {
   // Ein paar Versuche, damit nie genau dasselbe noch einmal liegt.
   const skill = w.boons.some((b) => b.kind === 'skill');
   for (let i = 0; i < 12 && key(r.reward!.boons) === old; i++) r.reward!.boons = offerBoons(r, w.boons.length, skill);
+  if (key(r.reward!.boons) === old) return run;
   r.reward!.rerolls = (w.rerolls ?? 0) + 1;
   return r;
 }

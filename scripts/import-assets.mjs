@@ -17,10 +17,15 @@ const HEIGHT = {
   hofgardist: 415, pikenier: 405, nebellaeufer: 420, signaltraeger: 430, klippenwaechter: 440, schildkommandant: 500, gezeitenrichter: 520,
   staubreiter: 270, glasskorpion: 340, wasserdieb: 395, konvoidrohne: 300, erntekoloss: 540, wuestenschatten: 400,
   schichtlaeufer: 410, stanzdrohne: 440, lichtschneider: 425, aufseher: 425, arenachampion: 490, klammer: 410, direktor: 520,
+  hafenbastion: 435, nebelschleuser: 390, siegelwache: 435, duenenlaeufer: 395, salzsammler: 435, sandglasmotte: 310,
+  druckmeister: 425, vollstreckerin: 425, relaiswaechter: 300, musterleser: 435, samenhueterin: 420,
 };
 /** Flächen, die zum Akzent werden: Farbton von/bis, Mindestsättigung, Mindesthelligkeit, optional nur ein Bildbereich. */
 const YELLOW = { from: 42, to: 56, sat: 0.6, val: 0.6 };
+/** Die Figuren aus P10 tragen mattes Gold, sonst gingen ihre Fraktionszeichen verloren. */
+const GOLD = { from: 27, to: 58, sat: 0.35, val: 0.42 };
 const ACCENT = {
+  ...Object.fromEntries(['hafenbastion', 'nebelschleuser', 'siegelwache', 'duenenlaeufer', 'salzsammler', 'sandglasmotte', 'druckmeister', 'vollstreckerin', 'relaiswaechter', 'musterleser', 'samenhueterin'].map((id) => [id, GOLD])),
   kael: { from: 28, to: 48, sat: 0.55, val: 0.45, x0: 0.62 },
   nyra: { from: 345, to: 12, sat: 0.5, val: 0.35 },
   veyr: { from: 160, to: 205, sat: 0.22, val: 0.3 },

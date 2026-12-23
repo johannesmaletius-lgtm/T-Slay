@@ -1,0 +1,34 @@
+{
+  "version": "p11-factions-v1",
+  "package": "p11-james-factions",
+  "scope": "Two new original enemy idle sprites, no battle rules",
+  "totalWebpBytes": 343542,
+  "assets": [
+    {
+      "id": "enemy/musterleser/idle-01",
+      "path": "design-assets/p11-james-factions/musterleser.webp",
+      "file": "musterleser.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.9609375,
+      "alpha": true,
+      "bytes": 159126,
+      "sha256": "6f9a955b8e7a5168e33908ad213c661c111eed6f129579a12b124a7194c72476",
+      "notes": "Mutanten; suggested HEIGHT 435; original ink and bone print-cutout."
+    },
+    {
+      "id": "enemy/samenhueterin/idle-01",
+      "path": "design-assets/p11-james-factions/samenhueterin.webp",
+      "file": "samenhueterin.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.9609375,
+      "alpha": true,
+      "bytes": 184416,
+      "sha256": "c0f148d98a73092a5197646955deb0940659dc826a460b3a26bf6ca38143a56b",
+      "notes": "Kr\u00e4uterfrauen; suggested HEIGHT 420; original ink and bone print-cutout."
+    }
+  ]
+}

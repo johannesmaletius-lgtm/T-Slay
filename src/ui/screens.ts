@@ -2,6 +2,7 @@
 import * as R from '../core/run';
 import { resolveSkill } from '../core/battle';
 import type { RunState } from '../core/run';
+import type { SkillDef } from '../core/types';
 import type { MapNode } from '../core/map';
 import { heroById, heroes, ownerOf, skillById } from '../content/heroes';
 import { upgradeById, upgrades } from '../content/upgrades';
@@ -22,7 +23,7 @@ import { stationArtId, worldVisuals } from './art/world-visuals';
 import { h } from './dom';
 import { sfx } from './sound';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
-import { bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillMeta, statusInfo, statusText, traits } from './text';
+import { bossRule, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, traits } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -64,20 +65,24 @@ function shell(cls: string, r: RunState, title: string, sub: string, body: (Node
     h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), h('div.actions', ...foot)));
 }
 
-/** Karte mit Vorher und Nachher der Fähigkeit. */
 const GONE = 'Fähigkeit ist nicht mehr dabei';
 
-function upgradeCard(id: string, onclick: () => void, extra?: Node, disabled = false, was?: string): HTMLElement {
-  const u = upgradeById[id]!, base = skillById[u.skillId]!, owner = heroById[ownerOf[u.skillId]!]!;
-  const next = resolveSkill(u.skillId, { [u.skillId]: u.variant })!;
-  return h('button.card', { type: 'button', onclick, disabled, 'data-boon': id },
-    h('span.owner', portraitEl(owner.id), h('span', owner.displayName)),
-    h('span.glyph', { html: icon(u.skillId) }),
-    h('span.name', u.name),
-    h('span.was', was ?? `statt ${base.name}`),
-    h('span.text', describeSkill(next)),
-    h('span.meta', skillMeta(next)),
-    extra ?? null);
+const side = (cls: string, label: string, text: string, meta: string) => h('span.vs', { class: cls }, h('b', label), h('span', text), meta ? h('small', meta) : null);
+
+/** Jetzt und Danach, beide vollständig. Nachteile tragen Minus oder „Entfällt“, nie nur eine andere Farbe. */
+const versus = (now: SkillDef, next: SkillDef): HTMLElement => h('span.versus',
+  side('now', `Jetzt: ${now.name}`, describeSkill(now), skillMeta(now)),
+  side('next', 'Danach', describeSkill(next), skillMeta(next)),
+  h('span.changes', ...skillChanges(now, next).map((c) => h('i', { class: c.good ? 'gain' : 'loss' }, c.text))));
+
+/** Eine Verbesserung, verglichen mit der Fähigkeit, wie sie gerade ist. Verkauftes zeigt weiter den Stand vor dem Kauf. */
+function upgradeCard(r: RunState, id: string, onclick: () => void, extra?: Node, off = false, sold = false): HTMLElement {
+  const { skillId, variant, name } = upgradeById[id]!, mod = sold ? undefined : modById[r.mods?.[skillId] ?? ''];
+  const why = sold || R.canUpgrade(r, id) ? null : R.equipped(r, skillId) ? 'Schon verbessert' : GONE;
+  return h('button.card', { type: 'button', onclick, disabled: off || !!why, 'data-boon': id },
+    ownerTag(ownerOf[skillId]!), h('span.glyph', { html: icon(skillId) }), h('span.name', name), why ? h('span.lost', why) : null,
+    why ? null : versus(resolveSkill(skillId, sold ? {} : r.upgrades)!, resolveSkill(skillId, { [skillId]: variant })!),
+    mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
 }
 
 const ownerTag = (heroId: string) => h('span.owner', portraitEl(heroId), h('span', heroById[heroId]!.displayName));
@@ -86,20 +91,20 @@ const ownerTag = (heroId: string) => h('span.owner', portraitEl(heroId), h('span
 function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
   const a = altById[id]!, back = !!r.learned?.includes(id), off = back ? id : a.replaces, on = back ? a.replaces : id;
   const now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
-  const lost = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean).join(' und ');
+  const gone = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean), lost = gone.length ? `${gone.join(' und ')} ${gone.length > 1 ? 'gehen' : 'geht'} verloren` : '';
   const old = resolveSkill(off, r.upgrades)!;
   // Geht etwas Verdientes verloren, braucht der Tausch zwei Tipps auf dieselbe Karte.
-  const warn = (sure: boolean) => sure ? `Nochmal tippen, ${lost} geht verloren` : `${lost} geht verloren`;
+  const warn = (sure: boolean) => sure ? `Nochmal tippen, ${lost}` : lost;
   const lostEl = lost ? h('span.lost', warn(false)) : null;
   const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-lost': lost || undefined, onclick: () => {
     if (!lost || card.classList.contains('sure')) return onclick();
-    card.closest('.content')?.querySelectorAll<HTMLElement>('.card.sure').forEach((x) => { x.classList.remove('sure'); x.querySelector('.lost')!.textContent = `${x.dataset.lost} geht verloren`; });
+    card.closest('.content')?.querySelectorAll<HTMLElement>('.card.sure').forEach((x) => { x.classList.remove('sure'); x.querySelector('.lost')!.textContent = x.dataset.lost!; });
     card.classList.add('sure');
     lostEl!.textContent = warn(true);
     sfx.tap();
   } },
-    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', `ersetzt ${old.name}: ${describeSkill(old)}`),
-    h('span.text', describeSkill(now)), lostEl, h('span.meta', skillMeta(now)), extra ?? null);
+    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', back ? 'Tausch zurück' : 'Neue Technik im Tausch'),
+    versus(old, now), lostEl, extra ?? null);
   return card;
 }
 
@@ -112,9 +117,10 @@ function waterCard(amount: number, onclick: () => void): HTMLElement {
   return h('button.card.rel', { type: 'button', onclick, 'data-boon': 'water' }, h('span.owner', h('span', 'Vorrat')), h('span.glyph', { html: icon('water') }), h('span.name', 'Wasser'), h('span.text', `+${amount} Wasser für den nächsten Markt.`));
 }
 
-function modCard(m: R.Engraving, onclick: () => void, disabled = false): HTMLElement {
-  const x = modById[m.mod]!;
-  return h('button.card', { type: 'button', onclick, disabled, 'data-mod': m.skillId }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), h('span.was', disabled ? GONE : `auf ${skillById[m.skillId]!.name}`), h('span.text', x.text));
+function modCard(r: RunState, m: R.Engraving, onclick: () => void): HTMLElement {
+  const x = modById[m.mod]!, gone = !R.equipped(r, m.skillId), now = resolveSkill(m.skillId, r.upgrades)!;
+  return h('button.card', { type: 'button', onclick, disabled: gone, 'data-mod': m.skillId }, ownerTag(ownerOf[m.skillId]!), h('span.glyph', { html: `${icon(m.skillId)}<i class="engraved">${icon(`mod_${m.mod}`)}</i>` }), h('span.name', x.name), gone ? h('span.lost', GONE) : null,
+    h('span.versus', side('now', `Jetzt: ${now.name}`, describeSkill(now), skillMeta(now)), side('next', 'Dazu', x.text, '')));
 }
 
 function relicCard(id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
@@ -271,10 +277,10 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
   else if (step === 'item') body.push(h('div.group', h('h2', full ? `Der Beutel ist voll. Gegen ${itemById[w.item!]!.name} tauschen?` : 'Für den Beutel'), h('div.cards', ...(full
     ? r.items!.map((id, i) => itemCard(id, () => { sfx.gain(); go(R.takeItem(r, i)); }, undefined, false, `gebt ihr für ${itemById[w.item!]!.name}`))
     : [itemCard(w.item!, () => { sfx.gain(); go(R.takeItem(r)); })]))));
-  else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('p.sub', 'Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'), h('div.cards', ...w.mods!.map((m, i) => modCard(m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
+  else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('p.sub', 'Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'), h('div.cards', ...w.mods!.map((m, i) => modCard(r, m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
   else if (step === 'boons') body.push(h('div.group', h('h2', w.boons.some((b) => b.kind === 'item' || b.kind === 'water') ? (w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit') : w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
     const take = () => { sfx.gain(); go(R.takeBoon(r, i)); };
-    return b.kind === 'upgrade' ? upgradeCard(b.id, take, undefined, !R.canUpgrade(r, b.id), R.canUpgrade(r, b.id) ? undefined : GONE) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(b, take, !R.equipped(r, b.skillId)) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `${heroById[b.heroId]!.displayName} hat ${b.amount} LP mehr.`));
+    return b.kind === 'upgrade' ? upgradeCard(r, b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(r, b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `Höchste LP ${r.maxHp[b.heroId]} → ${r.maxHp[b.heroId]! + b.amount}. Die aktuellen LP steigen mit.`));
   }))));
   if (step === 'done' && !w.boons.length && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
   const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: `Ablehnen, +${R.SKIP_WATER} Wasser`, done: 'Weiter' }[step];
@@ -328,7 +334,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     const off = it.sold || r.water < it.price || (it.kind === 'item' && R.bagFull(r));
     const buy = () => { sfx.gain(); go(R.buy(r, i)); };
     if (it.kind === 'relic') return relicCard(it.id, buy, price, off);
-    if (it.kind === 'upgrade') { const gone = !it.sold && !R.canUpgrade(r, it.id); return upgradeCard(it.id, buy, price, off || gone, gone ? GONE : undefined); }
+    if (it.kind === 'upgrade') return upgradeCard(r, it.id, buy, price, off, it.sold);
     // Verkauftes bleibt liegen, wie es angeboten war, auch wenn ihr es inzwischen könnt.
     if (it.kind === 'skill') return skillCard(it.sold ? { ...r, learned: [], upgrades: {}, mods: {} } : r, it.id, buy, price, off);
     if (it.kind === 'item') return itemCard(it.id, buy, price, off, !it.sold && R.bagFull(r) ? 'Der Beutel ist voll' : undefined);

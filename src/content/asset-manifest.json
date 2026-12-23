@@ -61,6 +61,16 @@
    "h": 100.2
   }
  },
+ "enemy/druckmeister/idle-01": {
+  "path": "enemy/druckmeister/idle-01.webp",
+  "w": 276.3,
+  "h": 425
+ },
+ "enemy/duenenlaeufer/idle-01": {
+  "path": "enemy/duenenlaeufer/idle-01.webp",
+  "w": 304.8,
+  "h": 395
+ },
  "enemy/erntekoloss/idle-01": {
   "path": "enemy/erntekoloss/idle-01.webp",
   "w": 415.9,
@@ -82,6 +92,11 @@
   "path": "enemy/glasskorpion/idle-01.webp",
   "w": 387.6,
   "h": 340
+ },
+ "enemy/hafenbastion/idle-01": {
+  "path": "enemy/hafenbastion/idle-01.webp",
+  "w": 318.5,
+  "h": 435
  },
  "enemy/hofgardist/idle-01": {
   "path": "enemy/hofgardist/idle-01.webp",
@@ -108,15 +123,45 @@
   "w": 179,
   "h": 425
  },
+ "enemy/musterleser/idle-01": {
+  "path": "enemy/musterleser/idle-01.webp",
+  "w": 238.3,
+  "h": 435
+ },
  "enemy/nebellaeufer/idle-01": {
   "path": "enemy/nebellaeufer/idle-01.webp",
   "w": 292.2,
   "h": 420
  },
+ "enemy/nebelschleuser/idle-01": {
+  "path": "enemy/nebelschleuser/idle-01.webp",
+  "w": 151.5,
+  "h": 390
+ },
  "enemy/pikenier/idle-01": {
   "path": "enemy/pikenier/idle-01.webp",
   "w": 320.8,
   "h": 405
+ },
+ "enemy/relaiswaechter/idle-01": {
+  "path": "enemy/relaiswaechter/idle-01.webp",
+  "w": 189.7,
+  "h": 300
+ },
+ "enemy/salzsammler/idle-01": {
+  "path": "enemy/salzsammler/idle-01.webp",
+  "w": 286.4,
+  "h": 435
+ },
+ "enemy/samenhueterin/idle-01": {
+  "path": "enemy/samenhueterin/idle-01.webp",
+  "w": 221.4,
+  "h": 420
+ },
+ "enemy/sandglasmotte/idle-01": {
+  "path": "enemy/sandglasmotte/idle-01.webp",
+  "w": 236.4,
+  "h": 310
  },
  "enemy/schichtlaeufer/idle-01": {
   "path": "enemy/schichtlaeufer/idle-01.webp",
@@ -135,6 +180,11 @@
    "h": 76.6
   }
  },
+ "enemy/siegelwache/idle-01": {
+  "path": "enemy/siegelwache/idle-01.webp",
+  "w": 217,
+  "h": 435
+ },
  "enemy/signaltraeger/idle-01": {
   "path": "enemy/signaltraeger/idle-01.webp",
   "w": 260.2,
@@ -149,6 +199,11 @@
   "path": "enemy/staubreiter/idle-01.webp",
   "w": 427.8,
   "h": 270
+ },
+ "enemy/vollstreckerin/idle-01": {
+  "path": "enemy/vollstreckerin/idle-01.webp",
+  "w": 236.8,
+  "h": 425
  },
  "enemy/wasserdieb/idle-01": {
   "path": "enemy/wasserdieb/idle-01.webp",

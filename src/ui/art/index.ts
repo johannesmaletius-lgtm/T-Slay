@@ -34,12 +34,14 @@ const figures: Record<string, FigureDef> = { ...heroFigures, ...marenFigures, ..
 // Ohne eigenen Scherenschnitt steht für den Gezeitenrichter der andere Collas-Kommandant.
 figures['gezeitenrichter'] = figures['schildkommandant']!;
 figures['boss/sahr/claw-left'] = figures['boss/sahr/claw-right'] = figures['wuestenschatten']!;
+/** Der Scherenschnitt einer Figur. Wer nur ein illustriertes Bild hat, leiht sich weiter den Umriss aus `look`. */
+export const silhouetteId = (id: string): string | null => [id, enemyById[id]?.look].find((x) => x && figures[x]) ?? null;
 const missing: FigureDef = { w: 320, h: 420, svg: '<path d="M160 20c40 0 58 34 52 70l46 60-14 254H76L62 150l46-60c-6-36 12-70 52-70z" fill="#55524C"/>' };
 
 export function figureSize(id: string): { w: number; h: number } {
   const a = bitmap(id);
   if (a) return { w: a.w, h: a.h };
-  const f = figures[lookOf(id)] ?? missing;
+  const f = figures[silhouetteId(id) ?? ''] ?? missing;
   return { w: f.w, h: f.h };
 }
 
@@ -67,7 +69,7 @@ function picture(path: string, onFail: () => void): HTMLImageElement {
 export function figureEl(id: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'figure';
-  const f = figures[lookOf(id)] ?? missing, a = bitmap(id);
+  const f = figures[silhouetteId(id) ?? ''] ?? missing, a = bitmap(id);
   if (!a) {
     el.innerHTML = svg(f);
     return el;

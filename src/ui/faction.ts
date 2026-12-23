@@ -4,8 +4,8 @@ import drakaren from '../../design-assets/p6-james-factions/emblems/drakaren.svg
 import varr from '../../design-assets/p6-james-factions/emblems/varr.svg?raw';
 import ozai from '../../design-assets/p6-james-factions/emblems/ozai.svg?raw';
 import wildnis from '../../design-assets/p6-james-factions/emblems/wildnis.svg?raw';
-import mutanten from './art/emblems/mutanten.svg?raw';
-import kraeuterfrauen from './art/emblems/kraeuterfrauen.svg?raw';
+import mutanten from '../../design-assets/p6-james-factions/emblems/mutanten.svg?raw';
+import kraeuterfrauen from '../../design-assets/p6-james-factions/emblems/kraeuterfrauen.svg?raw';
 import { h } from './dom';
 const symbols: Record<FactionId, string> = { collas, drakaren, varr, ozai, wildnis, mutanten, kraeuterfrauen };
 /** Die Wappen beschreiben Zugehörigkeit; niemals selbst Kampfeffekte auslösen. */

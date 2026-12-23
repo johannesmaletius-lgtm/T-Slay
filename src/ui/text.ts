@@ -33,8 +33,62 @@ export function describeSkill(d: SkillDef): string {
 export function skillMeta(d: SkillDef): string {
   const parts = [`${d.cost} Energie`];
   if (d.cooldown > 0) parts.push(`${d.cooldown} ${d.cooldown === 1 ? 'Runde' : 'Runden'} Pause`);
+  else if (!d.maxUsesPerBattle) parts.push('jede Runde');
   if (d.maxUsesPerBattle) parts.push(`${d.maxUsesPerBattle}× je Kampf`);
   return parts.join(' · ');
+}
+
+/** Dieselbe Wirkung als Stichwort. Der ganze Satz steht daneben auf der Karte. */
+function effectShort(fx: Effect, group: boolean): string {
+  switch (fx.type) {
+    case 'brace': return `Konter mit +${fx.amount}`;
+    case 'foresee': return '+1 Energie bei Fall oder Abbruch';
+    case 'redirectIntent': return 'Umlenken auf den stärksten Block';
+    case 'reflectIntent': return 'Umlenken auf einen Gegner';
+    default: return effectText(fx, group).replace(/\.$/, '');
+  }
+}
+
+export interface SkillChange { text: string; good: boolean }
+
+/** Was sich von `a` zu `b` ändert, je Punkt einmal, Nachteile eingeschlossen. Verglichen wird nur Gleiches mit Gleichem. */
+export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
+  const out: SkillChange[] = [];
+  const add = (text: string, good: boolean) => out.push({ text, good });
+  const num = (from: number, to: number, what: string) => { if (from !== to) add(`${to > from ? '+' : '−'}${Math.abs(to - from)} ${what}`, to > from); };
+  const flag = (from: unknown, to: unknown, text: string) => { if (!!from !== !!to) add(to ? text : `Entfällt: ${text}`, !!to); };
+  const group = b.target === 'all-living-allies', wide = (x: Effect) => 'to' in x && x.to === 'all-enemies';
+  const open = [...a.effects];
+  for (const y of b.effects) {
+    // Schaden und Marke dürfen vom Ziel auf alle wachsen, Block für andere Helden ist etwas anderes.
+    const i = open.findIndex((x) => x.type === y.type && (y.type !== 'block' || (x as typeof y).to === y.to));
+    if (i < 0) { add(`Neu: ${effectShort(y, group)}`, true); continue; }
+    const x = open.splice(i, 1)[0]!;
+    if (x.type === 'damage' && y.type === 'damage') {
+      num(x.amount, y.amount, 'Schaden');
+      flag(wide(x), wide(y), 'Trifft alle Gegner');
+      flag(x.keepMark, y.keepMark, 'Die Marke bleibt');
+      num(x.killEnergy ?? 0, y.killEnergy ?? 0, 'Energie, wenn das Ziel fällt');
+      num(x.chain ?? 0, y.chain ?? 0, 'Schaden bei verletztem Ziel');
+    } else if (x.type === 'block' && y.type === 'block') num(x.amount, y.amount, group ? 'Block für alle' : 'Block');
+    else if (x.type === 'heal' && y.type === 'heal') {
+      num(x.amount, y.amount, 'Heilung');
+      num(x.afflicted ?? 0, y.afflicted ?? 0, 'extra bei Wunde oder Störung');
+    } else if (x.type === 'reduceIntentDamage' && y.type === 'reduceIntentDamage') {
+      num(x.amount, y.amount, 'gegen Angriffe');
+      num(x.sweepAmount ?? SWEEP_DISRUPT, y.sweepAmount ?? SWEEP_DISRUPT, 'gegen Flächen');
+      flag(x.stripRider, y.stripRider, 'Ohne Wunde und Störung');
+    } else if (x.type === 'status' && y.type === 'status') flag(wide(x), wide(y), 'Markiert alle Gegner');
+    else if (x.type === 'cleanse' && y.type === 'cleanse') flag(x.count > 1, y.count > 1, 'Entfernt beide Zustände');
+    else if (x.type === 'redirectIntent' && y.type === 'redirectIntent') num(x.blockBonus, y.blockBonus, 'Block beim Umlenken');
+    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', brace: 'Konter', energy: 'Energie', reduceCooldown: 'kürzere Pausen' }[y.type as string] ?? '');
+  }
+  for (const x of open) add(`Entfällt: ${effectShort(x, a.target === 'all-living-allies')}`, false);
+  if (a.cost !== b.cost) add(`${b.cost < a.cost ? '−' : '+'}${Math.abs(b.cost - a.cost)} Energie`, b.cost < a.cost);
+  if (a.cooldown !== b.cooldown) add(b.cooldown === 0 ? 'Jede Runde bereit' : `${b.cooldown < a.cooldown ? '−' : '+'}${Math.abs(b.cooldown - a.cooldown)} ${Math.abs(b.cooldown - a.cooldown) === 1 ? 'Runde' : 'Runden'} Pause`, b.cooldown < a.cooldown);
+  const [from, to] = [a.maxUsesPerBattle ?? Infinity, b.maxUsesPerBattle ?? Infinity], uses = (n: number) => (n === Infinity ? 'beliebig oft' : `${n}×`);
+  if (from !== to) add(`${uses(to)} statt ${uses(from)} je Kampf`, to > from);
+  return out;
 }
 
 const riderText = { wound: 'Wunde', jam: 'Störung' } as const;
