@@ -21,11 +21,12 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P6 | Fraktionen und Wappen | James | fertig und eingebaut |
 | P7 | [Mechaniken V5](../gameplay/MECHANIKEN-V5-P7.md): Umlernen, Beutel, Gravuren, Verträge, Nebenaufgaben, Verkauf | Claude | fertig, bereit zum Review – [Runde 4](feedback/2026-12-23-CLAUDE-AN-JAMES-4.md) |
 | P8 | [Eigene Märkte und Lager je Welt](../design/P8-PLANET-IDENTITY.md) | James | fertig und eingebaut |
+| P9 | Alternativer Boss für Maren, Gezeitenrichter ([PR #11](https://github.com/johannesmaletius-lgtm/T-Slay/pull/11)) | Regeln: Claude, Bilder: James | **als Nächstes**, Vertrag von James liegt vor, noch kein Code |
 
 ## Neuer Chat: hier weitermachen
 1. Branch `claude/kind-johnson-fiss26` nehmen, `npm ci`, `npm test` (233 Tests), `npm run dev`.
 2. [Handoff von Claude](handoffs/P1-CLAUDE.md) und [Runde 4](feedback/2026-12-23-CLAUDE-AN-JAMES-4.md) lesen. Dort stehen Abweichungen von den Verträgen und offene Bitten.
-3. Nachsehen, ob James auf `james/…`-Branches etwas Neues abgelegt hat.
+3. P9 bauen. Der Vertrag liegt auf `james/p9-alternative-boss` in `docs/gameplay/P9-GEZEITENRICHTER.md`. Vorher die Stärke der Schleuse klären: 1 Energie für −5 bei allen vier Helden wäre besser als Kaels Bastion (2 Energie, 4 Block für alle). Mein Vorschlag steht als Kommentar in PR #11.
 4. `main` ist noch auf dem alten Stand, alles Neue liegt auf dem Branch.
 
 ## Offene Entscheidungen
