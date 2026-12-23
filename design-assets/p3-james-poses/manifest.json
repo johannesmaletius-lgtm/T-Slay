@@ -1,0 +1,62 @@
+{
+  "version": "p3-boss-poses-v1",
+  "package": "p3-james-poses",
+  "scope": "Three original boss attack poses, matching exact idle design. Pivots normalized to full canvas. Runtime integration optional.",
+  "totalWebpBytes": 342654,
+  "assets": [
+    {
+      "id": "enemy/schildkommandant/attack-01",
+      "path": "design-assets/p3-james-poses/enemy/schildkommandant/attack-01.webp",
+      "file": "enemy/schildkommandant/attack-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.5,
+      "pivotY": 0.863,
+      "alpha": true,
+      "alphaRange": [
+        0,
+        255
+      ],
+      "bytes": 146254,
+      "sha256": "710f101a49521d5fc61751de7480d65fa9037e2501230a82094b436b40b13b13",
+      "durationMs": 480,
+      "notes": "Original reference edit: enemy/schildkommandant/idle-01. Leftward attack, foot-anchor and alpha checked; effect and timing remain UI-owned."
+    },
+    {
+      "id": "enemy/wuestenschatten/attack-01",
+      "path": "design-assets/p3-james-poses/enemy/wuestenschatten/attack-01.webp",
+      "file": "enemy/wuestenschatten/attack-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.47,
+      "pivotY": 0.806,
+      "alpha": true,
+      "alphaRange": [
+        0,
+        255
+      ],
+      "bytes": 115128,
+      "sha256": "557a13891539c0771644d8d41b1a1feac157e8c8cef39afa0a798435f9091731",
+      "durationMs": 480,
+      "notes": "Original reference edit: enemy/wuestenschatten/idle-01. Leftward attack, foot-anchor and alpha checked; effect and timing remain UI-owned."
+    },
+    {
+      "id": "enemy/direktor/attack-01",
+      "path": "design-assets/p3-james-poses/enemy/direktor/attack-01.webp",
+      "file": "enemy/direktor/attack-01.webp",
+      "width": 768,
+      "height": 1024,
+      "pivotX": 0.4148,
+      "pivotY": 0.9958,
+      "alpha": true,
+      "alphaRange": [
+        0,
+        255
+      ],
+      "bytes": 81272,
+      "sha256": "899d841d9bbfc66b9cb00b87e5057097671b72309feef61a5923a0c67a9d7a66",
+      "durationMs": 480,
+      "notes": "Original reference edit: enemy/direktor/idle-01. Leftward attack, foot-anchor and alpha checked; effect and timing remain UI-owned."
+    }
+  ]
+}

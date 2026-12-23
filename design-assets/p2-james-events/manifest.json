@@ -2,7 +2,7 @@
   "version": "p2-events-v1",
   "package": "p2-james-events",
   "scope": "Illustrations matched to Claude V2 event IDs, no UI baked in. Paths repository-relative, file package-relative.",
-  "totalWebpBytes": 4919868,
+  "totalWebpBytes": 4969988,
   "assets": [
     {
       "id": "event/alter_brunnen/art",
@@ -26,9 +26,9 @@
       "pivotX": 0.5,
       "pivotY": 0.5,
       "alpha": false,
-      "bytes": 354254,
-      "sha256": "87bac5165438cfdd98e5623c0aaa0d16cf58416340c959e83c8c5656c9d7a097",
-      "notes": "Original opaque event illustration. Display with code-native title/choices overlay or beside image; optional lazy-load."
+      "bytes": 404374,
+      "sha256": "026cd2cc47c806501fa100b83efa1a72218525cd71261f641f5c459acd2e1fe9",
+      "notes": "Revised after Claude UI feedback: right-side soldier/supply case, quiet dark left 40%, single golden accent, exact event ID and dimensions unchanged."
     },
     {
       "id": "event/funkspruch/art",
