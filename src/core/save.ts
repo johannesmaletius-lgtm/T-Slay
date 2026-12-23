@@ -1,4 +1,9 @@
 import { heroById, skillById } from '../content/heroes';
+import { altById } from '../content/alternatives';
+import { contractById } from '../content/contracts';
+import { BAG_SIZE, itemById } from '../content/items';
+import { modById } from '../content/mods';
+import { questById } from '../content/quests';
 import { enemyById } from '../content/enemies';
 import { eventById } from '../content/events';
 import { relics } from '../content/relics';
@@ -19,6 +24,12 @@ const known = (table: Obj) => (v: unknown): boolean => typeof v === 'string' && 
 
 const isRelic = (v: unknown): boolean => relics.some((x) => x.id === v);
 const isUpgradeMap = (v: unknown): boolean => dict(v, (x, k) => Object.hasOwn(upgradeById, `${k}_${String(x)}`));
+const isOpt = (v: unknown, ok: (x: unknown) => boolean): boolean => v === undefined || ok(v);
+/** Je Platz höchstens eine gelernte Fähigkeit. */
+const isLearned = (v: unknown): boolean => list(v, known(altById)) && new Set((v as string[]).map((id) => altById[id]!.replaces)).size === v.length;
+const isMods = (v: unknown): boolean => dict(v, (x, k) => known(modById)(x) && Object.hasOwn(skillById, k));
+const isBag = (v: unknown): boolean => list(v, known(itemById)) && v.length <= BAG_SIZE;
+const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o['mods'], isMods) && isOpt(o['items'], isBag);
 const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
 const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.every((k) => int(v[k])) && ['energyByHero', 'usesBySkill', 'damageByHero'].every((k) => isCounter(v[k]));
 
@@ -41,13 +52,15 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
     && (b['loot'] === undefined || int(b['loot']))
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
+    && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
     && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isCounter(b['flags']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
 }
 
-const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean' && (w['rerolls'] === undefined || int(w['rerolls']))
-  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
-const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price']) && typeof x['sold'] === 'boolean' && (x['kind'] === 'relic' ? isRelic(x['id']) : x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'heal' && int(x['amount'])));
+const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean' && isOpt(w['rerolls'], (x) => int(x)) && isOpt(w['extra'], (x) => int(x)) && isOpt(w['item'], known(itemById))
+  && isOpt(w['mods'], (l) => list(l, (x) => isObj(x) && known(skillById)(x['skillId']) && known(modById)(x['mod'])))
+  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
+const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price']) && typeof x['sold'] === 'boolean' && (x['kind'] === 'relic' ? isRelic(x['id']) : x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'heal' && int(x['amount'])));
 
 function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
@@ -59,12 +72,15 @@ function isRun(r: unknown): r is RunState {
   if (!(r['pos'] === null || nodes.includes(r['pos'] as string)) || !list(r['path'], (x) => nodes.includes(x as string))) return false;
   if (!isUpgradeMap(r['upgrades']) || !list(r['relics'], isRelic) || !Array.isArray(r['restUsed']) || !list(r['seenEvents'], known(eventById))) return false;
   if (!(r['pending'] === null || isObj(r['pending'])) || !isStats(r['stats'], ['battles', 'rounds', 'waterEarned', 'hpLost'])) return false;
+  if (!hasBuild(r) || !isOpt(r['contract'], (x) => x === null || known(contractById)(x)) || !isOpt(r['offers'], (x) => list(x, known(contractById)))) return false;
+  if (!isOpt(r['quest'], (q) => isObj(q) && known(questById)(q['id']) && int(q['n']) && isOpt(q['done'], (x) => typeof x === 'boolean'))) return false;
   switch (r['screen']) {
+    case 'contract': return Array.isArray(r['offers']);
     case 'battle': return isBattle(r['battle'], team) && ['easy', 'normal', 'elite', 'boss'].includes(String(r['battleTier']));
     case 'reward': return isReward(r['reward']);
     case 'shop': return isShop(r['shop']);
     case 'event': return known(eventById)(r['eventId']) && (r['eventChoice'] === null || int(r['eventChoice'], 0, eventById[r['eventId'] as string]!.choices.length - 1));
-    case 'map': case 'rest': case 'interlude': case 'won': case 'lost': return true;
+    case 'map': case 'rest': case 'learn': case 'interlude': case 'won': case 'lost': return true;
     default: return false;
   }
 }

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { scenarios } from '../src/content/scenarios';
-import { endRound, forecast, legalTargets, previewAction, skillInfo, useSkill } from '../src/core/battle';
+import { endRound, forecast, legalTargets, previewAction, previewItem, skillInfo, useSkill } from '../src/core/battle';
 import * as R from '../src/core/run';
 import { loadRun, serializeRun } from '../src/core/save';
-import { actions, playRun } from '../scripts/bot';
+import { actions, applyStep, playRun } from '../scripts/bot';
 import type { BattleState } from '../src/core/types';
 
 const hero = (s: BattleState, id: string) => s.heroes.find((h) => h.uid === id)!;
@@ -58,6 +58,9 @@ describe('Dauerlauf mit Zufallszügen', () => {
       let r = R.newRun({ seed: `prop-${i}`, difficulty: i % 6 });
       // Viele Fundstücke und Verbesserungen auf einmal, damit sich Haken begegnen.
       for (const id of ['windkompass', 'bruchstein', 'echoglocke', 'letzter_atem', 'taktgeber', 'sturmmantel', 'korallfaden'].slice(i % 7)) r = R.gainRelic(r, id);
+      r.items = [['item_kondensat', 'item_energiespeicher'], ['item_schildkapsel']][i % 2]!;
+      r.learned = i % 3 ? ['kael_standhalten', 'veyr_vorahnung', 'sera_kondensat', 'nyra_sandlaeuferin'].slice(i % 4) : [];
+      r.mods = i % 2 ? { nyra_trail: 'nachhall', kael_bastion: 'leicht', sera_pulse: 'rand' } : {};
       r.upgrades = { veyr_redirect: 'b', veyr_fragment: i % 2 ? 'a' : 'b', nyra_flurry: 'b', nyra_trail: 'b', sera_clean: 'b' };
       r.act = i % 3;
       r = R.enterNode(r, R.availableNodes(r)[0]!);
@@ -68,9 +71,9 @@ describe('Dauerlauf mit Zufallszügen', () => {
         for (let a = actions(s); a.length && s.phase === 'player' && rnd(6) > 0; a = actions(s)) {
           const act = a[rnd(a.length)]!;
           const before = JSON.stringify(s);
-          const p = previewAction(s, act);
+          const p = 'item' in act ? previewItem(s, act.item, act.targetId) : previewAction(s, act);
           expect(JSON.stringify(s)).toBe(before);
-          s = useSkill(s, act).state;
+          s = applyStep(s, act);
           expect(p.after).toEqual(s);
           check(s);
           steps++;
@@ -95,7 +98,7 @@ describe('Dauerlauf mit Zufallszügen', () => {
       seen.add(r.screen);
       expect(loadRun(serializeRun(r))).toEqual(r);
     });
-    expect([...seen].sort()).toEqual(['battle', 'event', 'interlude', 'lost', 'map', 'rest', 'reward', 'shop', 'won']);
+    expect([...seen].sort()).toEqual(['battle', 'contract', 'event', 'interlude', 'learn', 'lost', 'map', 'rest', 'reward', 'shop', 'won']);
   });
   test('tote Ziele werden nie angeboten', () => {
     const s = scenarios.a1!();

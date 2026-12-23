@@ -7,11 +7,12 @@ import wildnis from '../../design-assets/p6-james-factions/emblems/wildnis.svg?r
 import { h } from './dom';
 const symbols: Record<FactionId, string> = { collas, drakaren, varr, ozai, wildnis };
 /** Die Wappen beschreiben Zugehörigkeit; niemals selbst Kampfeffekte auslösen. */
+export const factionEmblem = (id: FactionId): HTMLElement => h('i.faction-emblem', { html: symbols[id], 'aria-hidden': true });
 export function factionBadge(enemyId: string, full = false): HTMLElement | null {
   const id = factionId(enemyId);
   if (!id) return null;
   const f = factions[id];
   return h('span.faction-badge', { 'data-faction': id, title: `${f.name} · ${f.identity}`, 'aria-hidden': full ? undefined : true },
-    h('i.faction-emblem', { html: symbols[id], 'aria-hidden': true }),
+    factionEmblem(id),
     full ? h('span.faction-caption', h('b', f.name), h('small', f.identity)) : null);
 }

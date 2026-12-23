@@ -32,6 +32,14 @@ const speaker = p('M5 23H16L32 9V55L16 41H5Z');
 
 const drawings: Record<string, string> = {
   ...p7Icons,
+  schutzfuge: p7Icons['rel_schutzfuge']!,
+  tropfenfaenger: p7Icons['rel_tropfenfaenger']!,
+  aetzschluessel: p7Icons['rel_aetzschluessel']!,
+  eidring: p7Icons['rel_eidring']!,
+  brace: p7Icons['kael_standhalten']!,
+  counter: p('M4 26H34V13L60 32L34 51V38H4Z', ACC),
+  omen: p7Icons['veyr_vorahnung']!,
+  bag: p('M20 22V17A12 12 0 0 1 44 17V22H38V17A6 6 0 0 0 26 17V22ZM8 24H56L60 60H4ZM14 30L11.500 54H52.500L50 30Z') + p('M27 36H37V46H27Z', ACC),
   // ------------------------------------------------------------ Fähigkeiten
   kael_breach:
     p('M7 14L28 7L24 20L33 31L25 41L29 58C14 51 7 41 7 27Z') +

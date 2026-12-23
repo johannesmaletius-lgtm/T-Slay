@@ -112,7 +112,8 @@ export class App {
   private start(difficulty: number): void {
     this.close();
     const seed = Math.random().toString(36).slice(2, 8);
-    this.run = R.newRun({ seed, difficulty });
+    // Verträge kommen erst dazu, wenn jemand die Grundregeln kennt.
+    this.run = R.newRun({ seed, difficulty, contracts: this.meta.tutorialDone });
     this.change({ runs: this.meta.runs + 1 });
     saveRun(this.run);
     this.enterWorld(true);
@@ -146,6 +147,8 @@ export class App {
       case 'map': return this.show(this.withMenu(S.mapScreen(r, this.go)), fade);
       case 'battle': return this.playBattle();
       case 'reward': return this.show(this.withMenu(S.rewardScreen(r, this.go)), fade);
+      case 'contract': return this.show(this.withMenu(S.contractScreen(r, this.go)), fade);
+      case 'learn': return this.show(this.withMenu(S.learnScreen(r, this.go)), fade);
       case 'rest': return this.show(this.withMenu(S.restScreen(r, this.go)), fade);
       case 'shop': return this.show(this.withMenu(S.shopScreen(r, this.go)), fade);
       case 'event': return this.show(this.withMenu(S.eventScreen(r, this.go)), fade);

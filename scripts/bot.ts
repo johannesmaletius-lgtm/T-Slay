@@ -1,14 +1,18 @@
 /** Einfache Spieler für Balance-Läufe. Kein Teil des Spiels. */
-import { alive, endRound, legalTargets, setFacing, skillInfo, useSkill } from '../src/core/battle';
-import { heroById } from '../src/content/heroes';
+import { alive, endRound, itemTargets, legalTargets, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
+import { itemById } from '../src/content/items';
 import * as R from '../src/core/run';
 import type { Action, BattleState, Flank } from '../src/core/types';
 
 export type BotKind = 'klug' | 'mittel' | 'zufall';
+/** Fähigkeit oder Griff in den Beutel. */
+export type Step = Action | { item: number; targetId?: string };
+export const applyStep = (s: BattleState, a: Step): BattleState => ('item' in a ? useItem(s, a.item, a.targetId) : useSkill(s, a)).state;
 
-export function actions(s: BattleState): Action[] {
-  const out: Action[] = [];
-  for (const h of alive(s.heroes)) for (const sk of heroById[h.defId]!.skills) {
+export function actions(s: BattleState): Step[] {
+  const out: Step[] = [];
+  if (s.itemRound !== s.round) s.items?.forEach((id, item) => { if (itemById[id]!.target === 'team') out.push({ item }); else for (const targetId of itemTargets(s, item)) out.push({ item, targetId }); });
+  for (const h of alive(s.heroes)) for (const sk of skillsOf(s, h.defId)) {
     const info = skillInfo(s, sk.id);
     if (!info.ready || !info.affordable) continue;
     const t = legalTargets(s, sk.id);
@@ -19,20 +23,20 @@ export function actions(s: BattleState): Action[] {
 }
 
 function value(s: BattleState): number {
-  if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5 + (s.loot ?? 0) * 0.5;
+  if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5 + (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6;
   if (s.phase === 'lost') return -10_000;
-  let v = (s.loot ?? 0) * 0.5;
-  for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) : -30;
+  let v = (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6 + (s.flags['vorahnung'] ?? 0) * 3;
+  for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) + (h.counter ? 2 : 0) : -30;
   for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0);
   if (s.skills['sera_reserve']?.uses) v -= 5 * s.skills['sera_reserve'].uses;
   return v;
 }
 
-const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted]), s.skills]);
+const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.items, s.itemRound, s.flags, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam, h.brace, h.counter]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted, e.hitBy, e.foreseen]), s.skills]);
 
 /** Strahlsuche über die Zugfolge einer Runde, bewertet nach der echten Gegnerphase. `turn` ist der freie Blickwechsel vor dem ersten Zug. */
-export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Action[]; turn?: Flank } {
-  type Line = { s: BattleState; plan: Action[]; turn?: Flank };
+export function bestRound(s: BattleState, width: number): { end: BattleState; plan: Step[]; turn?: Flank } {
+  type Line = { s: BattleState; plan: Step[]; turn?: Flank };
   let layer: Line[] = [{ s, plan: [] }];
   if (s.facing) {
     const turn = s.facing === 'left' ? 'right' : 'left', r = setFacing(s, turn);
@@ -42,7 +46,7 @@ export function bestRound(s: BattleState, width: number): { end: BattleState; pl
   for (let depth = 0; depth < 8 && layer.length; depth++) {
     const seen = new Map<string, Line & { end: BattleState; v: number }>();
     for (const cur of layer) for (const a of actions(cur.s)) {
-      const n = useSkill(cur.s, a).state;
+      const n = applyStep(cur.s, a);
       const k = key(n);
       if (seen.has(k)) continue;
       const end = n.phase === 'player' ? endRound(n).state : n;
@@ -59,7 +63,7 @@ export function playBattle(s: BattleState, kind: BotKind, rnd: () => number): Ba
   let guard = 0;
   while (s.phase === 'player' && guard++ < 60) {
     if (kind === 'zufall') {
-      for (let a = actions(s); a.length && s.phase === 'player'; a = actions(s)) s = useSkill(s, a[Math.floor(rnd() * a.length)]!).state;
+      for (let a = actions(s); a.length && s.phase === 'player'; a = actions(s)) s = applyStep(s, a[Math.floor(rnd() * a.length)]!);
       s = endRound(s).state;
     } else s = bestRound(s, kind === 'klug' ? 7 : 1).end;
   }
@@ -67,8 +71,8 @@ export function playBattle(s: BattleState, kind: BotKind, rnd: () => number): Ba
   return s;
 }
 
-export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void): R.RunState {
-  let r = R.newRun({ seed, difficulty });
+export function playRun(seed: string, kind: BotKind, difficulty: number, onBattle?: (r: R.RunState, end: BattleState) => void, onStep?: (r: R.RunState) => void, contracts = false): R.RunState {
+  let r = R.newRun({ seed, difficulty, contracts });
   let x = 1;
   const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
   const health = () => r.team.reduce((a, h) => a + r.hp[h]! / r.maxHp[h]!, 0) / r.team.length;
@@ -91,14 +95,24 @@ export function playRun(seed: string, kind: BotKind, difficulty: number, onBattl
       }
       case 'reward':
         if (r.reward!.relics.length) r = R.takeRelic(r, pick(r.reward!.relics.length));
-        if (r.reward!.boons.length) r = R.takeBoon(r, pick(r.reward!.boons.length));
+        if (r.reward!.item) r = R.takeItem(r, 0);
+        if (r.reward!.mods) r = R.takeMod(r, pick(r.reward!.mods.length));
+        while (r.reward!.boons.length && !r.reward!.boonTaken) r = R.takeBoon(r, pick(r.reward!.boons.length));
         r = R.leaveReward(r);
         break;
       case 'rest': {
-        const n = health() < 0.7 ? R.restHeal(r) : R.restTrain(r);
+        const n = health() < 0.7 ? R.restHeal(r) : R.learnable(r).length && rnd() < 0.3 ? R.restRelearn(r) : R.restTrain(r);
         r = n === r ? R.leaveRest(r) : n;
         break;
       }
+      case 'learn': {
+        const l = R.learnable(r);
+        r = l.length ? R.relearn(r, l[pick(l.length)]!) : R.cancelLearn(r);
+        break;
+      }
+      case 'contract':
+        r = R.chooseContract(r, [...r.offers!, null][pick(3)]!);
+        break;
       case 'shop':
         r.shop!.forEach((_, i) => { if (r.shop![i]!.kind !== 'heal' || health() < 0.6) r = R.buy(r, i); });
         r = R.leaveShop(r);

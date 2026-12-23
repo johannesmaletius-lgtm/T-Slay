@@ -1,9 +1,11 @@
 import {
-  alive, bonusOf, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, legalTargets, previewAction, reasonText, setFacing, shiftIsFire, skillInfo, stormIn, unitById, useSkill, validateAction,
-  type Forecast,
+  alive, bonusOf, chargedDamage, endRound, FACING_GUARD, facedDamage, forecast, has, itemTargets, legalTargets, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, stormIn, unitById, useItem, useSkill, validateAction,
+  type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank } from '../core/types';
-import { heroById, ownerOf, skillById } from '../content/heroes';
+import { ownerOf, skillById } from '../content/heroes';
+import { itemById } from '../content/items';
+import { modById } from '../content/mods';
 import { worlds } from '../content/worlds';
 import { factionFor, factionId } from '../content/factions';
 import { factionBadge } from './faction';
@@ -60,6 +62,9 @@ export class BattleView {
   private hud = h('footer.hud');
   private roundEl = h('div.round');
   private hint = h('div.hint', { role: 'status' });
+  /** Zeigt die Leiste den Beutel statt der Fähigkeiten? */
+  private bag = false;
+  private item: number | null = null;
   private tutorialStep = 0;
   private abort = new AbortController();
   private observer: ResizeObserver;
@@ -154,12 +159,13 @@ export class BattleView {
     const k = e.key.toLowerCase();
     if (this.busy) {
       this.skip = true;
-      if (/^([1-4qwe]|arrowleft|arrowright)$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
+      if (/^([1-5qweb]|arrowleft|arrowright)$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
       return;
     }
     const row = [...this.s.heroes].reverse();
     if ('1234'.includes(k)) { const u = row[Number(k) - 1]; if (u) this.selectHero(u.uid); }
-    else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const sk = heroById[this.hero]?.skills[KEYS.indexOf(k.toUpperCase())]; if (sk) this.clickSkill(sk.id); }
+    else if (KEYS.map((x) => x.toLowerCase()).includes(k)) { const i = KEYS.indexOf(k.toUpperCase()), sk = this.bag ? undefined : unitById(this.s, this.hero) && skillsOf(this.s, this.hero)[i]; if (this.bag) { if (this.s.items?.[i]) this.clickItem(i); } else if (sk) this.clickSkill(sk.id); }
+    else if (k === 'b' || k === '5') this.openBag();
     else if (k === 'arrowleft' || k === 'arrowright') { if (this.gaze) { e.preventDefault(); this.turn(k === 'arrowleft' ? 'left' : 'right'); } }
     else if (k === 'escape') this.cancel();
     // Wer mit Tab auf einem Knopf steht, löst mit der Leertaste diesen Knopf aus. Sonst endet die Runde.
@@ -171,11 +177,53 @@ export class BattleView {
     if (this.busy) return void this.queue.push(() => this.selectHero(uid));
     const u = unitById(this.s, uid);
     if (!u || u.side !== 'hero' || u.hp <= 0) return;
-    if (this.hero !== uid) sfx.tap();
+    if (this.hero !== uid || this.bag) sfx.tap();
     this.hero = uid;
-    this.skill = null;
+    this.bag = false;
+    this.drop();
     this.inspect = null;
     this.sync();
+  }
+
+  // ---------- Beutel ----------
+
+  private openBag(): void {
+    if (this.busy) return void this.queue.push(() => this.openBag());
+    if (!this.s.items?.length || this.bag) return;
+    sfx.tap();
+    this.bag = true;
+    this.drop();
+    this.inspect = null;
+    this.sync();
+  }
+
+  private clickItem(i: number): void {
+    if (this.busy) return;
+    const why = this.whyNoItem(i);
+    if (why) { sfx.deny(); this.say(why); return; }
+    if (this.item === i) {
+      const t = itemTargets(this.s, i);
+      return this.aimGroup() ? void this.act() : t.length === 1 ? void this.act(t[0]) : this.cancel();
+    }
+    sfx.select();
+    this.item = i;
+    this.inspect = null;
+    this.sync();
+  }
+
+  private whyNoItem(i: number): string | null {
+    if (this.s.itemRound === this.s.round) return reasonText.item;
+    return itemTargets(this.s, i).length ? null : 'Alle sind bei vollen LP';
+  }
+
+  // ---------- Zielen: Fähigkeit oder Gegenstand ----------
+
+  private drop(): void { this.skill = null; this.item = null; }
+  private aimTargets(): string[] { return this.skill ? legalTargets(this.s, this.skill) : this.item !== null ? itemTargets(this.s, this.item) : []; }
+  private aimGroup(): boolean { return this.skill ? skillInfo(this.s, this.skill).def.target === 'all-living-allies' : this.item !== null && itemById[this.s.items![this.item]!]!.target === 'team'; }
+  private aimPreview(uid: string): Preview {
+    const targetId = this.aimGroup() ? undefined : uid;
+    return this.skill ? previewAction(this.s, { actorId: skillInfo(this.s, this.skill).owner, skillId: this.skill, targetId }) : previewItem(this.s, this.item!, targetId);
   }
 
   private clickSkill(skillId: string): void {
@@ -190,8 +238,8 @@ export class BattleView {
       const info = skillInfo(this.s, skillId);
       const t = legalTargets(this.s, skillId);
       // Nochmal tippen führt aus, wenn es nichts zu wählen gibt.
-      if (info.def.target === 'all-living-allies') return void this.act(skillId);
-      if (t.length === 1) return void this.act(skillId, t[0]);
+      if (info.def.target === 'all-living-allies') return void this.act();
+      if (t.length === 1) return void this.act(t[0]);
       return this.cancel();
     }
     sfx.select();
@@ -216,12 +264,9 @@ export class BattleView {
     const u = unitById(this.s, uid);
     if (this.busy) { if (u?.side === 'hero' && uid !== this.aimed) this.selectHero(uid); return; }
     if (!u || u.hp <= 0) return;
-    if (this.skill) {
-      const group = skillInfo(this.s, this.skill).def.target === 'all-living-allies';
-      if (legalTargets(this.s, this.skill).includes(uid)) { this.aimed = uid; return void this.act(this.skill, group ? undefined : uid); }
-    }
+    if (this.aimTargets().includes(uid)) { this.aimed = uid; return void this.act(this.aimGroup() ? undefined : uid); }
     if (u.side === 'hero') return this.selectHero(uid);
-    this.skill = null;
+    this.drop();
     this.inspect = this.inspect === uid ? null : uid;
     sfx.tap();
     this.sync();
@@ -247,24 +292,26 @@ export class BattleView {
   }
 
   private cancel(): void {
-    if (this.busy || (!this.skill && !this.inspect)) return;
-    this.skill = null;
+    if (this.busy || (!this.skill && this.item === null && !this.inspect)) return;
+    this.drop();
     this.inspect = null;
     this.sync();
   }
 
-  private async act(skillId: string, targetId?: string): Promise<void> {
+  private async act(targetId?: string): Promise<void> {
     if (this.busy) return;
-    const r = useSkill(this.s, { actorId: skillInfo(this.s, skillId).owner, skillId, targetId });
+    const r: UseResult = this.skill ? useSkill(this.s, { actorId: skillInfo(this.s, this.skill).owner, skillId: this.skill, targetId }) : useItem(this.s, this.item!, targetId);
     if (!r.ok) { sfx.deny(); this.say(reasonText[r.reason!]); return; }
-    this.skill = null;
+    if (this.item !== null) this.bag = false;
+    this.drop();
     if (this.tutorialStep === 1) this.tutorialStep = 2;
     await this.commit(r.state, r.events);
   }
 
   private async finishRound(): Promise<void> {
     if (this.busy || this.s.phase !== 'player') return;
-    this.skill = null;
+    this.drop();
+    this.bag = false;
     this.inspect = null;
     if (this.tutorialStep >= 2) this.tutorialStep = this.s.round >= 2 ? 9 : 3;
     const r = endRound(this.s);
@@ -304,8 +351,8 @@ export class BattleView {
   private sync(): void {
     const s = this.s;
     const fc = s.phase === 'player' ? forecast(s) : {};
-    const targets = this.skill ? legalTargets(s, this.skill) : [];
-    this.stage.classList.toggle('targeting', !!this.skill);
+    const targets = this.aimTargets(), aiming = !!this.skill || this.item !== null;
+    this.stage.classList.toggle('targeting', aiming);
     this.showFacing(s.facing);
     for (const u of s.enemies) if (!this.units.has(u.uid)) this.addFoe(u);
     for (const u of [...s.heroes, ...s.enemies]) {
@@ -315,10 +362,10 @@ export class BattleView {
       this.setStatus(e, u);
       e.root.classList.toggle('down', u.hp <= 0);
       e.fig.classList.toggle('down', u.hp <= 0);
-      e.root.classList.toggle('selected', u.uid === this.hero && s.phase === 'player');
-      e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id)));
+      e.root.classList.toggle('selected', u.uid === this.hero && !this.bag && s.phase === 'player');
+      e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)));
       e.root.classList.toggle('legal', targets.includes(u.uid));
-      e.root.classList.toggle('illegal', !!this.skill && !targets.includes(u.uid));
+      e.root.classList.toggle('illegal', aiming && !targets.includes(u.uid));
       e.root.disabled = u.hp <= 0;
       const f = fc[u.uid];
       clear(e.chip);
@@ -407,6 +454,9 @@ export class BattleView {
     } else {
       if (u.wound > 0) list.push(['wound', u.wound]);
       if (u.jam) list.push(['jam', '']);
+      if (u.brace) list.push(['brace', '']);
+      if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
+      if (u.uid === 'veyr' && this.s.flags['vorahnung']) list.push(['omen st-due', '+1']);
     }
     e.status.innerHTML = list.map(([cls, v, title]) => {
       const id = cls.split(' ')[0]!;
@@ -468,9 +518,8 @@ export class BattleView {
 
   /** Vorschau am Ziel: gleiche Regelroutine wie die echte Aktion. */
   private setPreview(e: UnitEls, u: HeroUnit | EnemyUnit, now: Record<string, Forecast>): void {
-    const info = skillInfo(this.s, this.skill!);
-    const group = info.def.target === 'all-living-allies';
-    const p = previewAction(this.s, { actorId: info.owner, skillId: this.skill!, targetId: group ? undefined : u.uid });
+    const effects = this.skill ? skillInfo(this.s, this.skill).def.effects : [];
+    const p = this.aimPreview(u.uid);
     if (!p.ok || !p.after) return;
     const after = unitById(p.after, u.uid)!;
     const lines: string[] = [];
@@ -485,7 +534,7 @@ export class BattleView {
         if (a.kind === 'charge' && b.kind === 'rest' && b.broken) lines.push('Schlag bricht ab');
         else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
           if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
-          if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || info.def.effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {
+          if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {
             const t = unitById(p.after, b.targetId)!;
             const f = forecast(p.after)[t.uid]!;
             lines.push(`trifft <b>${b.targetId === u.uid ? 'sich selbst' : t.name}</b>${t.side === 'hero' ? `, −${f.loss} LP` : ''}`);
@@ -494,6 +543,7 @@ export class BattleView {
       }
       const marks = p.events!.some((x) => x.type === 'statusApplied' && x.statusId === 'marked' && x.targetId === u.uid);
       if (marks && after.hp > 0) lines.push('markiert');
+      if (p.after.flags['vorahnung'] && !this.s.flags['vorahnung']) lines.push('nächste Runde +1 Energie');
       if ((this.s.facing || alive(this.s.enemies).some((x) => x.intent?.kind === 'attack' && (x.intent.bonus || x.intent.tracks))) && p.after.phase === 'player') {
         const sum = (f: Record<string, Forecast>) => this.s.heroes.reduce((a, x) => a + f[x.uid]!.loss, 0);
         const before = sum(now), then = sum(forecast(p.after));
@@ -508,6 +558,8 @@ export class BattleView {
       const h0 = u as HeroUnit, h1 = after as HeroUnit;
       if (h0.wound && !h1.wound) lines.push('ohne Wunde');
       if (h0.jam && !h1.jam) lines.push('ohne Störung');
+      if (h1.brace && !h0.brace && p.after.phase === 'player') lines.push((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter ? `dann Konter +${h1.brace.amount}` : 'kein Konter: Block hält');
+      if (p.after.energy > this.s.energy) lines.push(`<b>+${p.after.energy - this.s.energy} Energie</b>`);
       if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
       this.setLoss(e, u, b.loss);
       if (!lines.length) lines.push('ohne Wirkung');
@@ -532,25 +584,34 @@ export class BattleView {
     const s = this.s, hero = unitById(s, this.hero) as HeroUnit | undefined;
     const focused = document.activeElement, back = this.hud.contains(focused) && focused!.matches(':focus-visible') ? focused!.getAttribute('data-key') : null;
     clear(this.hud);
-    const row = h('div.portraits', { role: 'group', 'aria-label': 'Helden' });
+    const bag = s.items ?? [];
+    if (!bag.length) this.bag = false;
+    const row = h('div.portraits', { role: 'group', 'aria-label': 'Helden', style: `--n:${bag.length ? 5 : 4}` });
     [...s.heroes].reverse().forEach((u, i) => {
-      const usable = u.hp > 0 && heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id));
-      row.append(h('button.pick', { type: 'button', class: [u.uid === this.hero ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent'].join(' '), 'data-key': `held-${u.uid}`, 'aria-pressed': u.uid === this.hero, 'aria-label': `${u.name} wählen, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
+      const usable = u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)), on = u.uid === this.hero && !this.bag;
+      row.append(h('button.pick', { type: 'button', class: [on ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent'].join(' '), 'data-key': `held-${u.uid}`, 'aria-pressed': on, 'aria-label': `${u.name} wählen, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
     });
-    const skills = h('div.skills', { role: 'group', 'aria-label': `Fähigkeiten von ${hero?.name ?? ''}` });
+    if (bag.length) row.append(h('button.pick.bag', { type: 'button', class: [this.bag ? 'on' : '', s.itemRound === s.round ? 'spent' : ''].join(' '), 'data-key': 'beutel', 'aria-pressed': this.bag, 'aria-label': `Beutel mit ${bag.length} ${bag.length === 1 ? 'Gegenstand' : 'Gegenständen'} öffnen, Taste 5`, onclick: () => this.openBag() }, h('span.portrait', { html: icon('bag') }), h('span', 'Beutel')));
+    const skills = h('div.skills', { role: 'group', 'aria-label': this.bag ? 'Beutel' : `Fähigkeiten von ${hero?.name ?? ''}` });
+    if (this.bag) bag.forEach((id, i) => {
+      const item = itemById[id]!, why = this.whyNoItem(i);
+      skills.append(h('button.skill', { type: 'button', class: [this.item === i ? 'on' : '', why ? 'off' : ''].join(' '), 'data-item': i, 'data-key': `item-${i}`, 'aria-disabled': !!why, 'aria-pressed': this.item === i, onclick: () => this.clickItem(i) },
+        h('span.glyph', { html: icon(id) }), h('span.txt', h('span.title', item.name), h('span.desc', item.text)),
+        why ? h('span.lock', s.itemRound === s.round ? 'nächste Runde' : 'kein Ziel') : h('kbd', KEYS[i]!)));
+    });
     const ordered = new Set(alive(s.enemies).map((x) => (x.intent?.kind === 'attack' ? x.intent.order : undefined)));
-    if (hero) heroById[hero.defId]!.skills.forEach((sk, i) => {
-      const info = skillInfo(s, sk.id), why = this.whyNot(sk.id);
+    if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
+      const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
       const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
       skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
-        h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def))),
+        h('span.txt', h('span.title', info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon('modifier') }, mod.name) : null)),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
         lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : h('kbd', KEYS[i]!)));
     });
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
     const over = s.phase !== 'player';
-    const playable = !over && s.heroes.some((u) => u.hp > 0 && heroById[u.defId]!.skills.some((k) => !this.whyNot(k.id)));
+    const playable = !over && s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)));
     this.hud.append(row, skills, h('div.end',
       h('div.energy', { html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
       h('button.cta', { type: 'button', 'data-key': 'ende', class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
@@ -584,10 +645,9 @@ export class BattleView {
 
   private renderHint(): void {
     let text = '';
-    if (this.skill) {
-      const info = skillInfo(this.s, this.skill);
-      const t = legalTargets(this.s, this.skill);
-      text = info.def.target === 'all-living-allies' ? 'Tippe auf einen Helden, um alle zu schützen' : t.length === 1 ? 'Tippe auf das Ziel oder noch einmal auf die Fähigkeit' : 'Wähle das Ziel. Die Zahl zeigt genau, was passiert.';
+    if (this.skill || this.item !== null) {
+      const t = this.aimTargets();
+      text = this.aimGroup() ? (this.skill ? 'Tippe auf einen Helden, um alle zu schützen' : 'Tippe noch einmal, um es einzusetzen') : t.length === 1 ? 'Tippe auf das Ziel oder noch einmal auf die Fähigkeit' : 'Wähle das Ziel. Die Zahl zeigt genau, was passiert.';
     } else if (this.o.tutorial && this.tutorialStep < 9 && this.s.phase === 'player') {
       text = this.tutorialStep === 0 ? 'Linien zeigen die Ziele der Gegner. Wähle eine Fähigkeit.'
         : this.tutorialStep <= 2 ? (this.s.energy > 0 ? `Noch ${this.s.energy} Energie für das ganze Team. Jeder Held darf handeln, in jeder Reihenfolge.` : 'Energie verbraucht. Beende die Runde.')
@@ -826,6 +886,11 @@ export class BattleView {
         case 'loot':
           this.float(ev.targetId, `+${ev.amount} Wasser`, 'big');
           await this.wait(200);
+          break;
+        case 'itemUsed':
+          sfx.gain();
+          this.say(`${itemById[ev.itemId]!.name} eingesetzt`);
+          await this.wait(120);
           break;
         case 'facing':
           this.showFacing(ev.to);

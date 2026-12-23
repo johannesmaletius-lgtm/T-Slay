@@ -34,5 +34,14 @@ export const upgrades: UpgradeDef[] = [
   u('sera_clean', 'b', 'Kühlung', 'Verkürzt zusätzlich alle Abklingzeiten des Ziels um 1.', { effects: [{ type: 'block', amount: 6 }, { type: 'cleanse', count: 1 }, { type: 'reduceCooldown', amount: 1 }] }),
   u('sera_reserve', 'a', 'Tiefbrunnen', 'Heilt 12 statt 7 LP.', { effects: [{ type: 'heal', amount: 12 }] }),
   u('sera_reserve', 'b', 'Notration', 'Zweimal je Kampf einsetzbar.', { maxUsesPerBattle: 2 }),
+
+  u('kael_standhalten', 'a', 'Felswand', '9 statt 6 Block.', { effects: [{ type: 'block', amount: 9 }, { type: 'brace', amount: 4 }] }),
+  u('kael_standhalten', 'b', 'Abrechnung', 'Der Konter macht +9 statt +4 Schaden.', { effects: [{ type: 'block', amount: 6 }, { type: 'brace', amount: 9 }] }),
+  u('nyra_sandlaeuferin', 'a', 'Im Rudel', '+7 statt +3 Schaden, wenn das Ziel schon verletzt wurde.', { effects: [dmg(5, { chain: 7 })] }),
+  u('nyra_sandlaeuferin', 'b', 'Windschatten', 'Nyra erhält zusätzlich 4 Block.', { effects: [dmg(5, { chain: 3 }), { type: 'block', amount: 4, to: 'self' }] }),
+  u('veyr_vorahnung', 'a', 'Klarer Blick', 'Jede Runde bereit.', { cooldown: 0 }),
+  u('veyr_vorahnung', 'b', 'Vorgriff', '3 Schaden, dann die Marke.', { effects: [dmg(3), { type: 'status', statusId: 'marked', stacks: 1 }, { type: 'foresee' }] }),
+  u('sera_kondensat', 'a', 'Großer Tropfen', '5 LP, bei Wunde oder Störung 10.', { effects: [{ type: 'heal', amount: 5, afflicted: 5 }, { type: 'cleanse', count: 1 }] }),
+  u('sera_kondensat', 'b', 'Leichte Hand', 'Kostet nur 1 Energie.', { cost: 1 }),
 ];
 export const upgradeById: Record<string, UpgradeDef> = Object.fromEntries(upgrades.map((x) => [x.id, x]));

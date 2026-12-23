@@ -8,9 +8,12 @@ import type { NodeType } from '../core/map';
 function effectText(fx: Effect, group: boolean): string {
   switch (fx.type) {
     case 'removeBlock': return `Entfernt ${fx.amount} Block.`;
-    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}.${fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}`;
+    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}.${fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
-    case 'heal': return `Heilt ${fx.amount} LP.`;
+    case 'heal': return `Heilt ${fx.amount} LP${fx.afflicted ? `, bei Wunde oder Störung ${fx.amount + fx.afflicted}` : ''}.`;
+    case 'brace': return `Bricht ein Angriff den Block, macht Kaels nächster Treffer +${fx.amount} Schaden.`;
+    case 'foresee': return 'Fällt es oder bricht seine Aufladung, gibt es nächste Runde +1 Energie.';
+    case 'energy': return `+${fx.amount} Energie.`;
     case 'status': return fx.to === 'all-enemies' ? 'Markiert alle Gegner.' : 'Markiert das Ziel.';
     case 'cleanse': return fx.count > 1 ? 'Entfernt Wunde und Störung.' : 'Entfernt Wunde oder Störung.';
     case 'reduceIntentDamage': return `Angriff −${fx.amount}, Fläche −${fx.sweepAmount ?? SWEEP_DISRUPT}.${fx.stripRider ? ' Ohne Zusatzeffekt.' : ''}`;
@@ -72,6 +75,9 @@ export const statusInfo: Record<string, { name: string; text: string }> = {
   jam: { name: 'Gestört', text: 'Die nächste Fähigkeit kostet 1 Energie mehr. Endet mit der Runde.' },
   strength: { name: 'Verstärkt', text: 'Alle künftigen Angriffe machen so viel mehr Schaden.' },
   oath: { name: 'Letzte Pflicht', text: 'Fällt der Partner, passiert zu Beginn der nächsten Runde einmalig etwas. Ein Tipp auf den Gegner zeigt, was.' },
+  brace: { name: 'Standhalten', text: 'Bricht ein Angriff in dieser Runde den Block, erhält Kael einen Konter.' },
+  counter: { name: 'Konter', text: 'Kaels nächster Treffer macht so viel mehr Schaden. Endet mit der Runde.' },
+  omen: { name: 'Vorahnung', text: 'Nächste Runde gibt es 1 Energie mehr.' },
 };
 
 /** Regeltext mit den Zahlen, die mit den gesammelten Fundstücken wirklich gelten. */

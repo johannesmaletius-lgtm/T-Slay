@@ -143,7 +143,7 @@ describe('Ablauf', () => {
     expect(r.reward!.relics.length).toBe(3);
     r = R.leaveReward(r);
     expect([r.screen, r.act, r.pos]).toEqual(['interlude', 1, null]);
-    r = R.leaveInterlude(r);
+    r = R.chooseContract(R.leaveInterlude(r), null);
     expect(r.screen).toBe('map');
     r = win(goTo({ ...r, act: 2 }, 'boss'));
     expect(r.screen).toBe('won');
@@ -232,7 +232,7 @@ describe('Neu auslegen', () => {
     expect(a.reward!.boons).not.toEqual(r.reward!.boons);
   });
   test('verkauft nie dieselben Karten in anderer Reihenfolge, auch wenn fast alles verbessert ist', () => {
-    const ids = (r: R.RunState) => r.reward!.boons.map((b) => (b.kind === 'upgrade' ? b.id : b.heroId)).sort().join();
+    const ids = (r: R.RunState) => r.reward!.boons.map((b) => (b.kind === 'vigor' ? b.heroId : b.id)).sort().join();
     const done = Object.fromEntries(['kael_breach', 'kael_cover', 'kael_bastion', 'nyra_cut', 'nyra_trail', 'nyra_flurry', 'veyr_fragment', 'veyr_disrupt', 'veyr_redirect'].map((k) => [k, 'a' as const]));
     let same = 0;
     for (let i = 0; i < 60; i++) {

@@ -26,5 +26,9 @@ export const relics: RelicDef[] = [
   { id: 'kursbuch', name: 'Kursbuch', text: 'Am Lager dürft ihr ruhen und üben.' },
   { id: 'funkstoerer', name: 'Funkstörer', text: 'In Runde 1 machen alle Angriffe 3 Schaden weniger.' },
   { id: 'sandanker', name: 'Sandanker', text: 'Sturm trifft nur Gegner, der Takt verstärkt keine Angriffe.' },
+  { id: 'schutzfuge', name: 'Schutzfuge', text: 'Bricht ein Angriff den Block eines Helden, erhält dieser nächste Runde 4 Block. Einmal pro Runde.' },
+  { id: 'tropfenfaenger', name: 'Tropfenfänger', text: 'Stehen nach einem Sieg noch alle, gibt es 6 Wasser extra.' },
+  { id: 'aetzschluessel', name: 'Ätzschlüssel', text: 'Wird eine Marke verbraucht, verliert das Ziel zuerst 4 Block.' },
+  { id: 'eidring', name: 'Eidring', text: 'Handeln drei Helden in einer Runde, erhalten nächste Runde alle 2 Block.' },
 ];
 export const relicById: Record<string, RelicDef> = Object.fromEntries(relics.map((r) => [r.id, r]));

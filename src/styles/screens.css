@@ -259,3 +259,33 @@
 @media (min-width:1000px) and (min-height:521px) {
   .cards.two.station-rest { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 }
+
+/* ---------- P7: Verträge, Beutel, Gravuren ---------- */
+.card .lost { font-size: 13px; line-height: 1.35; color: var(--acc); }
+.card.deal .glyph .faction-emblem { width: 84px; height: 84px; }
+.card.deal .glyph .faction-emblem svg { width: 100%; height: 100%; }
+.card.deal .text { font-size: 15px; }
+.aims { display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 12.5px; line-height: 1.4; color: var(--ash); }
+.aim { display: inline-flex; align-items: center; gap: 8px; }
+.aim b { color: var(--bone); font-weight: 750; }
+.aim > i { display: inline-grid; place-items: center; flex: 0 0 auto; width: 16px; height: 16px; font-size: 16px; font-style: normal; color: var(--bone); }
+.aim.done b { color: var(--acc); }
+.relics.bag { padding-right: 12px; border-right: 1px solid var(--line); }
+.station-rest { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sells { display: flex; flex-wrap: wrap; gap: 6px; }
+.sell { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 8px; font-size: 13px; background: rgb(19 19 20 / 0.96); box-shadow: inset 0 0 0 1px var(--line); }
+.sell i { display: grid; font-size: 24px; font-style: normal; }
+.sell b { color: var(--ash); font-weight: 800; }
+.sell.sure { background: var(--acc); color: var(--ink); box-shadow: none; }
+.sell.sure i, .sell.sure b { --acc: #0b0b0c; color: var(--ink); }
+.sk.alt { opacity: 0.72; }
+.finds .faction-emblem { width: 1em; height: 1em; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .station-rest { grid-template-columns: 1fr; }
+  .card.deal .glyph .faction-emblem { width: 52px; height: 52px; }
+  .aims { gap: 2px 18px; font-size: 12px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .card.deal .glyph .faction-emblem { width: 40px; height: 40px; }
+  .aims { font-size: 11.5px; }
+}

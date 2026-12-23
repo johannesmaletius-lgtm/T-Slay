@@ -11,9 +11,14 @@ export type StatusId = 'marked' | 'wound' | 'jam';
 
 export type Effect =
   | { type: 'removeBlock'; amount: number }
-  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number }
+  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number }
   | { type: 'block'; amount: number; to?: 'target' | 'self' | 'lowest-ally' }
-  | { type: 'heal'; amount: number }
+  | { type: 'heal'; amount: number; afflicted?: number }
+  /** Bricht ein Angriff den Block des Ziels, trifft der Handelnde danach einmal härter. */
+  | { type: 'brace'; amount: number }
+  /** Fällt das Ziel in dieser Runde oder bricht seine Aufladung, gibt es in der nächsten 1 Energie. */
+  | { type: 'foresee' }
+  | { type: 'energy'; amount: number }
   | { type: 'status'; statusId: string; stacks?: number; to?: 'target' | 'all-enemies' }
   | { type: 'cleanse'; count: number }
   | { type: 'reduceIntentDamage'; amount: number; sweepAmount?: number; stripRider?: boolean }
@@ -138,6 +143,10 @@ export interface HeroUnit extends Unit {
   /** Verbleibende Wund-Ticks. */
   wound: number;
   jam: boolean;
+  /** Bricht ein Angriff in dieser Runde den Block, erhält `by` einen Konter. */
+  brace?: { by: string; amount: number };
+  /** Zusätzlicher Schaden der nächsten eigenen Angriffsfähigkeit, bis zum Ende der Spielerphase. */
+  counter?: number;
 }
 
 export interface EnemyUnit extends Unit {
@@ -158,6 +167,9 @@ export interface EnemyUnit extends Unit {
   reacted?: boolean;
   /** Hat seinen einen Befehl schon gegeben. */
   ordered?: boolean;
+  /** Helden, deren Fähigkeiten ihm in dieser Runde LP genommen haben. */
+  hitBy?: string[];
+  foreseen?: boolean;
 }
 
 export interface SkillState {
@@ -202,6 +214,13 @@ export interface BattleState {
   /** Eine gezielte Aktion hat den Blick in dieser Runde festgelegt. */
   turned?: boolean;
   turn?: TurnLog;
+  /** Gelernte Fähigkeiten, die einen Platz des Startsets ersetzen. */
+  learned?: string[];
+  /** Gravuren je Fähigkeit. */
+  mods?: Record<string, string>;
+  items?: string[];
+  /** Runde, in der zuletzt etwas aus dem Beutel benutzt wurde. */
+  itemRound?: number;
   /** Gesichertes Wasser aus Kopfgeldern. */
   loot?: number;
   stats: BattleStats;
@@ -237,6 +256,7 @@ export type BattleEvent =
   | { type: 'ordered'; actorId: string; skillId: string }
   | { type: 'loot'; targetId: string; amount: number }
   | { type: 'relic'; relicId: string }
+  | { type: 'itemUsed'; itemId: string; targetId?: string }
   | { type: 'saved'; targetId: string }
   | { type: 'defeated'; targetId: string }
   | { type: 'battleWon' }
