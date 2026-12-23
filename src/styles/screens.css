@@ -206,3 +206,56 @@
   .node.t-boss span { width: 54px; height: 54px; font-size: 42px; }
   .node small { display: none; }
 }
+
+/* P7: Lager und Markt bleiben echte Orte, die Ware bleibt lesbar. */
+.station-panel { display: grid; gap: clamp(12px, 2vh, 20px); width: min(810px, 100%); }
+.market-panel { width: min(780px, 100%); gap: 12px; }
+.station-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+.station-heading h2 { font-size: clamp(16px, 2vw, 21px); letter-spacing: .04em; font-weight: 850; text-transform: uppercase; }
+.station-count { color: var(--ash); font-size: 12px; white-space: nowrap; }
+.market-stock { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 12px; border-left: 3px solid var(--acc); background: rgba(11,11,12,.87); }
+.market-stock > span:first-child { font-size: 11px; letter-spacing: .1em; color: var(--ash); font-weight: 750; }
+.market-stock .water { font-size: 19px; color: var(--acc); }
+.station-shelf { display: grid; gap: 8px; }
+.market-goods { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 260px),1fr)); gap: 8px; }
+.market-goods .card { min-height: 100px; padding: 12px 12px 10px; display: grid; grid-template-columns: 48px minmax(0,1fr) auto; gap: 3px 8px; align-content: start; background: rgba(19,19,20,.96); }
+.market-goods .card .glyph { grid-area: 1 / 1 / span 5; margin: 0; width: 44px; height: 44px; min-height: 0; align-self: center; font-size: 40px; }
+.market-goods .card .glyph::before { display: none; }
+.market-goods .card > :not(.glyph):not(.price) { grid-column: 2; }
+.market-goods .card .owner { min-height: 0; font-size: 11px; gap: 4px; }
+.market-goods .card .owner .portrait { width: 18px; }
+.market-goods .card .name { font-size: 16px; line-height: 1.15; }
+.market-goods .card .text { font-size: 12.5px; margin: 0; }
+.market-goods .card .was, .market-goods .card .meta { font-size: 11px; margin: 0; padding: 0; }
+.market-goods .card .price { grid-area: 1 / 3 / span 5; align-self: center; justify-self: end; margin: 0; padding: 0; font-size: 16px; white-space: nowrap; color: var(--acc); }
+.market-goods .card .price.poor, .market-goods .card:disabled .price { color: var(--ash); }
+.station-rest .card { min-height: 220px; background: rgba(19,19,20,.96); }
+.station-rest .card .glyph { height: 78px; font-size: 68px; }
+.shop.screen .content,.rest.screen .content { justify-content: flex-start; }
+@media (min-width: 1000px) and (min-height: 521px) {
+  .shop .market-panel { width: min(760px, 61vw); }
+  .rest .station-panel { width: min(650px, 55vw); }
+  .shop.has-art .art, .rest.has-art .art { width: 72%; object-position: 70% 50%; }
+}
+@media (max-width:760px),(orientation:portrait) {
+  .shop.has-art .art { height: min(300px,37vh); object-position: 74% 40%; }
+  .shop.has-art .head { padding-top: min(155px,20vh); }
+  .rest.has-art .art { height: min(370px,45vh); object-position: 74% 40%; }
+  .station-rest .card { min-height: 0; }
+  .station-rest .card .glyph { height: 100%; width: 82px; font-size: 54px; }
+  .market-goods { grid-template-columns: 1fr; }
+  .market-goods .card { min-height: 82px; }
+  .station-heading h2 { font-size: 16px; }
+}
+@media (min-width:1000px) and (min-height:521px) {
+  .station-rest { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .shop.screen { gap: 12px; padding-block: clamp(18px,2.4vh,30px); }
+  .shop.has-art .head h1 { font-size: clamp(36px,4.6vw,82px); }
+  .shop .head { gap: 8px; }
+  .shop .market-panel { gap: 9px; }
+  .shop .market-goods .card { min-height: 84px; padding-block: 9px; }
+}
+.market-panel .station-heading { background: linear-gradient(90deg, rgba(11,11,12,.94), rgba(11,11,12,.78)); padding: 3px 6px 5px 0; }
+@media (min-width:1000px) and (min-height:521px) {
+  .cards.two.station-rest { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+}

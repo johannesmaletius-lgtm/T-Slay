@@ -169,25 +169,37 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
 export function restScreen(r: RunState, go: Go): HTMLElement {
   const p = R.restPercent(r), used = r.restUsed;
   const heals = r.team.map((id) => [id, Math.min(r.maxHp[id]! - r.hp[id]!, Math.ceil(r.maxHp[id]! * p))] as const).filter(([, n]) => n > 0).map(([id, n]) => `${heroById[id]!.displayName} +${n}`).join(', ') || 'Alle sind bei vollen LP';
-  return withArt('screen/rest/art', shell('rest', r, 'Lager', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
-    h('div.cards.two',
-      h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
-      h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.'))),
-    teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]));
+  const actionsLeft = r.relics.includes('kursbuch') ? 2 - used.length : 1 - used.length;
+  return withArt('screen/rest/art', shell('rest', r, 'Am Lagerfeuer', r.relics.includes('kursbuch') ? 'Mit dem Kursbuch bleibt Zeit für beides.' : 'Die Nacht reicht für eine Sache.', [
+    h('div.station-panel',
+      h('div.station-heading', h('h2', 'Zeit für die Gruppe'), h('span.station-count', `${Math.max(0, actionsLeft)} ${actionsLeft === 1 ? 'Aktion' : 'Aktionen'} frei`)),
+      h('div.cards.two.station-rest',
+        h('button.card.wide', { type: 'button', disabled: used.includes('heal'), onclick: () => { sfx.heal(); go(R.restHeal(r)); } }, h('span.glyph', { html: icon('heart') }), h('span.name', 'Ruhen'), h('span.text', `Alle heilen ${Math.round(p * 100)} % ihrer LP.`), h('span.meta', heals)),
+        h('button.card.wide', { type: 'button', disabled: used.includes('train'), onclick: () => { sfx.select(); go(R.restTrain(r)); } }, h('span.glyph', { html: icon('strength') }), h('span.name', 'Üben'), h('span.text', 'Wählt eine von drei Verbesserungen.'))),
+      teamStrip(r))], [btn('Weiterziehen', () => go(R.leaveRest(r)), 'quiet')]));
 }
 
 // ---------- Karawane ----------
 
 export function shopScreen(r: RunState, go: Go): HTMLElement {
-  const cards = r.shop!.map((it, i) => {
-    const price = h('span.price', { class: r.water < it.price ? 'poor' : '', html: it.sold ? 'verkauft' : `${icon('water')}<b>${it.price}</b>` });
+  const stock = r.shop!;
+  const cards = stock.map((it, i) => {
+    const price = h('span.price', { class: r.water < it.price ? 'poor' : '', html: it.sold ? 'verkauft' : `${icon('water')}<b>${it.price}</b>`, title: it.sold ? 'Verkauft' : `${it.price} Wasser` });
     const off = it.sold || r.water < it.price;
     const buy = () => { sfx.gain(); go(R.buy(r, i)); };
     if (it.kind === 'relic') return relicCard(it.id, buy, price, off);
     if (it.kind === 'upgrade') return upgradeCard(it.id, buy, price, off);
-    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', 'Warme Mahlzeit'), h('span.text', `Alle heilen ${it.amount} LP.`), price);
+    return h('button.card.rel', { type: 'button', onclick: buy, disabled: off, 'data-shop-kind': 'heal' }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', 'Warme Mahlzeit'), h('span.text', `Alle heilen ${it.amount} LP.`), price);
   });
-  return withArt('screen/shop/art', shell('shop', r, 'Karawane', 'Hier zahlt man in Wasser.', [h('div.cards.many', ...cards), teamStrip(r)], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]));
+  const shelf = (kind: R.ShopItem['kind'], label: string) => {
+    const entries = stock.map((item, index) => ({item,index})).filter(({item}) => item.kind === kind);
+    return entries.length ? h('section.station-shelf', { 'aria-label': label },
+      h('div.station-heading', h('h2', label), h('span.station-count', `${entries.filter(({item}) => !item.sold).length}/${entries.length} verfügbar`)),
+      h('div.market-goods', ...entries.map(({ index }) => cards[index]!))) : null;
+  };
+  return withArt('screen/shop/art', shell('shop', r, 'Marktplatz', 'Hier zahlt man in Wasser.', [
+    h('div.station-panel.market-panel', h('div.market-stock', h('span', 'DEIN VORRAT'), water(r)),
+      shelf('relic', 'Fundstücke'), shelf('upgrade', 'Techniken'), shelf('heal', 'Versorgung'), teamStrip(r))], [btn('Weiterziehen', () => go(R.leaveShop(r)), 'main')]));
 }
 
 // ---------- Ereignis ----------

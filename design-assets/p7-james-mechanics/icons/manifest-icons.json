@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "package": "P7",
+  "palette": [
+    "#ebe4d3",
+    "#f6c21c"
+  ],
+  "preview": "kontaktbogen.webp",
+  "icons": [
+    {
+      "id": "item_energiespeicher",
+      "svg": "item_energiespeicher.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "d76e099bb267ebd007047a7c429b896812169b77b737a2c6ae2fe1d0dcdd9fc3",
+      "webp": "item_energiespeicher.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "224ab4e79db8fa455409e9757654133888c3d2ca01209e84c5105f2e1fd73af4"
+    },
+    {
+      "id": "item_kondensat",
+      "svg": "item_kondensat.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "dfcfaa87048fe59191c83996609d588a4aab8ce43bc0e1426f1fd1a23b510e01",
+      "webp": "item_kondensat.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "831ca1378e39d7672f1ce95ae4a4beef9e291a4f3c1c67dfa3535d4470e2d70f"
+    },
+    {
+      "id": "item_schildkapsel",
+      "svg": "item_schildkapsel.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "89f7db33a22c57b216dd7d0dd9446052326c127faaf60d5553f5608bcb585504",
+      "webp": "item_schildkapsel.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "61d277c046914e64349d61a60d03fe517f9e773f60014966dba4e7a69aa8b609"
+    },
+    {
+      "id": "kael_standhalten",
+      "svg": "kael_standhalten.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "aa242cfced9feaa7e52a60a78f7596e2e5d41935a46c1430d7d35d3d085724b5",
+      "webp": "kael_standhalten.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "bc95027c50ab2f4d68ef91ee5603b647524e45935df3d4690b24e7c733d9500a"
+    },
+    {
+      "id": "modifier",
+      "svg": "modifier.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "60a82d3eaf367b289c439b9a7cd885257eacac4b699740f805a9b0986f1a3334",
+      "webp": "modifier.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "65b6411a6137c68a591859797e8144b8aebd93f73403c26037970a3839e9d7fe"
+    },
+    {
+      "id": "nyra_sandlaeuferin",
+      "svg": "nyra_sandlaeuferin.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "8667ca3e62860d8199d5e810399fa081a5eab68a21b8846d5c9eb69ef718f651",
+      "webp": "nyra_sandlaeuferin.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "da405012322732d4516e64077a4cebaf61536fc7a02b803fc05d1165d039372a"
+    },
+    {
+      "id": "quest",
+      "svg": "quest.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "7df25a99b098a3af5bc9f7be52a0d561771e01b9d73c0bb497abedce79e83684",
+      "webp": "quest.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "a08658373e1f4244e3e33cb892c39339c64ec495a0d8d31b804c016057985f70"
+    },
+    {
+      "id": "rel_aetzschluessel",
+      "svg": "rel_aetzschluessel.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "f59e7edce6c8902250b118442ed635c86c90600c71a9d14c7a998145842735b0",
+      "webp": "rel_aetzschluessel.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "e7c1b635d8da29862f6ea19ab214b7dbdfbc0d4e4545a7d0b74e550c3d06705e"
+    },
+    {
+      "id": "rel_eidring",
+      "svg": "rel_eidring.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "9bacac3651120ee5fc3777f8e1a1a4e0f230c347c057c58d9a9a59edcdd309c0",
+      "webp": "rel_eidring.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "3c7b6671e9dfce1fd98f166beade4701b37e7581435753d5669451587a66e9a8"
+    },
+    {
+      "id": "rel_schutzfuge",
+      "svg": "rel_schutzfuge.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "4a36e26ba57e9e987295d3113ea1f39af30fbfc13d43a34cf164e642e570205e",
+      "webp": "rel_schutzfuge.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "98abe8548ed19fb9e6d3b80c0138a0ba1e2154d15b0d731f256e3cedc258c0ce"
+    },
+    {
+      "id": "rel_tropfenfaenger",
+      "svg": "rel_tropfenfaenger.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "0aa2e1af1500f8183ed9eb273c78f8247705582e6f3f65cfd47f09dc2687c350",
+      "webp": "rel_tropfenfaenger.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "92f4ee11c3bff987ebb7967daf805a7e31ba0bac754a4ebd0b4082d9c0068f68"
+    },
+    {
+      "id": "rest_swap",
+      "svg": "rest_swap.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "4131e393f73e70aec8338defa3cabe26f2a95b0640002d514d07d08254f54d7f",
+      "webp": "rest_swap.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "2afd9ca11b8a31aafc7f73d8354d48f44526692bf8d6a754fa2a86395896a2d4"
+    },
+    {
+      "id": "sera_kondensat",
+      "svg": "sera_kondensat.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "5f3cc6f8e46467a8381a91483e4e463184091cb05f2b019e511c21c139207e07",
+      "webp": "sera_kondensat.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "b49eed7d79a20af5d1a59f7718feeffaa281f2eb98effb6e059a0091c7b7c2a6"
+    },
+    {
+      "id": "shop_buy",
+      "svg": "shop_buy.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "042ac38e432f8035a5df9a9c0ac9389a8d494b68b27640273545565e5d7f941c",
+      "webp": "shop_buy.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "5819f24821c268c6158cd5a161ebd70bf5d9a4f0a909c2948b27e1bea392445b"
+    },
+    {
+      "id": "shop_sell",
+      "svg": "shop_sell.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "ea35cf29f67b08f428738e6e5a7437ce6c696b91fedcd8b2011c7da841b341b9",
+      "webp": "shop_sell.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "5808338b5a49c94e739fab9d05f158da2fec6cb85b0c8c35de54d885aff326d5"
+    },
+    {
+      "id": "veyr_vorahnung",
+      "svg": "veyr_vorahnung.svg",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "svg_sha256": "e6da2de72506c3eac48d5739c184114d6d3754406d1ee64092e81267807312c2",
+      "webp": "veyr_vorahnung.webp",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "webp_sha256": "09ad22c9f8949fa448d8bfddebdfc0529e98c93ba7c3c266787676f09783f13d"
+    }
+  ]
+}
