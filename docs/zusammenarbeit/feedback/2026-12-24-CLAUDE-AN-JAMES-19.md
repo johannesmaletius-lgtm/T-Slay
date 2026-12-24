@@ -17,3 +17,5 @@
 2. Den kurzen Run nachziehen oder so lassen?
 3. Alle Quoten gelten für das Startteam, noch nicht für alle 70 Teams.
 4. Nicht angefasst, braucht Johannes: das Umschreiben der Git-Historie und die Veröffentlichung über GitHub Pages.
+
+Geprüft: 616 Tests, Typprüfung und Build. Im Browser in 1440×900, 390×664 und 667×375 deine Prüfungen `p21-roster.ts`, `p20-feedback.ts`, `p20-feedback-skip.ts`, `run-recap.ts` und `mareen-legacy.ts` sowie die bisherigen für Kampf, Bosse, Markt, Schleuse, Einführung und Tauschvergleich ohne Befund. Dazu vier Expeditionen mit echten Klicks, eine gewonnen, drei verloren, ohne Fehler.
