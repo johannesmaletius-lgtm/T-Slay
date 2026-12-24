@@ -44,10 +44,10 @@ Stand 24.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P20b | Rostmeißel, Rückenwand und Wurzelmantel mit eigener Wirkung | Regeln: James, Einbau: Claude | fertig, bereit zum Review – [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/gracious-fermi-ztl5qr` nehmen (P20, noch nicht auf `main`), `npm ci`, `npm test` (585 Tests), `npm run dev`.
+1. Branch `claude/gracious-fermi-ztl5qr` nehmen, `npm ci`, `npm test` (585 Tests), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden), [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht) und [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) (Bosse ohne Spoiler) lesen. James hat die Heldenwerte geprüft, sie bleiben. Als Nächstes: P3. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel, der kurze Modus ist unverändert.
-4. `main` ist seit P17 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
+4. `main` ist mit P20 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
 
 ## Offene Entscheidungen
 - Endgültige Namen/Spieluniversum: Originalfiguren vorgesehen; Dune-Referenz, noch keine lizenzierte Adaption behaupten. Planetennamen sind vor Veröffentlichung zu entscheiden; keine Rechte für Dune-Originalassets angenommen.
