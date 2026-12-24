@@ -71,10 +71,12 @@ await Promise.all(sizes.map(async ([w, h]) => {
     await p.reload(); await p.waitForTimeout(250); await press('text=Weiterspielen'); await p.locator('.battle').waitFor(); await p.waitForTimeout(350);
     const saved = () => p.evaluate(() => localStorage.getItem('tslay.run')), before = await saved();
     if (!(await p.locator('.brief-effects').first().isVisible()) || await p.locator('.skill .desc').first().isVisible()) bad(`${at}: startet nicht ruhig`);
-    const srcs: string[] = await p.locator('.unit .idle, .pick .portrait img').evaluateAll((l: HTMLImageElement[]) => l.map((e) => (e.naturalWidth ? e.getAttribute('src')! : `fehlt ${e.src}`)));
-    if (srcs.some((x) => x.startsWith('fehlt') || x.includes('-color') !== (act < 2))) bad(`${at}: falsches Licht ${srcs.join(' ')}`);
+    const art = await p.locator('.unit .idle, .unit .pose, .pick .portrait img').evaluateAll((l: HTMLImageElement[]) => l.map((e) => ({ src: e.getAttribute('src')!, loaded: !!e.naturalWidth, filter: getComputedStyle(e).filter })));
+    const suffix = act < 2 ? '-day.webp' : '-ink.webp';
+    if (art.some((x) => !x.loaded || !x.src.endsWith(suffix))) bad(`${at}: falsches Licht ${art.map((x) => x.src).join(' ')}`);
+    if (art.some((x) => act === 1 ? !x.filter.includes('sepia(0.96)') : x.filter !== 'none')) bad(`${at}: falscher Figurenfilter`);
     // Das Licht fällt auf Figuren, nie auf Zeichen und Knöpfe.
-    const tinted: string[] = await p.locator('.hud svg, .top svg, .tag svg, .plate svg').evaluateAll((l: Element[]) => l.filter((e) => { for (let x: Element | null = e; x; x = x.parentElement) if (/sepia|hue-rotate/.test(getComputedStyle(x).filter)) return true; return false; }).map((e) => e.closest('button, .tag, .plate')?.className ?? '?'));
+    const tinted: string[] = await p.locator('.hud svg, .top svg, .tag svg, .plate svg').evaluateAll((l: Element[]) => l.filter((e) => { for (let x: Element | null = e; x; x = x.parentElement) if (/sepia|hue-rotate|grayscale/.test(getComputedStyle(x).filter)) return true; return false; }).map((e) => e.closest('button, .tag, .plate')?.className ?? '?'));
     if (tinted.length) bad(`${at}: Zeichen eingefärbt: ${[...new Set(tinted)].join(', ')}`);
     for (const mode of ['ruhig', 'ausführlich']) {
       for (const id of team) {

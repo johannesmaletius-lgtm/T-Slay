@@ -7,17 +7,18 @@ import { marenFigures } from './figures-maren';
 import { sahrFigures } from './figures-sahr';
 import { noctumFigures } from './figures-noctum';
 
-interface Pose { path: string; colorPath?: string; x: number; y: number; w: number; h: number }
-export interface AssetEntry { path: string; colorPath?: string; w: number; h: number; pose?: Pose }
+interface WorldPaths { path: string; colorPath?: string; dayPath?: string; inkPath?: string }
+interface Pose extends WorldPaths { x: number; y: number; w: number; h: number }
+export interface AssetEntry extends WorldPaths { w: number; h: number; pose?: Pose }
 const assets = manifest as Record<string, AssetEntry>;
 type ArtWorld = 'title' | 'maren' | 'sahr' | 'noctum';
 let artWorld: ArtWorld = 'title';
 /**
- * Licht der Welt: Mareen und Sahr zeigen die Figuren in ihren eigenen Farben, das Wüstengold kommt per CSS dazu.
- * Noctum und der Titel behalten den Druck in Tinte und Knochen. Fehlt eine Farbfassung, bleibt der Druck.
+ * Mareen zeigt die echten Originalfarben, Sahr dieselben Figuren im gelben Wüstenlicht.
+ * Noctum nutzt ein eigenes dunkles Pixelraster. Der Titel und alte Assets bleiben im bisherigen Look.
  */
 export const setArtWorld = (world: ArtWorld): void => { artWorld = world; };
-const artPath = (a: { path: string; colorPath?: string }): string => ((artWorld === 'maren' || artWorld === 'sahr') && a.colorPath) || a.path;
+const artPath = (a: WorldPaths): string => artWorld === 'maren' || artWorld === 'sahr' ? a.dayPath ?? a.colorPath ?? a.path : artWorld === 'noctum' ? a.inkPath ?? a.path : a.path;
 /** Bild zu einer logischen ID, erzeugt von `npm run assets`. */
 export const assetUrl = (id: string): string | null => (assets[id] ? `./assets/${artPath(assets[id])}` : null);
 
@@ -28,7 +29,14 @@ export const setIllustrated = (on: boolean): void => { illustrated = on; };
 const lookOf = (id: string): string => (assets[`enemy/${id}/idle-01`] ? id : enemyById[id]?.look ?? id);
 const bitmap = (id: string): AssetEntry | undefined => (illustrated ? assets[`hero/${id}/idle-01`] ?? assets[`enemy/${lookOf(id)}/idle-01`] ?? assets[lookOf(id)] : undefined);
 /** Hintergrund eines Bosskampfs, mit oder ohne getrennt bewegliche Teile. Ein Boss mit eigener Arena bringt sie mit. */
-export const arenaUrl = (world: string, boss: string): string | null => (illustrated ? assetUrl(`boss/${boss}/arena`) ?? assetUrl(`boss/${world}/body`) ?? assetUrl(`boss/${world}/arena`) : null);
+export const arenaUrl = (world: string, boss: string): string | null => {
+  if (!illustrated) return null;
+  const own = assetUrl(`boss/${boss}/arena`);
+  if (own) return own;
+  // Der Wüstenschatten ist selbst die riesige Kulisse, nicht der Hintergrund anderer Sahr-Bosse.
+  if (world === 'sahr' && !boss.startsWith('wuestenschatten')) return null;
+  return assetUrl(`boss/${world}/body`) ?? assetUrl(`boss/${world}/arena`);
+};
 
 /** Lädt im Voraus, damit im Kampf nichts nachploppt. */
 export function preload(ids: string[]): void {

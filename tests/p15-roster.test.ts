@@ -143,6 +143,6 @@ describe('Zusammenspiel über Fraktionen hinweg', () => {
     expect(hero(play(s, 'sera_clean', 'nyra').state, 'nyra').jam).toBe(false);
   });
   test('Vorahnung gehört nur Veyr, das zeigt der Kampf auch nur bei Veyr an', () => {
-    expect(Object.values(skillById).filter((x) => x.effects.some((e) => e.type === 'foresee')).map((x) => ownerOf[x.id])).toEqual(['veyr']);
+    expect([...new Set(Object.values(skillById).filter((x) => x.effects.some((e) => e.type === 'foresee')).map((x) => ownerOf[x.id]))]).toEqual(['veyr']);
   });
 });

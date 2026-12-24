@@ -80,7 +80,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
     } else if (step.id === 'karte') await press(p, '.node.open');
     else if (step.id === 'belohnung') await press(p, '[data-boon]');
     else if (step.id === 'fund') { await press(p, '[data-relic]'); await p.waitForTimeout(420); await press(p, '[data-mod]'); }
-    else if (step.id === 'markt') { if (await p.locator('[data-shelf]:visible').count()) await layout(p, 'Markt'); await press(p, '.market-goods:visible .card:not(:disabled)'); if (await p.locator('.card.sure').count()) await press(p, '.card.sure'); }
+    else if (step.id === 'markt') { if (await p.locator('[data-shelf]:visible').count()) await layout(p, 'Markt'); await press(p, '.market-goods:visible .card:not(:disabled)'); if (await p.locator('dialog.swap-dialog[open]').count()) { await p.waitForTimeout(300); await press(p, '.swap-confirm'); } else if (await p.locator('.card.sure').count()) await press(p, '.card.sure'); }
     else if (step.id === 'lager') await press(p, '.station-rest .card');
     else await press(p, '[data-contract]');
     await p.waitForTimeout(150);

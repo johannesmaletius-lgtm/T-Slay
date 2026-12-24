@@ -36,7 +36,7 @@ for (const [name, w, h] of [['gross', 1440, 900], ['handy', 390, 844]] as const)
   check((await tab()) === 'finds', 'mit genug Wasser liegen die Fundstücke offen');
   await p.click('[data-shelf=skills]');
   const goods = await p.locator('.card:visible').count();
-  await p.click('.card[data-skill-card]:visible'); await p.waitForTimeout(500);
+  await p.click('.card[data-skill-card]:visible'); await p.waitForTimeout(300); await p.click('.swap-confirm'); await p.waitForTimeout(500);
   check((await now()).learned?.length === 1, 'Fähigkeit nicht gelernt');
   check((await tab()) === 'skills', 'Reiter springt nach dem Kauf');
   check((await p.locator('.card:visible').count()) === goods && (await p.locator('.card[data-skill-card]:visible:disabled').count()) === 1, 'gekaufte Karte bleibt nicht blass liegen');

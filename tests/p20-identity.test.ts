@@ -1,0 +1,16 @@
+import {describe,expect,test} from 'vitest';import {createBattle,endRound,useSkill,previewAction,legalTargets} from '../src/core/battle';import {ownerOf} from '../src/content/heroes';import type {BattleState,EnemyDef} from '../src/core/types';
+const ids=['kael','nyra','veyr','sera','ilyan','rask','talia','zahir'];
+const dummy=(id:string):EnemyDef=>({id,name:id,maxHp:100,tier:'normal',script:[{kind:'attack',damage:10}],line:''});
+const fixture=(skill:string):BattleState=>{const h=ownerOf[skill]!;return createBattle({seed:321,team:[h,...ids.filter(x=>x!==h).slice(0,3)],learned:[skill],enemies:[dummy('probe1'),dummy('probe2')]}).state};
+const play=(s:BattleState,id:string,targetId='e0')=>{const a={actorId:ownerOf[id]!,skillId:id,targetId};const r=useSkill(s,a);expect(r.ok,id).toBe(true);expect(previewAction(s,a).after).toEqual(r.state);return r.state!};
+const hero=(s:BattleState,id:string)=>s.heroes.find(h=>h.uid===id)!;
+describe('P20 acht unterschiedliche Signaturen',()=>{
+ test('Kael baut erst den Schild auf und zieht dann den angekündigten Angriff',()=>{let s=fixture('kael_schildtausch');s.heroes.forEach(h=>h.block=0);s=play(s,'kael_schildtausch');expect(hero(s,'kael').block).toBe(8);expect(s.enemies[0]!.intent).toMatchObject({kind:'attack',targetId:'kael'});});
+ test('Nyra hinterlässt die Marke auf Überlebenden und refundiert nur einen besiegten Gegner',()=>{const s=fixture('nyra_nachtklinge');s.enemies[0]!.marked=true;const x=play(s,'nyra_nachtklinge');expect(x.enemies[0]!.marked).toBe(true);expect(x.energy).toBe(s.energy-1);s.enemies[0]!.hp=1;const y=play(s,'nyra_nachtklinge');expect(y.enemies[0]!.hp).toBe(0);expect(y.energy).toBe(s.energy);});
+ test('Veyr sieht vor dem Treffer den Fall voraus',()=>{const s=fixture('veyr_phasenriss');s.enemies[0]!.hp=1;const n=play(s,'veyr_phasenriss');expect(n.flags.vorahnung).toBe(1);expect(endRound(n).state.energy).toBe(n.maxEnergy+1);});
+ test('Sera investiert zwei Energie in eine einmalige Rückgabe von drei',()=>{const s=fixture('sera_quellspiegel');const n=play(s,'sera_quellspiegel');expect(n.energy).toBe(s.energy+1);expect(n.enemies[0]!.hp).toBe(98);});
+ test('Ilyan schützt sich und den schwächsten anderen Helden beim Angriff',()=>{const s=fixture('ilyan_nadelwurf');hero(s,'kael').hp=1;const n=play(s,'ilyan_nadelwurf');expect(hero(n,'ilyan').block).toBe(2);expect(hero(n,'kael').block).toBe(3);});
+ test('Rask bricht neun Block, bleibt indirekt und lässt die Marke stehen',()=>{const s=fixture('rask_schmelzkern');Object.assign(s.enemies[0]!,{block:9,marked:true});const n=play(s,'rask_schmelzkern');expect(n.enemies[0]).toMatchObject({block:0,hp:95,marked:true});});
+ test('Talia trifft eine ganze Gruppe und markiert Überlebende für den nächsten Helden',()=>{const s=fixture('talia_samenwind');s.enemies[0]!.hp=1;const n=play(s,'talia_samenwind');expect(n.enemies[0]!.hp).toBe(0);expect(n.enemies[1]).toMatchObject({hp:99,marked:true});});
+ test('Zahir sperrt Nichtangreifer als Ziel aus, schwächt vorher den echten Angriff',()=>{const s=fixture('zahir_siegelstoss');s.enemies[1]!.intent={kind:'block',amount:3};expect(legalTargets(s,'zahir_siegelstoss')).toEqual(['e0']);const n=play(s,'zahir_siegelstoss');expect(n.enemies[0]!.intent).toMatchObject({kind:'attack',damage:8});expect(n.enemies[0]!.hp).toBe(96);});
+});

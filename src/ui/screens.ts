@@ -27,6 +27,7 @@ import { stationArtId, worldVisuals } from './art/world-visuals';
 import { h } from './dom';
 import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
+import { openSwapComparison, swapComparison, swapHelp, swapLoss, swapMini } from './skill-compare';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
 import { blessingPrice, bookEntry, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, tell } from './text';
 import type { Meta } from './meta';
@@ -89,7 +90,7 @@ const side = (cls: string, label: string, text: string, meta: string) => h('span
 /** Jetzt und Danach, beide vollständig. Nachteile tragen Minus oder „Entfällt“, nie nur eine andere Farbe. */
 const versus = (now: SkillDef, next: SkillDef): HTMLElement => h('span.versus',
   side('now', `Jetzt: ${now.name}`, describeSkill(now), skillMeta(now)),
-  side('next', 'Danach', describeSkill(next), skillMeta(next)),
+  side('next', `Danach: ${next.name}`, describeSkill(next), skillMeta(next)),
   h('span.changes', ...skillChanges(now, next).map((c) => h('i', { class: c.good ? 'gain' : 'loss' }, c.text))));
 
 /** Eine Verbesserung, verglichen mit der Fähigkeit, wie sie gerade ist. Verkauftes zeigt weiter den Stand vor dem Kauf. */
@@ -104,26 +105,22 @@ function upgradeCard(r: RunState, id: string, onclick: () => void, extra?: Node,
 
 const ownerTag = (heroId: string) => h('span.owner', portraitEl(heroId), h('span', heroById[heroId]!.displayName));
 
-/** Lernbare Fähigkeit. Sagt auch, was beim Tausch verloren geht. */
-function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, disabled = false): HTMLElement {
-  const a = altById[id]!, swap = R.swapPreview(r, id);
-  // Beute und Markt können veralten: Dort ist die Technik schon ausgerüstet oder der Held nicht dabei.
-  if (!swap || (swap.back && r.screen !== 'learn')) return h('button.card', { type: 'button', disabled: true, 'data-skill-card': id, ...help(a.name, swap ? HAVE : GONE) }, ownerTag(a.hero), h('span.glyph', { html: icon(id) }), h('span.name', a.name), h('span.lost', swap ? HAVE : GONE), extra ?? null);
-  const { off, on, back } = swap, now = resolveSkill(on, {})!, up = r.upgrades[off], mod = r.mods?.[off];
-  const gone = [up && upgradeById[`${off}_${up}`]?.name, mod && modById[mod]?.name].filter(Boolean), lost = gone.length ? `${gone.join(' und ')} ${gone.length > 1 ? 'gehen' : 'geht'} verloren` : '';
-  const old = resolveSkill(off, r.upgrades)!;
-  // Geht etwas Verdientes verloren, braucht der Tausch zwei Tipps auf dieselbe Karte.
-  const warn = (sure: boolean) => sure ? `Nochmal tippen, ${lost}` : lost;
-  const lostEl = lost ? h('span.lost', warn(false)) : null;
-  const card = h('button.card', { type: 'button', disabled, 'data-skill-card': on, 'data-lost': lost || undefined, ...help(now.name, 'Techniktausch (nicht automatisch stärker).\n\n' + comparisonHelp(old, now) + (lost ? '\n\n' + lost : '')), onclick: () => {
-    if (!lost || card.classList.contains('sure')) return onclick();
-    card.closest('.content')?.querySelectorAll<HTMLElement>('.card.sure').forEach((x) => { x.classList.remove('sure'); x.querySelector('.lost')!.textContent = x.dataset.lost!; });
-    card.classList.add('sure');
-    lostEl!.textContent = warn(true);
-    sfx.tap();
+/** Browse before swapping. Clicking a card opens a dedicated comparison; no action yet. */
+function skillCard(r: RunState, id: string, onclick: () => void, extra?: Node, disabled = false, sold = false): HTMLElement {
+  const a = altById[id]!, x = swapComparison(r, id);
+  // A sold card cannot reconstruct the old slot from today's state. Never show a fictitious comparison.
+  const why = sold ? 'Schon gekauft' : !x ? GONE : x.back && r.screen !== 'learn' ? HAVE : '';
+  if (why || !x) return h('button.card', { type: 'button', disabled: true, 'data-skill-card': id, ...help(a.name, why) }, ownerTag(a.hero), h('span.glyph', { html: icon(id) }), h('span.name', a.name), h('span.lost', why), extra ?? null);
+  const loss = swapLoss(x);
+  const price = extra instanceof HTMLElement ? extra.querySelector('b')?.textContent : null;
+  const action = r.screen === 'shop' && price ? `Tauschen · ${price} Wasser` : r.screen === 'learn' ? 'Tauschen · 1 Lageraktion' : 'Tausch bestätigen';
+  const card = h('button.card.swap-card', { type: 'button', disabled, 'data-skill-card': x.next.id, ...help(x.next.name, swapHelp(x)), onclick: () => {
+    const screen = card.closest<HTMLElement>('.screen');
+    if (screen) { sfx.tap(); openSwapComparison(screen, card, x, onclick, action); }
   } },
-    ownerTag(a.hero), h('span.glyph', { html: icon(on) }), h('span.name', now.name), h('span.was', back ? 'Tausch zurück' : 'Neue Technik im Tausch'),
-    versus(old, now), lostEl, extra ?? null);
+    ownerTag(a.hero), h('span.glyph', { html: icon(x.next.id) }), h('span.name', x.next.name),
+    h('span.was', `${x.back ? 'Tausch zurück' : 'Neue Technik im Tausch'} · Platz ${x.slot}`),
+    swapMini(x), loss ? h('span.lost', `Entfällt: ${loss}`) : null, h('span.swap-open', 'Vergleich ansehen ›'), extra ?? null);
   return card;
 }
 
@@ -307,12 +304,12 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
     ? r.items!.map((id, i) => itemCard(id, () => { sfx.gain(); go(R.takeItem(r, i)); }, undefined, false, `gebt ihr für ${itemById[w.item!]!.name}`))
     : [itemCard(w.item!, () => { sfx.gain(); go(R.takeItem(r)); })]))));
   else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('p.sub', 'Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'), h('div.cards', ...w.mods!.map((m, i) => modCard(r, m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
-  else if (step === 'boons') body.push(h('div.group', h('h2', w.boons.some((b) => b.kind === 'item' || b.kind === 'water') ? (w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit') : w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
+  else if (step === 'boons') body.push(h('div.group', h('h2', w.practiceSwap ? 'Neue Technik? (freiwillig)' : w.boons.some((b) => b.kind === 'item' || b.kind === 'water') ? (w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit') : w.boons.some((b) => b.kind === 'skill') ? (w.extra ? 'Zwei Techniken: verbessern oder tauschen' : 'Eine Technik: verbessern oder tauschen') : w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
     const take = () => { sfx.gain(); go(R.takeBoon(r, i)); };
     return b.kind === 'upgrade' ? upgradeCard(r, b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(r, b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `Höchste LP ${r.maxHp[b.heroId]} → ${r.maxHp[b.heroId]! + b.amount}. Die aktuellen LP steigen mit.`));
   }))));
-  if (step === 'done' && !w.boons.length && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
-  const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: `Ablehnen, +${R.SKIP_WATER} Wasser`, done: 'Weiter' }[step];
+  if (step === 'done' && (w.practiceSwap || !w.boons.length) && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
+  const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: w.practiceSwap ? 'Beibehalten' : `Ablehnen, +${R.SKIP_WATER} Wasser`, done: 'Weiter' }[step];
   const more = boonOpen || !!w.item || !!w.mods;
   const leave = () => go(step === 'relic' && more ? { ...r, reward: { ...w, relicTaken: true } } : step === 'item' && (boonOpen || w.mods) ? R.skipItem(r) : step === 'mods' && boonOpen ? R.takeMod(r) : R.leaveReward(r));
   const cost = R.rerollCost(r), canRoll = step === 'boons' && w.boons.some((b) => b.kind === 'upgrade');
@@ -381,7 +378,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     if (it.kind === 'relic') return relicCard(it.id, buy, price, off);
     if (it.kind === 'upgrade') return upgradeCard(r, it.id, buy, price, off, it.sold);
     // Verkauftes bleibt liegen, wie es angeboten war, auch wenn ihr es inzwischen könnt.
-    if (it.kind === 'skill') return skillCard(it.sold ? { ...r, learned: [], upgrades: {}, mods: {} } : r, it.id, buy, price, off);
+    if (it.kind === 'skill') return skillCard(r, it.id, buy, price, off, it.sold);
     if (it.kind === 'item') return itemCard(it.id, buy, price, off, !it.sold && R.bagFull(r) ? 'Der Beutel ist voll' : undefined);
     return h('button.card.rel', { type: 'button', onclick: buy, disabled: off, 'data-shop-kind': 'heal', ...help(place.meal, `Alle heilen ${it.amount} LP. Preis: ${it.price} Wasser.`) }, h('span.owner', h('span', 'Versorgung')), h('span.glyph', { html: icon('sera_reserve') }), h('span.name', place.meal), h('span.text', `Alle heilen ${it.amount} LP.`), price);
   });

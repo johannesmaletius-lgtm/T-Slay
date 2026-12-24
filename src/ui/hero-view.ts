@@ -26,14 +26,20 @@ export function skillRow(s: SkillDef, note: string | null = null, more: (string 
 /** Handbuchseite eines Helden: je Platz die Starttechnik und alles, was sie ersetzen kann. */
 export function heroPage(id: string, r: R.RunState | null): HTMLElement {
   const x = heroById[id]!, run = r?.team.includes(id) ? r : null;
-  const detail = (skillId: string) => {
+  const detail = (skillId: string, equippedId?: string) => {
     const s = (run && resolveSkill(skillId, run.upgrades)) ?? skillById[skillId]!, on = run && R.equipped(run, skillId), mod = modById[run?.mods?.[skillId] ?? ''];
     const ups = run?.upgrades[skillId] ? [] : upgrades.filter((u) => u.skillId === skillId).map((u) => `${u.name.split(' · ').at(-1)}: ${u.text}`);
-    const row = skillRow(s, on ? 'Ausgerüstet' : null, [...ups, mod ? `Gravur ${mod.name}: ${mod.text}` : null]);
+    const note = on ? 'VORHER · Ausgerüstet' : equippedId ? `Ersetzt: ${resolveSkill(equippedId, run!.upgrades)!.name}` : null;
+    const row = skillRow(s, note, [...ups, mod ? `Gravur ${mod.name}: ${mod.text}` : null]);
     if (on) row.classList.add('on');
     return row;
   };
   return h('article.hero-page', { 'data-hero-page': id }, figureEl(id),
     h('div.hero-head', h('h2.huge', x.displayName), h('p.sub', `${x.role} · ${run?.maxHp[id] ?? x.maxHp} LP`), factionBadge(id, true)),
-    h('div.slots', ...x.skills.map((base, i) => h('section', h('h3', `Platz ${i + 1}`), ...slotOptions(base.id).map(detail)))));
+    h('div.slots', ...x.skills.map((base, i) => {
+      const ids = slotOptions(base.id), equippedId = run ? ids.find((s) => R.equipped(run, s)) : undefined;
+      // The actual equipped version is always the reference at the top, even after repeated swaps.
+      const ordered = equippedId ? [equippedId, ...ids.filter((s) => s !== equippedId)] : ids;
+      return h('section', h('h3', `Platz ${i + 1}`), ...ordered.map((s) => detail(s, equippedId)));
+    })));
 }

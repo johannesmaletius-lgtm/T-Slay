@@ -1,0 +1,86 @@
+{
+  "version": "p20-boss-art-v1",
+  "package": "p20-james-bosses",
+  "scope": "Six original combat sprites, no gameplay changes. Source RGBA PNGs with natural color for world-light import.",
+  "totalSourceBytes": 13368812,
+  "assets": [
+    {
+      "id": "enemy/brutmeister/idle-01",
+      "path": "design-assets/p20-james-bosses/brutmeister.png",
+      "file": "brutmeister.png",
+      "width": 1086,
+      "height": 1448,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 2853539,
+      "sha256": "2083d33528061530b878250e1daafd7fc9ce3849dc5e46bb121bef46fabb1c37",
+      "notes": "Original graphic-novel enemy character art. Source color retained; world palette applied by runtime importer."
+    },
+    {
+      "id": "enemy/brutling/idle-01",
+      "path": "design-assets/p20-james-bosses/brutling.png",
+      "file": "brutling.png",
+      "width": 1086,
+      "height": 1448,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 1057132,
+      "sha256": "d13ac65e7ce2e3088e66bcb8a925b24fbb222d9cb392c6a0f0cf1db290eea4e1",
+      "notes": "Original graphic-novel enemy character art. Source color retained; world palette applied by runtime importer."
+    },
+    {
+      "id": "enemy/stimmweberin/idle-01",
+      "path": "design-assets/p20-james-bosses/stimmweberin.png",
+      "file": "stimmweberin.png",
+      "width": 1086,
+      "height": 1448,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 2077123,
+      "sha256": "c3d83406111b07ca61daefd1308d92c28cbad5df3f0cae1dbd2a1e2aa5f0078b",
+      "notes": "Original graphic-novel enemy character art. Source color retained; world palette applied by runtime importer."
+    },
+    {
+      "id": "enemy/glasstachel/idle-01",
+      "path": "design-assets/p20-james-bosses/glasstachel.png",
+      "file": "glasstachel.png",
+      "width": 1086,
+      "height": 1448,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 1925871,
+      "sha256": "1e9d93173017ca5fc4025fde49294377a5db7df21161d43d457ba0c206e88f8d",
+      "notes": "Original graphic-novel enemy character art. Source color retained; world palette applied by runtime importer."
+    },
+    {
+      "id": "enemy/eisenphoenix/idle-01",
+      "path": "design-assets/p20-james-bosses/eisenphoenix.png",
+      "file": "eisenphoenix.png",
+      "width": 1086,
+      "height": 1448,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 2734085,
+      "sha256": "1227d854da7bf45a891dfb8fecd8947feb2d74e73ea5538ad05a5622addd9554",
+      "notes": "Original graphic-novel enemy character art. Source color retained; world palette applied by runtime importer."
+    },
+    {
+      "id": "enemy/druckorakel/idle-01",
+      "path": "design-assets/p20-james-bosses/druckorakel.png",
+      "file": "druckorakel.png",
+      "width": 1086,
+      "height": 1448,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 2721062,
+      "sha256": "09fde989e5842d7335024fcc1f23c905a92d45c590445d9ef1d15f6bf2381e3c",
+      "notes": "Original graphic-novel enemy character art. Source color retained; world palette applied by runtime importer."
+    }
+  ]
+}

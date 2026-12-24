@@ -31,40 +31,70 @@
  },
  "boss/sahr/claw-left": {
   "path": "boss/sahr/claw-left.webp",
+  "dayPath": "boss/sahr/claw-left-day.webp",
+  "inkPath": "boss/sahr/claw-left-ink.webp",
   "w": 400,
   "h": 322
  },
  "boss/sahr/claw-right": {
   "path": "boss/sahr/claw-right.webp",
+  "dayPath": "boss/sahr/claw-right-day.webp",
+  "inkPath": "boss/sahr/claw-right-ink.webp",
   "w": 400,
   "h": 339
  },
  "enemy/arenachampion/idle-01": {
   "path": "enemy/arenachampion/idle-01.webp",
   "colorPath": "enemy/arenachampion/idle-01-color.webp",
+  "dayPath": "enemy/arenachampion/idle-01-day.webp",
+  "inkPath": "enemy/arenachampion/idle-01-ink.webp",
   "w": 252.5,
   "h": 490
  },
  "enemy/aufseher/idle-01": {
   "path": "enemy/aufseher/idle-01.webp",
   "colorPath": "enemy/aufseher/idle-01-color.webp",
+  "dayPath": "enemy/aufseher/idle-01-day.webp",
+  "inkPath": "enemy/aufseher/idle-01-ink.webp",
   "w": 167.7,
   "h": 425
  },
  "enemy/bluetenmotte/idle-01": {
   "path": "enemy/bluetenmotte/idle-01.webp",
   "colorPath": "enemy/bluetenmotte/idle-01-color.webp",
+  "dayPath": "enemy/bluetenmotte/idle-01-day.webp",
+  "inkPath": "enemy/bluetenmotte/idle-01-ink.webp",
   "w": 219.2,
   "h": 260
+ },
+ "enemy/brutling/idle-01": {
+  "path": "enemy/brutling/idle-01.webp",
+  "colorPath": "enemy/brutling/idle-01-color.webp",
+  "dayPath": "enemy/brutling/idle-01-day.webp",
+  "inkPath": "enemy/brutling/idle-01-ink.webp",
+  "w": 207.7,
+  "h": 175
+ },
+ "enemy/brutmeister/idle-01": {
+  "path": "enemy/brutmeister/idle-01.webp",
+  "colorPath": "enemy/brutmeister/idle-01-color.webp",
+  "dayPath": "enemy/brutmeister/idle-01-day.webp",
+  "inkPath": "enemy/brutmeister/idle-01-ink.webp",
+  "w": 458.6,
+  "h": 560
  },
  "enemy/direktor/idle-01": {
   "path": "enemy/direktor/idle-01.webp",
   "colorPath": "enemy/direktor/idle-01-color.webp",
+  "dayPath": "enemy/direktor/idle-01-day.webp",
+  "inkPath": "enemy/direktor/idle-01-ink.webp",
   "w": 282.7,
   "h": 520,
   "pose": {
    "path": "enemy/direktor/attack-01.webp",
    "colorPath": "enemy/direktor/attack-01-color.webp",
+   "dayPath": "enemy/direktor/attack-01-day.webp",
+   "inkPath": "enemy/direktor/attack-01-ink.webp",
    "x": -29.2,
    "y": -0.3,
    "w": 134.1,
@@ -74,35 +104,63 @@
  "enemy/druckmeister/idle-01": {
   "path": "enemy/druckmeister/idle-01.webp",
   "colorPath": "enemy/druckmeister/idle-01-color.webp",
+  "dayPath": "enemy/druckmeister/idle-01-day.webp",
+  "inkPath": "enemy/druckmeister/idle-01-ink.webp",
   "w": 276.3,
   "h": 425
+ },
+ "enemy/druckorakel/idle-01": {
+  "path": "enemy/druckorakel/idle-01.webp",
+  "colorPath": "enemy/druckorakel/idle-01-color.webp",
+  "dayPath": "enemy/druckorakel/idle-01-day.webp",
+  "inkPath": "enemy/druckorakel/idle-01-ink.webp",
+  "w": 406,
+  "h": 560
  },
  "enemy/duenenlaeufer/idle-01": {
   "path": "enemy/duenenlaeufer/idle-01.webp",
   "colorPath": "enemy/duenenlaeufer/idle-01-color.webp",
+  "dayPath": "enemy/duenenlaeufer/idle-01-day.webp",
+  "inkPath": "enemy/duenenlaeufer/idle-01-ink.webp",
   "w": 304.8,
   "h": 395
+ },
+ "enemy/eisenphoenix/idle-01": {
+  "path": "enemy/eisenphoenix/idle-01.webp",
+  "colorPath": "enemy/eisenphoenix/idle-01-color.webp",
+  "dayPath": "enemy/eisenphoenix/idle-01-day.webp",
+  "inkPath": "enemy/eisenphoenix/idle-01-ink.webp",
+  "w": 392.1,
+  "h": 545
  },
  "enemy/erntekoloss/idle-01": {
   "path": "enemy/erntekoloss/idle-01.webp",
   "colorPath": "enemy/erntekoloss/idle-01-color.webp",
+  "dayPath": "enemy/erntekoloss/idle-01-day.webp",
+  "inkPath": "enemy/erntekoloss/idle-01-ink.webp",
   "w": 415.9,
   "h": 540
  },
  "enemy/flutlotsin/idle-01": {
   "path": "enemy/flutlotsin/idle-01.webp",
   "colorPath": "enemy/flutlotsin/idle-01-color.webp",
+  "dayPath": "enemy/flutlotsin/idle-01-day.webp",
+  "inkPath": "enemy/flutlotsin/idle-01-ink.webp",
   "w": 274.7,
   "h": 460
  },
  "enemy/gezeitenrichter/idle-01": {
   "path": "enemy/gezeitenrichter/idle-01.webp",
   "colorPath": "enemy/gezeitenrichter/idle-01-color.webp",
+  "dayPath": "enemy/gezeitenrichter/idle-01-day.webp",
+  "inkPath": "enemy/gezeitenrichter/idle-01-ink.webp",
   "w": 361.8,
   "h": 520,
   "pose": {
    "path": "enemy/gezeitenrichter/attack-01.webp",
    "colorPath": "enemy/gezeitenrichter/attack-01-color.webp",
+   "dayPath": "enemy/gezeitenrichter/attack-01-day.webp",
+   "inkPath": "enemy/gezeitenrichter/attack-01-ink.webp",
    "x": -4.1,
    "y": 0,
    "w": 102.4,
@@ -112,107 +170,151 @@
  "enemy/glasskorpion/idle-01": {
   "path": "enemy/glasskorpion/idle-01.webp",
   "colorPath": "enemy/glasskorpion/idle-01-color.webp",
+  "dayPath": "enemy/glasskorpion/idle-01-day.webp",
+  "inkPath": "enemy/glasskorpion/idle-01-ink.webp",
   "w": 387.6,
   "h": 340
+ },
+ "enemy/glasstachel/idle-01": {
+  "path": "enemy/glasstachel/idle-01.webp",
+  "colorPath": "enemy/glasstachel/idle-01-color.webp",
+  "dayPath": "enemy/glasstachel/idle-01-day.webp",
+  "inkPath": "enemy/glasstachel/idle-01-ink.webp",
+  "w": 368.8,
+  "h": 500
  },
  "enemy/hafenbastion/idle-01": {
   "path": "enemy/hafenbastion/idle-01.webp",
   "colorPath": "enemy/hafenbastion/idle-01-color.webp",
+  "dayPath": "enemy/hafenbastion/idle-01-day.webp",
+  "inkPath": "enemy/hafenbastion/idle-01-ink.webp",
   "w": 318.5,
   "h": 435
  },
  "enemy/hofgardist/idle-01": {
   "path": "enemy/hofgardist/idle-01.webp",
   "colorPath": "enemy/hofgardist/idle-01-color.webp",
+  "dayPath": "enemy/hofgardist/idle-01-day.webp",
+  "inkPath": "enemy/hofgardist/idle-01-ink.webp",
   "w": 322.8,
   "h": 415
  },
  "enemy/klammer/idle-01": {
   "path": "enemy/klammer/idle-01.webp",
   "colorPath": "enemy/klammer/idle-01-color.webp",
+  "dayPath": "enemy/klammer/idle-01-day.webp",
+  "inkPath": "enemy/klammer/idle-01-ink.webp",
   "w": 390.1,
   "h": 410
  },
  "enemy/klippenwaechter/idle-01": {
   "path": "enemy/klippenwaechter/idle-01.webp",
   "colorPath": "enemy/klippenwaechter/idle-01-color.webp",
+  "dayPath": "enemy/klippenwaechter/idle-01-day.webp",
+  "inkPath": "enemy/klippenwaechter/idle-01-ink.webp",
   "w": 420.7,
   "h": 440
  },
  "enemy/konvoidrohne/idle-01": {
   "path": "enemy/konvoidrohne/idle-01.webp",
   "colorPath": "enemy/konvoidrohne/idle-01-color.webp",
+  "dayPath": "enemy/konvoidrohne/idle-01-day.webp",
+  "inkPath": "enemy/konvoidrohne/idle-01-ink.webp",
   "w": 402.7,
   "h": 300
  },
  "enemy/lichtschneider/idle-01": {
   "path": "enemy/lichtschneider/idle-01.webp",
   "colorPath": "enemy/lichtschneider/idle-01-color.webp",
+  "dayPath": "enemy/lichtschneider/idle-01-day.webp",
+  "inkPath": "enemy/lichtschneider/idle-01-ink.webp",
   "w": 179,
   "h": 425
  },
  "enemy/musterleser/idle-01": {
   "path": "enemy/musterleser/idle-01.webp",
   "colorPath": "enemy/musterleser/idle-01-color.webp",
+  "dayPath": "enemy/musterleser/idle-01-day.webp",
+  "inkPath": "enemy/musterleser/idle-01-ink.webp",
   "w": 238.3,
   "h": 435
  },
  "enemy/nebellaeufer/idle-01": {
   "path": "enemy/nebellaeufer/idle-01.webp",
   "colorPath": "enemy/nebellaeufer/idle-01-color.webp",
+  "dayPath": "enemy/nebellaeufer/idle-01-day.webp",
+  "inkPath": "enemy/nebellaeufer/idle-01-ink.webp",
   "w": 292.2,
   "h": 420
  },
  "enemy/nebelschleuser/idle-01": {
   "path": "enemy/nebelschleuser/idle-01.webp",
   "colorPath": "enemy/nebelschleuser/idle-01-color.webp",
+  "dayPath": "enemy/nebelschleuser/idle-01-day.webp",
+  "inkPath": "enemy/nebelschleuser/idle-01-ink.webp",
   "w": 151.5,
   "h": 390
  },
  "enemy/pikenier/idle-01": {
   "path": "enemy/pikenier/idle-01.webp",
   "colorPath": "enemy/pikenier/idle-01-color.webp",
+  "dayPath": "enemy/pikenier/idle-01-day.webp",
+  "inkPath": "enemy/pikenier/idle-01-ink.webp",
   "w": 320.8,
   "h": 405
  },
  "enemy/relaiswaechter/idle-01": {
   "path": "enemy/relaiswaechter/idle-01.webp",
   "colorPath": "enemy/relaiswaechter/idle-01-color.webp",
+  "dayPath": "enemy/relaiswaechter/idle-01-day.webp",
+  "inkPath": "enemy/relaiswaechter/idle-01-ink.webp",
   "w": 189.7,
   "h": 300
  },
  "enemy/salzsammler/idle-01": {
   "path": "enemy/salzsammler/idle-01.webp",
   "colorPath": "enemy/salzsammler/idle-01-color.webp",
+  "dayPath": "enemy/salzsammler/idle-01-day.webp",
+  "inkPath": "enemy/salzsammler/idle-01-ink.webp",
   "w": 286.4,
   "h": 435
  },
  "enemy/samenhueterin/idle-01": {
   "path": "enemy/samenhueterin/idle-01.webp",
   "colorPath": "enemy/samenhueterin/idle-01-color.webp",
+  "dayPath": "enemy/samenhueterin/idle-01-day.webp",
+  "inkPath": "enemy/samenhueterin/idle-01-ink.webp",
   "w": 221.4,
   "h": 420
  },
  "enemy/sandglasmotte/idle-01": {
   "path": "enemy/sandglasmotte/idle-01.webp",
   "colorPath": "enemy/sandglasmotte/idle-01-color.webp",
+  "dayPath": "enemy/sandglasmotte/idle-01-day.webp",
+  "inkPath": "enemy/sandglasmotte/idle-01-ink.webp",
   "w": 236.4,
   "h": 310
  },
  "enemy/schichtlaeufer/idle-01": {
   "path": "enemy/schichtlaeufer/idle-01.webp",
   "colorPath": "enemy/schichtlaeufer/idle-01-color.webp",
+  "dayPath": "enemy/schichtlaeufer/idle-01-day.webp",
+  "inkPath": "enemy/schichtlaeufer/idle-01-ink.webp",
   "w": 183,
   "h": 410
  },
  "enemy/schildkommandant/idle-01": {
   "path": "enemy/schildkommandant/idle-01.webp",
   "colorPath": "enemy/schildkommandant/idle-01-color.webp",
+  "dayPath": "enemy/schildkommandant/idle-01-day.webp",
+  "inkPath": "enemy/schildkommandant/idle-01-ink.webp",
   "w": 328,
   "h": 500,
   "pose": {
    "path": "enemy/schildkommandant/attack-01.webp",
    "colorPath": "enemy/schildkommandant/attack-01-color.webp",
+   "dayPath": "enemy/schildkommandant/attack-01-day.webp",
+   "inkPath": "enemy/schildkommandant/attack-01-ink.webp",
    "x": -11.4,
    "y": 23.3,
    "w": 129.6,
@@ -222,53 +324,79 @@
  "enemy/siegelwache/idle-01": {
   "path": "enemy/siegelwache/idle-01.webp",
   "colorPath": "enemy/siegelwache/idle-01-color.webp",
+  "dayPath": "enemy/siegelwache/idle-01-day.webp",
+  "inkPath": "enemy/siegelwache/idle-01-ink.webp",
   "w": 217,
   "h": 435
  },
  "enemy/signaltraeger/idle-01": {
   "path": "enemy/signaltraeger/idle-01.webp",
   "colorPath": "enemy/signaltraeger/idle-01-color.webp",
+  "dayPath": "enemy/signaltraeger/idle-01-day.webp",
+  "inkPath": "enemy/signaltraeger/idle-01-ink.webp",
   "w": 260.2,
   "h": 430
  },
  "enemy/stanzdrohne/idle-01": {
   "path": "enemy/stanzdrohne/idle-01.webp",
   "colorPath": "enemy/stanzdrohne/idle-01-color.webp",
+  "dayPath": "enemy/stanzdrohne/idle-01-day.webp",
+  "inkPath": "enemy/stanzdrohne/idle-01-ink.webp",
   "w": 321,
   "h": 440
  },
  "enemy/staubreiter/idle-01": {
   "path": "enemy/staubreiter/idle-01.webp",
   "colorPath": "enemy/staubreiter/idle-01-color.webp",
+  "dayPath": "enemy/staubreiter/idle-01-day.webp",
+  "inkPath": "enemy/staubreiter/idle-01-ink.webp",
   "w": 427.8,
   "h": 270
+ },
+ "enemy/stimmweberin/idle-01": {
+  "path": "enemy/stimmweberin/idle-01.webp",
+  "colorPath": "enemy/stimmweberin/idle-01-color.webp",
+  "dayPath": "enemy/stimmweberin/idle-01-day.webp",
+  "inkPath": "enemy/stimmweberin/idle-01-ink.webp",
+  "w": 308.8,
+  "h": 525
  },
  "enemy/vollstreckerin/idle-01": {
   "path": "enemy/vollstreckerin/idle-01.webp",
   "colorPath": "enemy/vollstreckerin/idle-01-color.webp",
+  "dayPath": "enemy/vollstreckerin/idle-01-day.webp",
+  "inkPath": "enemy/vollstreckerin/idle-01-ink.webp",
   "w": 236.8,
   "h": 425
  },
  "enemy/vordenker/idle-01": {
   "path": "enemy/vordenker/idle-01.webp",
   "colorPath": "enemy/vordenker/idle-01-color.webp",
+  "dayPath": "enemy/vordenker/idle-01-day.webp",
+  "inkPath": "enemy/vordenker/idle-01-ink.webp",
   "w": 258.4,
   "h": 500
  },
  "enemy/wasserdieb/idle-01": {
   "path": "enemy/wasserdieb/idle-01.webp",
   "colorPath": "enemy/wasserdieb/idle-01-color.webp",
+  "dayPath": "enemy/wasserdieb/idle-01-day.webp",
+  "inkPath": "enemy/wasserdieb/idle-01-ink.webp",
   "w": 300.7,
   "h": 395
  },
  "enemy/wuestenschatten/idle-01": {
   "path": "enemy/wuestenschatten/idle-01.webp",
   "colorPath": "enemy/wuestenschatten/idle-01-color.webp",
+  "dayPath": "enemy/wuestenschatten/idle-01-day.webp",
+  "inkPath": "enemy/wuestenschatten/idle-01-ink.webp",
   "w": 539.8,
   "h": 400,
   "pose": {
    "path": "enemy/wuestenschatten/attack-01.webp",
    "colorPath": "enemy/wuestenschatten/attack-01-color.webp",
+   "dayPath": "enemy/wuestenschatten/attack-01-day.webp",
+   "inkPath": "enemy/wuestenschatten/attack-01-ink.webp",
    "x": 0,
    "y": 8.1,
    "w": 100.8,
@@ -278,6 +406,8 @@
  "enemy/wurzelmutter/idle-01": {
   "path": "enemy/wurzelmutter/idle-01.webp",
   "colorPath": "enemy/wurzelmutter/idle-01-color.webp",
+  "dayPath": "enemy/wurzelmutter/idle-01-day.webp",
+  "inkPath": "enemy/wurzelmutter/idle-01-ink.webp",
   "w": 353.2,
   "h": 505
  },
@@ -344,53 +474,71 @@
  "guide/auren/figure": {
   "path": "guide/auren/figure.webp",
   "colorPath": "guide/auren/figure-color.webp",
+  "dayPath": "guide/auren/figure-day.webp",
+  "inkPath": "guide/auren/figure-ink.webp",
   "w": 250,
   "h": 500
  },
  "guide/nahara/figure": {
   "path": "guide/nahara/figure.webp",
   "colorPath": "guide/nahara/figure-color.webp",
+  "dayPath": "guide/nahara/figure-day.webp",
+  "inkPath": "guide/nahara/figure-ink.webp",
   "w": 202.6,
   "h": 500
  },
  "guide/rovan/figure": {
   "path": "guide/rovan/figure.webp",
   "colorPath": "guide/rovan/figure-color.webp",
+  "dayPath": "guide/rovan/figure-day.webp",
+  "inkPath": "guide/rovan/figure-ink.webp",
   "w": 294.1,
   "h": 500
  },
  "guide/tavren/figure": {
   "path": "guide/tavren/figure.webp",
   "colorPath": "guide/tavren/figure-color.webp",
+  "dayPath": "guide/tavren/figure-day.webp",
+  "inkPath": "guide/tavren/figure-ink.webp",
   "w": 313.5,
   "h": 500
  },
  "guide/vesha/figure": {
   "path": "guide/vesha/figure.webp",
   "colorPath": "guide/vesha/figure-color.webp",
+  "dayPath": "guide/vesha/figure-day.webp",
+  "inkPath": "guide/vesha/figure-ink.webp",
   "w": 305.2,
   "h": 500
  },
  "hero/ilyan/idle-01": {
   "path": "hero/ilyan/idle-01.webp",
   "colorPath": "hero/ilyan/idle-01-color.webp",
+  "dayPath": "hero/ilyan/idle-01-day.webp",
+  "inkPath": "hero/ilyan/idle-01-ink.webp",
   "w": 220.9,
   "h": 415
  },
  "hero/ilyan/portrait": {
   "path": "hero/ilyan/portrait.webp",
   "colorPath": "hero/ilyan/portrait-color.webp",
+  "dayPath": "hero/ilyan/portrait-day.webp",
+  "inkPath": "hero/ilyan/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/kael/idle-01": {
   "path": "hero/kael/idle-01.webp",
   "colorPath": "hero/kael/idle-01-color.webp",
+  "dayPath": "hero/kael/idle-01-day.webp",
+  "inkPath": "hero/kael/idle-01-ink.webp",
   "w": 300.8,
   "h": 405,
   "pose": {
    "path": "hero/kael/attack-01.webp",
    "colorPath": "hero/kael/attack-01-color.webp",
+   "dayPath": "hero/kael/attack-01-day.webp",
+   "inkPath": "hero/kael/attack-01-ink.webp",
    "x": -9.4,
    "y": 18.1,
    "w": 120.8,
@@ -400,17 +548,23 @@
  "hero/kael/portrait": {
   "path": "hero/kael/portrait.webp",
   "colorPath": "hero/kael/portrait-color.webp",
+  "dayPath": "hero/kael/portrait-day.webp",
+  "inkPath": "hero/kael/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/nyra/idle-01": {
   "path": "hero/nyra/idle-01.webp",
   "colorPath": "hero/nyra/idle-01-color.webp",
+  "dayPath": "hero/nyra/idle-01-day.webp",
+  "inkPath": "hero/nyra/idle-01-ink.webp",
   "w": 389.5,
   "h": 375,
   "pose": {
    "path": "hero/nyra/attack-01.webp",
    "colorPath": "hero/nyra/attack-01-color.webp",
+   "dayPath": "hero/nyra/attack-01-day.webp",
+   "inkPath": "hero/nyra/attack-01-ink.webp",
    "x": 3.6,
    "y": 22.8,
    "w": 99.5,
@@ -420,29 +574,39 @@
  "hero/nyra/portrait": {
   "path": "hero/nyra/portrait.webp",
   "colorPath": "hero/nyra/portrait-color.webp",
+  "dayPath": "hero/nyra/portrait-day.webp",
+  "inkPath": "hero/nyra/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/rask/idle-01": {
   "path": "hero/rask/idle-01.webp",
   "colorPath": "hero/rask/idle-01-color.webp",
+  "dayPath": "hero/rask/idle-01-day.webp",
+  "inkPath": "hero/rask/idle-01-ink.webp",
   "w": 300.6,
   "h": 430
  },
  "hero/rask/portrait": {
   "path": "hero/rask/portrait.webp",
   "colorPath": "hero/rask/portrait-color.webp",
+  "dayPath": "hero/rask/portrait-day.webp",
+  "inkPath": "hero/rask/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/sera/idle-01": {
   "path": "hero/sera/idle-01.webp",
   "colorPath": "hero/sera/idle-01-color.webp",
+  "dayPath": "hero/sera/idle-01-day.webp",
+  "inkPath": "hero/sera/idle-01-ink.webp",
   "w": 206.9,
   "h": 400,
   "pose": {
    "path": "hero/sera/heal-01.webp",
    "colorPath": "hero/sera/heal-01-color.webp",
+   "dayPath": "hero/sera/heal-01-day.webp",
+   "inkPath": "hero/sera/heal-01-ink.webp",
    "x": -0.2,
    "y": -0.4,
    "w": 101.4,
@@ -452,29 +616,39 @@
  "hero/sera/portrait": {
   "path": "hero/sera/portrait.webp",
   "colorPath": "hero/sera/portrait-color.webp",
+  "dayPath": "hero/sera/portrait-day.webp",
+  "inkPath": "hero/sera/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/talia/idle-01": {
   "path": "hero/talia/idle-01.webp",
   "colorPath": "hero/talia/idle-01-color.webp",
+  "dayPath": "hero/talia/idle-01-day.webp",
+  "inkPath": "hero/talia/idle-01-ink.webp",
   "w": 218.3,
   "h": 400
  },
  "hero/talia/portrait": {
   "path": "hero/talia/portrait.webp",
   "colorPath": "hero/talia/portrait-color.webp",
+  "dayPath": "hero/talia/portrait-day.webp",
+  "inkPath": "hero/talia/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/veyr/idle-01": {
   "path": "hero/veyr/idle-01.webp",
   "colorPath": "hero/veyr/idle-01-color.webp",
+  "dayPath": "hero/veyr/idle-01-day.webp",
+  "inkPath": "hero/veyr/idle-01-ink.webp",
   "w": 219.7,
   "h": 435,
   "pose": {
    "path": "hero/veyr/attack-01.webp",
    "colorPath": "hero/veyr/attack-01-color.webp",
+   "dayPath": "hero/veyr/attack-01-day.webp",
+   "inkPath": "hero/veyr/attack-01-ink.webp",
    "x": -8.1,
    "y": -0.6,
    "w": 125.8,
@@ -484,18 +658,24 @@
  "hero/veyr/portrait": {
   "path": "hero/veyr/portrait.webp",
   "colorPath": "hero/veyr/portrait-color.webp",
+  "dayPath": "hero/veyr/portrait-day.webp",
+  "inkPath": "hero/veyr/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
  "hero/zahir/idle-01": {
   "path": "hero/zahir/idle-01.webp",
   "colorPath": "hero/zahir/idle-01-color.webp",
+  "dayPath": "hero/zahir/idle-01-day.webp",
+  "inkPath": "hero/zahir/idle-01-ink.webp",
   "w": 267.7,
   "h": 425
  },
  "hero/zahir/portrait": {
   "path": "hero/zahir/portrait.webp",
   "colorPath": "hero/zahir/portrait-color.webp",
+  "dayPath": "hero/zahir/portrait-day.webp",
+  "inkPath": "hero/zahir/portrait-ink.webp",
   "w": 240,
   "h": 240
  },

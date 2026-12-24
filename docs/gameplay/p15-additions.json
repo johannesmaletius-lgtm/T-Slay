@@ -350,6 +350,11 @@
       "target": "enemy-with-single-target-attack-intent",
       "effects": [
         {
+          "type": "block",
+          "amount": 6,
+          "to": "self"
+        },
+        {
           "type": "redirectIntent",
           "targetRule": "living-ally-with-highest-block-tie-lowest-slot",
           "blockBonus": 2
@@ -401,9 +406,10 @@
       "effects": [
         {
           "type": "damage",
-          "amount": 5,
+          "amount": 4,
           "direct": true,
-          "keepMark": true
+          "keepMark": true,
+          "killEnergy": 1
         }
       ],
       "hero": "nyra",
@@ -508,6 +514,9 @@
       "cooldown": 0,
       "target": "living-enemy",
       "effects": [
+        {
+          "type": "foresee"
+        },
         {
           "type": "damage",
           "amount": 2,
@@ -647,23 +656,23 @@
     {
       "id": "sera_quellspiegel",
       "name": "Quellspiegel",
-      "cost": 1,
-      "cooldown": 1,
+      "cost": 2,
+      "cooldown": 2,
       "target": "living-enemy",
       "effects": [
         {
           "type": "damage",
           "amount": 2,
-          "direct": true
+          "direct": false
         },
         {
-          "type": "status",
-          "statusId": "marked",
-          "stacks": 1
+          "type": "energy",
+          "amount": 3
         }
       ],
       "hero": "sera",
-      "replaces": "sera_pulse"
+      "replaces": "sera_pulse",
+      "maxUsesPerBattle": 1
     },
     {
       "id": "sera_salzbad",
@@ -748,9 +757,18 @@
       "effects": [
         {
           "type": "damage",
-          "amount": 4,
-          "direct": true,
-          "chain": 2
+          "amount": 3,
+          "direct": true
+        },
+        {
+          "type": "block",
+          "amount": 2,
+          "to": "self"
+        },
+        {
+          "type": "block",
+          "amount": 3,
+          "to": "lowest-ally"
         }
       ],
       "hero": "ilyan",
@@ -996,11 +1014,11 @@
       "effects": [
         {
           "type": "removeBlock",
-          "amount": 4
+          "amount": 9
         },
         {
           "type": "damage",
-          "amount": 7,
+          "amount": 5,
           "direct": false
         }
       ],
@@ -1031,14 +1049,20 @@
     {
       "id": "talia_samenwind",
       "name": "Samenwind",
-      "cost": 1,
-      "cooldown": 1,
+      "cost": 2,
+      "cooldown": 2,
       "target": "living-enemy",
       "effects": [
         {
           "type": "damage",
-          "amount": 2,
+          "amount": 1,
           "direct": false,
+          "to": "all-enemies"
+        },
+        {
+          "type": "status",
+          "statusId": "marked",
+          "stacks": 1,
           "to": "all-enemies"
         }
       ],
@@ -1142,11 +1166,16 @@
       "name": "Siegelstoß",
       "cost": 1,
       "cooldown": 0,
-      "target": "living-enemy",
+      "target": "enemy-with-direct-attack-intent",
       "effects": [
         {
+          "type": "reduceIntentDamage",
+          "amount": 2,
+          "sweepAmount": 1
+        },
+        {
           "type": "damage",
-          "amount": 6,
+          "amount": 4,
           "direct": true
         }
       ],
@@ -1394,13 +1423,18 @@
       "skillId": "kael_schildtausch",
       "variant": "a",
       "name": "Schildtausch · Meisterschaft",
-      "text": "+2 Block beim Umlenken",
+      "text": "+2 eigener Block",
       "patch": {
         "effects": [
           {
+            "type": "block",
+            "amount": 8,
+            "to": "self"
+          },
+          {
             "type": "redirectIntent",
             "targetRule": "living-ally-with-highest-block-tie-lowest-slot",
-            "blockBonus": 4
+            "blockBonus": 2
           }
         ]
       }
@@ -1498,9 +1532,10 @@
         "effects": [
           {
             "type": "damage",
-            "amount": 7,
+            "amount": 6,
             "direct": true,
-            "keepMark": true
+            "keepMark": true,
+            "killEnergy": 1
           }
         ]
       }
@@ -1685,9 +1720,12 @@
       "skillId": "veyr_phasenriss",
       "variant": "a",
       "name": "Phasenriss · Meisterschaft",
-      "text": "+1 Schaden · +1 Schaden",
+      "text": "+1 Schaden je Treffer",
       "patch": {
         "effects": [
+          {
+            "type": "foresee"
+          },
           {
             "type": "damage",
             "amount": 3,
@@ -1706,9 +1744,12 @@
       "skillId": "veyr_phasenriss",
       "variant": "b",
       "name": "Phasenriss · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "+3 eigener Block",
       "patch": {
         "effects": [
+          {
+            "type": "foresee"
+          },
           {
             "type": "damage",
             "amount": 2,
@@ -1941,12 +1982,11 @@
           {
             "type": "damage",
             "amount": 4,
-            "direct": true
+            "direct": false
           },
           {
-            "type": "status",
-            "statusId": "marked",
-            "stacks": 1
+            "type": "energy",
+            "amount": 3
           }
         ]
       }
@@ -1956,9 +1996,9 @@
       "skillId": "sera_quellspiegel",
       "variant": "b",
       "name": "Quellspiegel · Verfeinerung",
-      "text": "Jede Runde bereit",
+      "text": "Zweimal je Kampf einsetzbar",
       "patch": {
-        "cooldown": 0
+        "maxUsesPerBattle": 2
       }
     },
     {
@@ -2188,14 +2228,23 @@
       "skillId": "ilyan_nadelwurf",
       "variant": "a",
       "name": "Nadelwurf · Meisterschaft",
-      "text": "+2 Schaden",
+      "text": "+1 Schaden",
       "patch": {
         "effects": [
           {
             "type": "damage",
-            "amount": 6,
-            "direct": true,
-            "chain": 2
+            "amount": 4,
+            "direct": true
+          },
+          {
+            "type": "block",
+            "amount": 2,
+            "to": "self"
+          },
+          {
+            "type": "block",
+            "amount": 3,
+            "to": "lowest-ally"
           }
         ]
       }
@@ -2205,19 +2254,23 @@
       "skillId": "ilyan_nadelwurf",
       "variant": "b",
       "name": "Nadelwurf · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "+2 Block für den Schwächsten",
       "patch": {
         "effects": [
           {
             "type": "damage",
-            "amount": 4,
-            "direct": true,
-            "chain": 2
+            "amount": 3,
+            "direct": true
           },
           {
             "type": "block",
-            "amount": 3,
+            "amount": 2,
             "to": "self"
+          },
+          {
+            "type": "block",
+            "amount": 5,
+            "to": "lowest-ally"
           }
         ]
       }
@@ -2856,11 +2909,11 @@
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 7
+            "amount": 12
           },
           {
             "type": "damage",
-            "amount": 7,
+            "amount": 5,
             "direct": false
           }
         ]
@@ -2871,22 +2924,17 @@
       "skillId": "rask_schmelzkern",
       "variant": "b",
       "name": "Schmelzkern · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "+2 indirekter Schaden",
       "patch": {
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 4
+            "amount": 9
           },
           {
             "type": "damage",
             "amount": 7,
             "direct": false
-          },
-          {
-            "type": "block",
-            "amount": 3,
-            "to": "self"
           }
         ]
       }
@@ -3054,13 +3102,19 @@
       "skillId": "talia_samenwind",
       "variant": "a",
       "name": "Samenwind · Meisterschaft",
-      "text": "+1 Schaden",
+      "text": "+1 Schaden an allen",
       "patch": {
         "effects": [
           {
             "type": "damage",
-            "amount": 3,
+            "amount": 2,
             "direct": false,
+            "to": "all-enemies"
+          },
+          {
+            "type": "status",
+            "statusId": "marked",
+            "stacks": 1,
             "to": "all-enemies"
           }
         ]
@@ -3071,21 +3125,9 @@
       "skillId": "talia_samenwind",
       "variant": "b",
       "name": "Samenwind · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "−1 Runde Pause",
       "patch": {
-        "effects": [
-          {
-            "type": "damage",
-            "amount": 2,
-            "direct": false,
-            "to": "all-enemies"
-          },
-          {
-            "type": "block",
-            "amount": 3,
-            "to": "self"
-          }
-        ]
+        "cooldown": 1
       }
     },
     {
@@ -3379,8 +3421,13 @@
       "patch": {
         "effects": [
           {
+            "type": "reduceIntentDamage",
+            "amount": 2,
+            "sweepAmount": 1
+          },
+          {
             "type": "damage",
-            "amount": 8,
+            "amount": 6,
             "direct": true
           }
         ]
@@ -3391,18 +3438,18 @@
       "skillId": "zahir_siegelstoss",
       "variant": "b",
       "name": "Siegelstoß · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "Angriff −4, Fläche −2",
       "patch": {
         "effects": [
           {
-            "type": "damage",
-            "amount": 6,
-            "direct": true
+            "type": "reduceIntentDamage",
+            "amount": 4,
+            "sweepAmount": 2
           },
           {
-            "type": "block",
-            "amount": 3,
-            "to": "self"
+            "type": "damage",
+            "amount": 4,
+            "direct": true
           }
         ]
       }

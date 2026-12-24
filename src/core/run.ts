@@ -52,6 +52,8 @@ export interface Reward {
   relicTaken: boolean;
   /** Geht es danach in die nächste Welt? */
   boss: boolean;
+  /** Freiwilliger Techniktausch an einem sonst beutefreien Expeditionssieg; kein Ablehnungswasser. */
+  practiceSwap?: boolean;
   /** Stammt die Beute aus dem Üben am Lager? */
   camp?: boolean;
   /** Wie oft wurde schon neu ausgelegt? */
@@ -363,14 +365,16 @@ export function finishBattle(run: RunState): RunState {
   const promised = r.pending;
   r.pending = null;
   const relicCount = tier === 'boss' ? 3 : tier === 'elite' ? 2 : promised?.relic ? 1 : 0;
-  const normal = tier !== 'elite' && tier !== 'boss', boons = !normal || upgradeNext(r) ? offerBoons(r, 3, tier === 'elite') : [];
+  const normal = tier !== 'elite' && tier !== 'boss';
+  const practiceSwap = normal && long && !upgradeNext(r);
+  const boons = practiceSwap ? offerPracticeSwaps(r) : !normal || upgradeNext(r) ? offerBoons(r, 3, tier === 'elite') : [];
   if (long && normal) r.wins = (r.wins ?? 0) + 1;
-  r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons, relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
+  r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons, ...(practiceSwap ? { practiceSwap: true } : {}), relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
   if (tier === 'elite') {
     r.reward.item = pick(r, allItems.filter((x) => !r.items?.includes(x.id))).id;
     if (r.contract === 'varr') r.reward.extra = 1;
   }
-  if (advanceQuest(r, b, tier)) r.reward.mods = offerMods(r, 3, boons.flatMap((x) => (x.kind === 'mod' ? [x.skillId] : [])));
+  if (advanceQuest(r, b, tier)) r.reward.mods = offerMods(r, 3, boons.flatMap((x) => x.kind === 'mod' ? [x.skillId] : x.kind === 'skill' ? [swapPreview(r, x.id)!.off] : []));
   r.screen = 'reward';
   return r;
 }
@@ -428,6 +432,25 @@ function swapSkill(r: RunState, id: string): void {
   r.learned = swap.back ? others : [...others, id];
   delete r.upgrades[swap.off];
   if (r.mods) delete r.mods[swap.off];
+}
+
+const signatures: Record<string, string> = { kael: 'kael_schildtausch', nyra: 'nyra_nachtklinge', veyr: 'veyr_phasenriss', sera: 'sera_quellspiegel', ilyan: 'ilyan_nadelwurf', rask: 'rask_schmelzkern', talia: 'talia_samenwind', zahir: 'zahir_siegelstoss' };
+/** Unabhängiger RNG: optionale Beute verändert keine andere Auslage. */
+function offerPracticeSwaps(r: RunState): Boon[] {
+  const won = r.wins ?? 0, stage = Math.floor(won / 2), pool = learnable(r);
+  const heroes = shuffle({ rng: hashSeed(`${r.seed}/swap-hero`) }, r.team);
+  const order = stage < 2 ? [...heroes.slice(2 * stage, 2 * stage + 2), ...heroes.filter((_, i) => i < 2 * stage || i >= 2 * stage + 2)] : shuffle({ rng: hashSeed(`${r.seed}/swap-hero/${r.act}/${won}`) }, r.team);
+  const rng = { rng: hashSeed(`${r.seed}/swap/${r.act}/${won}`) };
+  const result: Boon[] = [];
+  for (const h of order) {
+    const options = shuffle(rng, pool.filter((id) => altById[id]!.hero === h));
+    const clean = options.filter((id) => { const off = swapPreview(r, id)!.off; return !r.upgrades[off] && !r.mods?.[off]; });
+    const list = clean.length ? clean : options;
+    const chosen = stage < 2 && list.includes(signatures[h]!) ? signatures[h] : list[0];
+    if (chosen) result.push({ kind: 'skill', id: chosen });
+    if (result.length === 2) break;
+  }
+  return result;
 }
 
 /** Drei Verbesserungen für drei verschiedene Fähigkeiten, möglichst von verschiedenen Helden. `skill` legt zuletzt eine lernbare Fähigkeit dazu. */
@@ -568,8 +591,8 @@ export function takeRelic(run: RunState, i: number): RunState {
 export function leaveReward(run: RunState): RunState {
   if (run.screen !== 'reward' || !run.reward) return run;
   const r = structuredClone(run);
-  const { boss, boons, boonTaken, camp } = r.reward!;
-  if (boons.length > 0 && !boonTaken) r.water += SKIP_WATER;
+  const { boss, boons, boonTaken, camp, practiceSwap } = r.reward!;
+  if (boons.length > 0 && !boonTaken && !practiceSwap) r.water += SKIP_WATER;
   r.reward = null;
   if (boss) {
     r.act += 1;

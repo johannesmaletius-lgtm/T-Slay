@@ -1,9 +1,20 @@
-/* Das Licht wechselt mit dem Planeten. Eingefärbt werden nur Bilder, nie Zahlen, Zeichen oder Knöpfe.
-   Mareen zeigt die Figuren in ihren eigenen Farben, Noctum und der Titel im Druck aus Tinte und Knochen.
-   Nur Sahr braucht zusätzlich Wüstenlicht: auf Figuren, Porträts, Hütern, Arena und Lager. */
+/* Licht bleibt auf der Welt und den Figuren: niemals HUD, Symbole, Zahlen oder Knöpfe. */
+/* Mareen verwendet die Originalfarben ohne zusätzlichen Filter. */
+/* Sahr bekommt deutlich goldgelbes Licht auf Haut, Stoff, Rüstung und Porträt. */
 #app[data-world='sahr'] .figure > :is(img, svg),
 #app[data-world='sahr'] :not(.bag) > .portrait > :is(img, svg),
 #app[data-world='sahr'] [data-guide] > img,
-#app[data-world='sahr'] .figure-large > img,
+#app[data-world='sahr'] .figure-large > img {
+  filter: sepia(.96) saturate(1.72) hue-rotate(-6deg) contrast(1.06) brightness(1.08);
+}
+/* Die goldene Wärme in der Umgebung bleibt etwas sanfter. */
 #app[data-world='sahr'] .plane > img,
 #app[data-world='sahr'] .art { filter: sepia(.72) saturate(1.38) hue-rotate(-6deg) contrast(1.04) brightness(1.06); }
+/* Noctum: vorberechnete Pixelraster, identische Silhouetten. Nur fehlende alte
+   Bilder/SVG-Ersatzfiguren brauchen zusätzlich einen Filter. */
+#app[data-world='noctum'] .figure > :is(svg,img:not([src$="-ink.webp"])),
+#app[data-world='noctum'] :not(.bag) > .portrait > :is(svg,img:not([src$="-ink.webp"])),
+#app[data-world='noctum'] [data-guide] > img:not([src$="-ink.webp"]),
+#app[data-world='noctum'] .figure-large > img:not([src$="-ink.webp"]) {
+  filter: grayscale(1) contrast(1.24) brightness(.82);
+}
