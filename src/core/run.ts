@@ -101,7 +101,7 @@ export interface RunState {
   /** Angebotene Segnungen vor einer Welt. */
   offers?: string[];
   quest?: { id: string; n: number; done?: boolean };
-  /** Boss dieser Welt, bei der Ankunft festgelegt. Fehlt im ersten Run und in älteren Ständen. */
+  /** Boss dieser Welt, bei der Ankunft festgelegt. Fehlt in älteren Ständen. */
   bossEncounter?: string[];
   water: number;
   battle: BattleState | null;
@@ -180,11 +180,9 @@ export function newRun(opts: { seed: string; id?: string; difficulty?: number; t
   if (opts.id) r.id = opts.id;
   drawMap(r);
   r.quest = { id: pick(r, questPool(r)).id, n: 0 };
-  // Wer die Grundregeln kennt, bekommt Segnungen und wechselnde Bosse.
-  if (opts.contracts) {
-    chooseBoss(r);
-    offerContracts(r);
-  }
+  chooseBoss(r);
+  // Segnungen bekommt erst, wer die Grundregeln kennt.
+  if (opts.contracts) offerContracts(r);
   return r;
 }
 
@@ -265,14 +263,15 @@ export function enterNode(run: RunState, nodeId: string): RunState {
 export const scaleEnemy = (id: string, difficulty: number, tough = 1, more = 0, step = difficultySteps.kurz): EnemyDef => scaleDef(enemyById[id]!, difficulty, tough, more, step);
 
 /** Dieselbe Änderung an jedem Zug, in welchem Muster er auch steht. */
-const eachMove = (d: EnemyDef, change: (m: Move) => Move): EnemyDef => ({ ...d, script: d.script.map(change), ...(d.script2 && { script2: d.script2.map(change) }), ...(d.scriptAlone && { scriptAlone: d.scriptAlone.map(change) }) });
+const eachMove = (d: EnemyDef, change: (m: Move) => Move): EnemyDef => ({ ...d, script: d.script.map(change), ...(d.script2 && { script2: d.script2.map(change) }), ...(d.scriptAlone && { scriptAlone: d.scriptAlone.map(change) }), ...(d.rebirth && { rebirth: { ...d.rebirth, script: d.rebirth.script.map(change) } }) });
 
 function scaleDef(d: EnemyDef, difficulty: number, tough: number, more: number, step: DifficultySteps): EnemyDef {
   if (difficulty <= 0 && tough === 1 && more === 0) return d;
   const factor = tough * (difficulty >= 1 ? step.hp : 1) * (difficulty >= 5 && d.tier === 'boss' ? step.boss : 1);
   const extra = more + (difficulty >= 3 ? step.damage : 0);
+  const harder = (m: Move): Move => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: m.damage + extra } : m.kind === 'hypnosis' ? { ...m, instead: m.instead + extra, more: (m.more ?? 0) + extra } : m);
   return {
-    ...eachMove(d, (m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: m.damage + extra } : m)), maxHp: Math.round(d.maxHp * factor),
+    ...eachMove(d, harder), maxHp: Math.round(d.maxHp * factor),
     ...(d.summon && { summon: { ...d.summon, unit: scaleDef(d.summon.unit, difficulty, tough, more, step) } }),
     ...(d.oath?.call && { oath: { ...d.oath, call: scaleDef(d.oath.call, difficulty, tough, more, step) } }),
   };

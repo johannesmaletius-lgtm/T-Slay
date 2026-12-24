@@ -23,6 +23,8 @@ export const FACING_GUARD = 4;
 export const OPEN_BLOCK = 4;
 export const MAX_TEMPO = 2;
 export const LOUD_COST = 2;
+/** Grenzen des Schlags, den ein Held unter Einfluss führt, und der Block für die Quelle, wenn er keinen kann. */
+export const HYPNOSIS = { min: 6, max: 12, block: 8 };
 
 export interface BattleConfig {
   seed: number;
@@ -40,11 +42,12 @@ export interface BattleConfig {
   start?: { energy?: number; block?: number };
 }
 
-export type Reason = 'phase' | 'actor' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item' | 'sluice';
+export type Reason = 'phase' | 'actor' | 'hypnosis' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item' | 'sluice';
 
 export const reasonText: Record<Reason, string> = {
   phase: 'Gerade nicht möglich',
   actor: 'Held ist ausgefallen',
+  hypnosis: 'Steht unter Einfluss',
   skill: 'Unbekannte Fähigkeit',
   cooldown: 'Noch nicht bereit',
   uses: 'In diesem Kampf aufgebraucht',
@@ -93,7 +96,7 @@ export function skillInfo(s: BattleState, skillId: string): SkillInfo {
   const usedNow = st.usedRound === s.round;
   const lockedRounds = Math.max(0, st.readyRound - s.round);
   const usesLeft = def.maxUsesPerBattle === undefined ? Infinity : Math.max(0, def.maxUsesPerBattle - st.uses);
-  return { def, owner, cost, lockedRounds, usedNow, usesLeft, ready: lockedRounds === 0 && !usedNow && usesLeft > 0, affordable: s.energy >= cost };
+  return { def, owner, cost, lockedRounds, usedNow, usesLeft, ready: lockedRounds === 0 && !usedNow && usesLeft > 0 && s.hypnosis?.heroUid !== owner, affordable: s.energy >= cost };
 }
 
 export function legalTargets(s: BattleState, skillId: string): string[] {
@@ -118,6 +121,7 @@ export function validateAction(s: BattleState, a: Action): { ok: boolean; reason
   if (!skillById[a.skillId]) return { ok: false, reason: 'skill' };
   const hero = s.heroes.find((h) => h.uid === a.actorId);
   if (!hero || hero.hp <= 0 || !skillsOf(s, hero.defId).some((k) => k.id === a.skillId)) return { ok: false, reason: 'actor' };
+  if (s.hypnosis?.heroUid === hero.uid) return { ok: false, reason: 'hypnosis' };
   const info = skillInfo(s, a.skillId);
   if (info.usesLeft <= 0) return { ok: false, reason: 'uses' };
   if (!info.ready) return { ok: false, reason: 'cooldown' };
@@ -206,6 +210,10 @@ export function createBattle(cfg: BattleConfig): StepResult {
     defs: Object.fromEntries(cfg.enemies.map((def, slot) => [`e${slot}`, def])),
   };
   const ev: BattleEvent[] = [];
+  for (const e of [...s.enemies]) {
+    const { brood } = s.defs[e.uid]!;
+    for (let i = 0; i < (brood?.start ?? 0); i++) spawn(s, [], brood!.unit, e);
+  }
   if (has(s, 'schulterplatte')) {
     ev.push({ type: 'relic', relicId: 'schulterplatte' });
     for (const h of alive(s.heroes)) gainBlock(ev, h, 4);
@@ -280,6 +288,7 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     ev.push({ type: 'intentChanged', actorId: e.uid, intent: e.intent, reason: 'planned' });
   }
   for (const h of s.heroes) delete h.brace;
+  settleHypnosis(s, ev, true);
   const shaken = s.heroes[(s.flags['fuge'] ?? 0) - 1];
   if (shaken) {
     s.flags['fuge'] = 0;
@@ -307,6 +316,7 @@ function relicEvent(ev: BattleEvent[], relicId: string): 1 {
 
 function scriptOf(s: BattleState, e: EnemyUnit): Move[] {
   const def = s.defs[e.uid]!;
+  if (e.reborn) return def.rebirth!.script;
   if (e.phase === 2) return def.scriptAlone!;
   if (e.phase === 1) return def.script2!;
   return def.script;
@@ -316,6 +326,12 @@ function planIntent(s: BattleState, e: EnemyUnit): void {
   const prev = e.intent;
   const def = s.defs[e.uid]!;
   let move: Move;
+  const young = def.brood && s.round % 2 === 0 ? broodOf(s, e).length : 0;
+  if (young) {
+    // Die Verdopplung ersetzt einen Zug, das Muster läuft danach dort weiter, wo es war.
+    e.intent = { kind: 'multiply', count: young };
+    return;
+  }
   if (prev?.kind === 'charge') {
     // Ein angekündigter Schlag kommt immer, auch wenn gerade die Phase wechselt.
     move = prev.next;
@@ -346,18 +362,23 @@ function planIntent(s: BattleState, e: EnemyUnit): void {
 function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
   const weak = s.round === 1 && has(s, 'funkstoerer') ? 3 : 0;
   const total = (n: number) => Math.max(0, n + e.strength + shiftDamage(s, s.round) - weak);
+  const riders = (x: Extract<Move, { rider?: unknown }>) => ({ ...(x.rider && { rider: x.rider }), ...(x.woundAdd && { woundAdd: x.woundAdd }), ...(x.woundCap && { woundCap: x.woundCap }) });
   switch (m.kind) {
     case 'attack': {
       const target = pickHero(s, m.pick ?? 'random');
       const order = m.order && !e.ordered ? favourite(s) : undefined;
       if (order) e.ordered = true;
       return {
-        kind: 'attack', targetId: target.uid, damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }),
+        kind: 'attack', targetId: target.uid, damage: total(m.damage), ...riders(m), ...(m.heavy && { heavy: true }),
         ...(m.bonus && { bonus: m.bonus }), ...(m.pick === 'busiest' && { tracks: true }), ...(order && { order }),
       };
     }
     case 'sweep':
-      return { kind: 'sweep', damage: total(m.damage), ...(m.rider && { rider: m.rider }), ...(m.heavy && { heavy: true }) };
+      return { kind: 'sweep', damage: total(m.damage), ...riders(m), ...(m.heavy && { heavy: true }) };
+    case 'hypnosis': {
+      const target = spender(s);
+      return target ? { kind: 'hypnosis', targetId: target.uid, threshold: m.threshold } : { kind: 'attack', targetId: pickHero(s, 'random').uid, damage: total(m.instead) };
+    }
     case 'guard': {
       const others = alive(s.enemies).filter((o) => o.uid !== e.uid);
       if (others.length === 0) return { kind: 'block', amount: m.amount };
@@ -399,8 +420,17 @@ function busiest(s: BattleState): HeroUnit | undefined {
   return alive(s.heroes).filter((h) => spent(h) > 0).sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
 }
 
-function lowestHero(s: BattleState): HeroUnit | undefined {
-  return alive(s.heroes).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
+function lowestHero(s: BattleState, but?: string): HeroUnit | undefined {
+  return alive(s.heroes).filter((h) => h.uid !== but).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
+}
+
+/** Lebende Brut dieses Gegners. */
+const broodOf = (s: BattleState, e: EnemyUnit): EnemyUnit[] => alive(s.enemies).filter((o) => o.caller === e.uid);
+
+/** Der Held mit dem höchsten Energieverbrauch im ganzen Kampf. Einen Einzelnen kann niemand gegen die anderen wenden. */
+function spender(s: BattleState): HeroUnit | undefined {
+  const list = alive(s.heroes), spent = (h: HeroUnit) => s.stats.energyByHero[h.uid] ?? 0;
+  return list.length < 2 ? undefined : list.sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
 }
 
 function pickHero(s: BattleState & HasRng, how: TargetPick): HeroUnit {
@@ -439,6 +469,46 @@ function setMark(ev: BattleEvent[], e: EnemyUnit): void {
 function setIntent(ev: BattleEvent[], e: EnemyUnit, intent: Intent | null, reason: Extract<BattleEvent, { type: 'intentChanged' }>['reason']): void {
   e.intent = intent;
   ev.push({ type: 'intentChanged', actorId: e.uid, intent, reason });
+}
+
+// ---------- Hypnose ----------
+
+const strikes = (def: SkillDef): number => def.effects.reduce((n, fx) => n + (fx.type === 'damage' ? fx.amount : 0), 0);
+
+function hypnotize(s: BattleState, ev: BattleEvent[], e: EnemyUnit, targetId: string): void {
+  const hero = alive(s.heroes).find((h) => h.uid === targetId), victim = lowestHero(s, targetId);
+  if (!hero || !victim) return;
+  const def = skillsOf(s, hero.defId).map((k) => resolveSkill(k.id, s.upgrades)!).find((k) => strikes(k) > 0);
+  const more = s.defs[e.uid]!.script.find((m) => m.kind === 'hypnosis')?.more ?? 0;
+  s.hypnosis = {
+    casterUid: e.uid, heroUid: hero.uid, victimUid: victim.uid, skillId: def?.id ?? null, expiresRound: s.round + 1,
+    damage: def ? Math.min(HYPNOSIS.max, Math.max(HYPNOSIS.min, strikes(def))) + more : 0,
+  };
+  ev.push({ type: 'statusApplied', targetId: hero.uid, statusId: 'hypnosis', value: 1 });
+}
+
+function release(s: BattleState, ev: BattleEvent[]): void {
+  ev.push({ type: 'statusRemoved', targetId: s.hypnosis!.heroUid, statusId: 'hypnosis' });
+  delete s.hypnosis;
+}
+
+/** Ohne Quelle, ohne den Helden oder ohne einen anderen Helden endet der Einfluss sofort. Fällt nur das Opfer, trifft es den nächsten. */
+function settleHypnosis(s: BattleState, ev: BattleEvent[], anew = false): void {
+  const x = s.hypnosis;
+  if (!x) return;
+  const victim = lowestHero(s, x.heroUid), here = (uid: string) => (unitById(s, uid)?.hp ?? 0) > 0;
+  if (!victim || !here(x.heroUid) || !here(x.casterUid)) release(s, ev);
+  else if (anew || !here(x.victimUid)) x.victimUid = victim.uid;
+}
+
+/** Der eine erzwungene Zug. Er kostet nichts und zählt nicht als Einsatz des Helden. */
+function compel(s: BattleState, ev: BattleEvent[]): void {
+  const x = s.hypnosis;
+  if (!x) return;
+  ev.push({ type: 'compelled', actorId: x.heroUid, targetId: x.skillId ? x.victimUid : x.casterUid, ...(x.skillId && { skillId: x.skillId }) });
+  release(s, ev);
+  if (x.skillId) hurt(s, ev, x.heroUid, unitById(s, x.victimUid)!, x.damage, 'attack');
+  else gainBlock(ev, unitById(s, x.casterUid)!, HYPNOSIS.block);
 }
 
 type Cause = Extract<BattleEvent, { type: 'damage' }>['cause'];
@@ -480,10 +550,27 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
       u.step += 1;
       setIntent(ev, u, { kind: 'rest', broken: true }, 'broken');
       if (u.foreseen) comesTrue(s, ev);
+    } else if (u.hp > 0 && u.intent?.kind === 'hypnosis' && u.lostThisRound >= u.intent.threshold) {
+      setIntent(ev, u, { kind: 'rest', broken: true }, 'broken');
+      if (u.foreseen) comesTrue(s, ev);
+    }
+    if (u.hp === 0 && s.defs[u.uid]!.rebirth && !u.reborn) {
+      rise(s, ev, u);
+      return amount;
     }
   }
   if (u.hp === 0) defeat(s, ev, u);
   return amount;
+}
+
+/** Der erste Fall ist keiner: Nichts, was an einem Sieg hängt, wird ausgelöst. Bis zur nächsten Runde ruht er. */
+function rise(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
+  const { hp, strength } = s.defs[e.uid]!.rebirth!;
+  e.maxHp = Math.ceil((e.maxHp * hp) / 100);
+  Object.assign(e, { hp: e.maxHp, strength: e.strength + strength, block: 0, marked: false, lostThisRound: 0, step: 0, phase: 0, reborn: true });
+  delete e.foreseen;
+  ev.push({ type: 'reborn', targetId: e.uid, hp: e.hp, maxHp: e.maxHp, strength: e.strength });
+  setIntent(ev, e, { kind: 'rest' }, 'planned');
 }
 
 /** Verlässt das Feld. Das zählt nicht als Sieg über ihn und löst nichts aus. */
@@ -519,11 +606,14 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
       ev.push({ type: 'loot', targetId: u.uid, amount: bounty });
     }
     for (const e of alive(s.enemies)) {
-      if (e.caller === u.uid && s.defs[u.uid]!.summon) {
+      if (e.caller === u.uid && (s.defs[u.uid]!.summon || s.defs[u.uid]!.brood)) {
         retreat(ev, e);
+      } else if (e.uid === u.caller && e.intent?.kind === 'multiply') {
+        setIntent(ev, e, { kind: 'multiply', count: broodOf(s, e).length }, 'weakened');
       } else if (!e.oath && s.defs[e.uid]!.oath?.when === u.defId) e.oath = 'due';
     }
   }
+  settleHypnosis(s, ev);
   if (checkEnd(s, ev)) return;
   for (const e of alive(s.enemies)) {
     const it = e.intent;
@@ -538,6 +628,9 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
       setIntent(ev, e, { kind: 'block', amount: it.amount }, 'retarget');
     } else if (it?.kind === 'mend' && it.targetId === u.uid) {
       setIntent(ev, e, mendIntent(s, e, it.amount), 'retarget');
+    } else if (it?.kind === 'hypnosis' && it.targetId === u.uid) {
+      const target = spender(s);
+      setIntent(ev, e, target ? { ...it, targetId: target.uid } : { kind: 'rest' }, 'retarget');
     }
   }
 }
@@ -657,6 +750,10 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     case 'cleanse': {
       if (target?.side !== 'hero') return;
       let left = fx.count;
+      if (left > 0 && s.hypnosis?.heroUid === target.uid) {
+        left -= 1;
+        release(s, ev);
+      }
       if (left > 0 && target.wound > 0) {
         target.wound = 0;
         left -= 1;
@@ -903,12 +1000,17 @@ export function endRound(state: BattleState): StepResult {
 
   // Alter Block fällt erst im eigenen Zug. Was ein Verbündeter in dieser Phase gegeben hat, bleibt.
   const fresh = new Map<string, number>();
+  const note = (from: number) => { for (const x of ev.slice(from)) if (x.type === 'block') fresh.set(x.targetId, (fresh.get(x.targetId) ?? 0) + x.amount); };
+  const before = ev.length;
+  compel(s, ev);
+  if (s.phase !== 'player') return { state: s, events: ev };
+  note(before);
   for (const e of s.enemies) {
     if (e.hp <= 0 || !e.intent) continue;
     e.block = Math.min(e.block, fresh.get(e.uid) ?? 0);
     const from = ev.length;
     enemyTurn(s, ev, e, e.intent);
-    for (const x of ev.slice(from)) if (x.type === 'block') fresh.set(x.targetId, (fresh.get(x.targetId) ?? 0) + x.amount);
+    note(from);
     if (s.phase !== 'player') return { state: s, events: ev };
   }
 
@@ -925,25 +1027,25 @@ export function endRound(state: BattleState): StepResult {
 }
 
 function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent): void {
-  const strike = (target: HeroUnit | EnemyUnit, damage: number, rider?: string) => {
+  const strike = (target: HeroUnit | EnemyUnit, { damage, rider, woundAdd, woundCap = Infinity }: Extract<Intent, { kind: 'attack' | 'sweep' }>) => {
     const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack');
     if (lost > 0 && target.side === 'hero' && target.hp > 0 && rider) {
-      if (rider === 'wound') target.wound = WOUND_TICKS;
+      if (rider === 'wound') target.wound = woundAdd ? Math.min(woundCap, target.wound + woundAdd) : WOUND_TICKS;
       if (rider === 'jam') target.jam = true;
-      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: rider, value: rider === 'wound' ? WOUND_TICKS : 1 });
+      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: rider, value: rider === 'wound' ? target.wound : 1 });
     }
   };
   ev.push({ type: 'enemyActed', actorId: e.uid, kind: it.kind, ...('targetId' in it && { targetId: it.targetId }), ...('heavy' in it && it.heavy && { heavy: true }) });
   switch (it.kind) {
     case 'attack': {
       const target = unitById(s, it.targetId);
-      if (target && target.hp > 0) strike(target, it.damage, it.rider);
+      if (target && target.hp > 0) strike(target, it);
       return;
     }
     case 'sweep':
       for (const h of alive(s.heroes)) {
         if (s.phase !== 'player') return;
-        strike(h, it.damage, it.rider);
+        strike(h, it);
       }
       return;
     case 'block':
@@ -969,6 +1071,12 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
     }
     case 'summon':
       return spawn(s, ev, s.defs[e.uid]!.summon!.unit, e);
+    case 'multiply':
+      // Gezählt wird erst jetzt: Was ihr vorher erwischt habt, verdoppelt sich nicht mehr.
+      for (const _ of broodOf(s, e)) spawn(s, ev, s.defs[e.uid]!.brood!.unit, e);
+      return;
+    case 'hypnosis':
+      return hypnotize(s, ev, e, it.targetId);
     case 'flee':
       retreat(ev, e);
       checkEnd(s, ev);

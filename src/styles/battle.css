@@ -523,3 +523,36 @@
   .compact-battle main > .battle .brief-effects .effect i { font-size: 12px; }
   .compact-battle main > .battle .gaze button { min-height: 36px; width: 38px; }
 }
+
+/* ---------- Brut, Einfluss, Wiederkehr ---------- */
+/* Die Brut teilt sich eine Hälfte der Gegnerseite. Der Boss behält seine, egal wie viele es werden. */
+.foes.has-brood { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: end; column-gap: 6px; }
+.foes.has-brood > .unit { --lane: 22cqw; justify-self: center; width: 100%; }
+.brood { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 4px; align-self: end; align-items: end; justify-items: center; min-width: 0; padding-bottom: 18px; }
+.brood .unit { transform: none; width: 100%; min-width: 0; max-width: 108px; min-height: 44px; padding: 2px 0; }
+.brood .body { height: auto; width: min(100%, 9cqw, 74px); max-height: 20cqh; }
+.brood .tag { min-height: 0; margin-bottom: 2px; gap: 1px; }
+.brood .tag .main { padding: 2px 6px; font-size: 14px; gap: 3px; box-shadow: none; }
+.brood .tag small { padding: 0 3px; font-size: 11px; line-height: 1.2; }
+.brood .plate { display: none; }
+.brood .chip { bottom: 4%; padding: 3px 5px; font-size: 11px; }
+.brood .pack { max-width: 128px; }
+.brood .pack .plate { display: grid; width: auto; margin-top: 2px; padding: 0; background: none; }
+.brood .pack .plate > .bar, .brood .pack .plate > .row:first-child, .brood .pack .block { display: none; }
+.brood .pack .hp { font-size: 19px; font-weight: 900; font-stretch: 116%; color: var(--bone); }
+
+.unit.held .fig, .unit.held .figure { filter: grayscale(1) brightness(0.72); }
+.st-hypnosis { color: var(--acc); }
+.tag .forced { color: var(--ink); background: var(--acc); font-weight: 800; }
+.threads .forced { stroke: var(--acc); stroke-dasharray: 5 6; opacity: 0.9; }
+.unit.reborn .shadow { background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 46%, transparent), transparent); height: 11%; }
+
+@media (orientation: portrait) {
+  .foes.has-brood > .unit { --lane: 47cqw; }
+  .brood { padding-bottom: 6px; gap: 2px; }
+  .brood .body { width: min(100%, 15cqw, 74px); max-height: 11cqh; min-height: 20px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .brood { padding-bottom: 4px; gap: 2px; }
+  .brood .body { width: min(100%, 6.500cqw, 52px); max-height: 17cqh; }
+}

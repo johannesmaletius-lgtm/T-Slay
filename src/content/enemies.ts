@@ -10,6 +10,15 @@ const nachruecker: EnemyDef = {
   script: [{ kind: 'attack', damage: 7 }, { kind: 'attack', damage: 6, rider: 'jam' }],
 };
 
+/** Bleibt auf jedem Härtegrad bei 1 LP und 2 Schaden. Gefährlich ist nur, wie viele es sind. */
+const brutling: EnemyDef = {
+  id: 'brutling', name: 'Gezeitenbrut', maxHp: 1, tier: 'normal', look: 'bluetenmotte', line: 'Klein, nass und immer hungrig.',
+  script: [{ kind: 'attack', damage: 2 }],
+};
+
+/** Wunden des Glasstachels sammeln sich an. */
+const splinter = { rider: 'wound', woundAdd: 2, woundCap: 4 } as const;
+
 const bluetenmotte: EnemyDef = {
   id: 'bluetenmotte', name: 'Blütenmotte', maxHp: 22, tier: 'normal', look: 'sandglasmotte', line: 'Trägt nur weiter, was die Mutter ihr gibt.',
   script: [{ kind: 'charge', threshold: 8 }, { kind: 'mend', amount: 14 }, { kind: 'attack', damage: 9 }, { kind: 'guard', amount: 8 }],
@@ -57,6 +66,12 @@ export const enemies: EnemyDef[] = [
     script2: [{ kind: 'charge', threshold: 22 }, { kind: 'sweep', damage: 18, heavy: true }, { kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'block', amount: 10 }],
     sluice: { cost: 1, less: 3 },
   },
+  {
+    id: 'brutmeister', name: 'Gezeitenbrüter', maxHp: 82, startBlock: 4, tier: 'boss', look: 'samenhueterin', line: 'Was die Flut zurücklässt, zieht er groß.',
+    script: [{ kind: 'attack', damage: 16 }, { kind: 'block', amount: 10 }, { kind: 'sweep', damage: 7 }, { kind: 'attack', damage: 18 }, { kind: 'rest' }],
+    brood: { start: 2, unit: brutling },
+  },
+  brutling,
 
   // ---------- Sahr: der Sturm trifft alle ----------
   {
@@ -97,6 +112,17 @@ export const enemies: EnemyDef[] = [
     script2: [{ kind: 'attack', damage: 20 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 32, heavy: true }, { kind: 'block', amount: 10 }],
     scriptAlone: [{ kind: 'attack', damage: 20 }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 30, heavy: true }, { kind: 'rest' }],
   },
+  {
+    id: 'stimmweberin', name: 'Stimmweberin', maxHp: 132, startBlock: 5, tier: 'boss', look: 'musterleser', line: 'Sie spricht leise. Einer von euch hört genauer hin.',
+    script: [{ kind: 'attack', damage: 16, pick: 'highest' }, { kind: 'hypnosis', threshold: 12, instead: 18 }, { kind: 'block', amount: 8 }, { kind: 'sweep', damage: 9 }, { kind: 'attack', damage: 20 }, { kind: 'rest' }],
+  },
+  {
+    id: 'glasstachel', name: 'Glasstachel', maxHp: 145, startBlock: 6, tier: 'boss', look: 'glasskorpion', line: 'Der Sand ist hier zu Glas geworden. Es bricht in der Haut ab.',
+    script: [
+      { kind: 'attack', damage: 15, pick: 'lowest', ...splinter }, { kind: 'attack', damage: 18, pick: 'wounded', bonus: { when: 'wounded', amount: 4 }, ...splinter }, { kind: 'sweep', damage: 8, ...splinter },
+      { kind: 'block', amount: 10 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 28, heavy: true, ...splinter }, { kind: 'rest' },
+    ],
+  },
 
   // ---------- Noctum: im Takt der Presse ----------
   {
@@ -132,6 +158,15 @@ export const enemies: EnemyDef[] = [
     oath: { when: 'klammer', hp: 8, strength: 2 },
     script: [{ kind: 'attack', damage: 17, rider: 'jam' }, { kind: 'buff', amount: 2, all: true }, { kind: 'charge', threshold: 24 }, { kind: 'attack', damage: 36, pick: 'highest', heavy: true }],
     scriptAlone: [{ kind: 'sweep', damage: 13 }, { kind: 'attack', damage: 22, pick: 'lowest', rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'sweep', damage: 25, heavy: true }, { kind: 'block', amount: 18 }],
+  },
+  {
+    id: 'eisenphoenix', name: 'Eisenphönix', maxHp: 86, startBlock: 8, tier: 'boss', look: 'arenachampion', line: 'Haus Varr hat ihn oft verschrottet. Er steht noch in jeder Liste.',
+    script: [{ kind: 'attack', damage: 18 }, { kind: 'block', amount: 12 }, { kind: 'sweep', damage: 10 }, { kind: 'attack', damage: 22 }, { kind: 'rest' }],
+    rebirth: { hp: 110, strength: 3, script: [{ kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'block', amount: 13 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 20, heavy: true }, { kind: 'rest' }] },
+  },
+  {
+    id: 'druckorakel', name: 'Druckorakel', maxHp: 174, startBlock: 8, tier: 'boss', look: 'direktor', line: 'Es kennt nur eine Antwort, und die gilt allen.',
+    script: [{ kind: 'sweep', damage: 9 }, { kind: 'sweep', damage: 11 }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 17, heavy: true }, { kind: 'rest' }, { kind: 'sweep', damage: 12 }],
   },
 
   // ---------- Expedition, Mareen: Schutz, Beute, Signal ----------

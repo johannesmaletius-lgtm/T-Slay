@@ -72,9 +72,12 @@ export type Reaction =
   | { kind: 'plate'; from: number; less: number }
   | { kind: 'parry'; less: number };
 
+/** Wunden dieses Treffers kommen zu den vorhandenen dazu, höchstens bis `woundCap`. */
+export interface Deepens { woundAdd?: number; woundCap?: number }
+
 export type Move =
-  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean }
-  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean }
+  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean } & Deepens
+  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number }
   | { kind: 'buff'; amount: number; all?: boolean }
@@ -82,6 +85,11 @@ export type Move =
   | { kind: 'charge'; threshold: number }
   /** Heilt den am stärksten verletzten Verbündeten, nie sich selbst. Gelingt höchstens einmal im Kampf. */
   | { kind: 'mend'; amount: number }
+  /**
+   * Nimmt dem Helden mit dem höchsten Energieverbrauch die nächste Runde. Genug LP-Verlust in dieser Runde bricht es ab.
+   * `more` kommt auf seinen erzwungenen Schlag, `instead` ist der Angriff, wenn nur noch ein Held steht.
+   */
+  | { kind: 'hypnosis'; threshold: number; instead: number; more?: number }
   /** Verlässt das Feld und nimmt seine Beute mit. */
   | { kind: 'flee' }
   | { kind: 'rest' };
@@ -106,6 +114,10 @@ export interface EnemyDef {
   summon?: { at: number[]; unit: EnemyDef };
   /** Fällt der Verbündete `when`, geschieht das einmalig zu Beginn der nächsten Runde, falls dieser Gegner dann noch lebt. */
   oath?: { when: string; hp?: number; strength?: number; call?: EnemyDef };
+  /** Beginnt mit `start` Brutlingen. In jeder geraden Runde verdoppelt sich, was davon lebt. Kein Härtegrad ändert `unit`. */
+  brood?: { start: number; unit: EnemyDef };
+  /** Steht nach dem ersten Fall einmal wieder auf: mit `hp` Prozent seiner LP, mehr Stärke und eigenem Muster. */
+  rebirth?: { hp: number; strength: number; script: Move[] };
   /** Greift immer von dieser Bildschirmseite an. */
   flank?: Flank;
   reacts?: Reaction;
@@ -119,14 +131,17 @@ export interface EnemyDef {
 }
 
 export type Intent =
-  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; bonus?: Bonus; tracks?: boolean; order?: string }
-  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean }
+  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; bonus?: Bonus; tracks?: boolean; order?: string } & Deepens
+  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number; targetId: string }
   | { kind: 'buff'; amount: number; all?: boolean }
   | { kind: 'mend'; amount: number; targetId: string }
   | { kind: 'charge'; threshold: number; next: Move }
   | { kind: 'summon'; name: string; hp: number }
+  /** `count` ist die lebende Brut, so viele kommen dazu. */
+  | { kind: 'multiply'; count: number }
+  | { kind: 'hypnosis'; targetId: string; threshold: number }
   | { kind: 'flee' }
   | { kind: 'rest'; broken?: boolean };
 
@@ -177,6 +192,8 @@ export interface EnemyUnit extends Unit {
   foreseen?: boolean;
   /** Hat seine eine Heilung schon gegeben. */
   mended?: boolean;
+  /** Ist nach seinem ersten Fall wieder aufgestanden. */
+  reborn?: boolean;
 }
 
 export interface SkillState {
@@ -199,6 +216,18 @@ export interface TurnLog {
   tempo: number;
   loud: boolean;
   spent: Record<string, number>;
+}
+
+/** Ein Held unter Einfluss: Er handelt in dieser Runde nicht selbst und schlägt an ihrem Ende einmal gegen `victimUid`. */
+export interface Hypnosis {
+  casterUid: string;
+  heroUid: string;
+  victimUid: string;
+  damage: number;
+  /** Die Technik, die er dabei benutzt. Ohne Schadenstechnik schützt er stattdessen die Quelle. */
+  skillId: string | null;
+  /** Nach dieser Runde ist er wieder frei. */
+  expiresRound: number;
 }
 
 export interface BattleState {
@@ -232,6 +261,7 @@ export interface BattleState {
   sluiceRound?: number;
   /** Gesichertes Wasser aus Kopfgeldern. */
   loot?: number;
+  hypnosis?: Hypnosis;
   stats: BattleStats;
   /** Gegnerdaten je Einheit, damit ein Kampf allein aus seinem Zustand weiterläuft. */
   defs: Record<string, EnemyDef>;
@@ -259,6 +289,9 @@ export type BattleEvent =
   | { type: 'storm'; damage: number }
   | { type: 'spawned'; targetId: string; callerId: string }
   | { type: 'retreated'; targetId: string }
+  | { type: 'reborn'; targetId: string; hp: number; maxHp: number; strength: number }
+  /** Der erzwungene Zug eines Helden unter Einfluss. `skillId` fehlt, wenn er nur die Quelle schützt. */
+  | { type: 'compelled'; actorId: string; targetId: string; skillId?: string }
   | { type: 'empowered'; targetId: string; amount: number; hp: number; maxHp: number; strength: number }
   | { type: 'facing'; to: Flank }
   | { type: 'reaction'; actorId: string; kind: Reaction['kind']; amount: number }

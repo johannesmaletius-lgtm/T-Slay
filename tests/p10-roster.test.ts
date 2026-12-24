@@ -53,7 +53,7 @@ describe('Neue Gegner', () => {
     expect(text('relaiswaechter')).toMatch(/^Der Angriff/);
   });
   test('jeder Zug im Muster hat ein Symbol', () => {
-    const moves = new Set(enemies.flatMap((d) => [...d.script, ...(d.script2 ?? []), ...(d.scriptAlone ?? [])].map((m) => m.kind)));
+    const moves = new Set(enemies.flatMap((d) => [...d.script, ...(d.script2 ?? []), ...(d.scriptAlone ?? []), ...(d.rebirth?.script ?? [])].map((m) => m.kind)));
     const unknown = icon('gibt-es-nicht');
     expect([...moves].filter((k) => icon(k) === unknown)).toEqual([]);
   });

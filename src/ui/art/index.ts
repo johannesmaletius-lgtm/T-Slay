@@ -1,6 +1,7 @@
 /** Bildquelle: zuerst gelieferte Bilder (über logische IDs), sonst die gezeichneten Figuren. */
 import manifest from '../../content/asset-manifest.json';
 import { enemyById } from '../../content/enemies';
+import { worlds } from '../../content/worlds';
 import type { FigureDef } from './figure-types';
 import { heroFigures, heroPortraits } from './figures-heroes';
 import { marenFigures } from './figures-maren';
@@ -33,8 +34,8 @@ export const arenaUrl = (world: string, boss: string): string | null => {
   if (!illustrated) return null;
   const own = assetUrl(`boss/${boss}/arena`);
   if (own) return own;
-  // Der Wüstenschatten ist selbst die riesige Kulisse, nicht der Hintergrund anderer Sahr-Bosse.
-  if (world === 'sahr' && !boss.startsWith('wuestenschatten')) return null;
+  // Wüstenschatten und Direktor sind selbst die riesige Kulisse, nicht der Hintergrund der anderen Bosse ihrer Welt.
+  if (!boss.startsWith('wuestenschatten') && !worlds.find((w) => w.id === world)?.encounters.boss[0]!.includes(boss)) return null;
   return assetUrl(`boss/${world}/body`) ?? assetUrl(`boss/${world}/arena`);
 };
 

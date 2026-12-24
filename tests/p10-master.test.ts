@@ -20,7 +20,7 @@ const enter = (difficulty: number, act: number, type: Kind, o: { layer?: number;
   node.type = type;
   return R.enterNode(r, node.id);
 };
-const moves = (d: EnemyDef): Move[] => [d.script, d.script2 ?? [], d.scriptAlone ?? []].flat();
+const moves = (d: EnemyDef): Move[] => [d.script, d.script2 ?? [], d.scriptAlone ?? [], d.rebirth?.script ?? []].flat();
 const breaks = (d: EnemyDef) => moves(d).flatMap((m) => (m.kind === 'charge' ? [m.threshold] : []));
 const hits = (d: EnemyDef) => moves(d).flatMap((m) => (m.kind === 'attack' || m.kind === 'sweep' ? [m.damage] : []));
 /** Ebenen des letzten Abschnitts, auf denen gekämpft werden kann. */
@@ -126,8 +126,9 @@ describe('Grad 10: Ladungen der Bosse brechen später', () => {
         expect(breaks(b), b.name).toEqual(breaks(a).map((n) => n + R.masterSteps.threshold));
         expect(hits(b), b.name).toEqual(hits(a));
       }
-      expect(ten.enemies.some((e) => breaks(ten.defs[e.uid]!).length > 0), boss.join('+')).toBe(true);
     }
+    // Zwei Bosse laden nie auf: Der eine setzt auf seine Brut, die andere auf Hypnose.
+    expect(all.filter(({ boss }) => !boss.some((id) => breaks(enemyById[id]!).length)).map(({ boss }) => boss[0])).toEqual(['brutmeister', 'stimmweberin']);
   });
   test('Eliten und normale Gegner behalten ihre Ladung', () => {
     for (const act of [0, 1, 2]) for (const type of ['battle', 'elite'] as const) {

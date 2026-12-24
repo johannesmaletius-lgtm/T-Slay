@@ -1,5 +1,5 @@
 import {
-  alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  HYPNOSIS, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -14,7 +14,7 @@ import { icon } from './art/icons';
 import { clear, h } from './dom';
 import { help, describeBattleSkill } from './context-help';
 import { sfx } from './sound';
-import { bonusNote, bookEntry, describeSkill, facedSentence, flankText, hasPartner, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits } from './text';
+import { bonusNote, bookEntry, describeSkill, facedSentence, flankText, hasPartner, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits, woundText } from './text';
 
 export interface BattleViewOptions {
   state: BattleState;
@@ -42,6 +42,8 @@ interface UnitEls {
 }
 
 const KEYS = ['Q', 'W', 'E'];
+/** So viele Brutlinge stehen höchstens einzeln da. Auf einem flachen Handy ist neben dem Boss nur für vier Platz. */
+const swarm = (): number => (window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? 4 : 8);
 
 /** Kurzzeichen statt ganzer Sätze. Vorgelesen wird die volle Beschreibung am Knopf. */
 function briefRow(def: SkillDef, mod?: string, uses = Infinity): HTMLElement {
@@ -71,6 +73,10 @@ export class BattleView {
   private dead = false;
   private stage = h('div.stage');
   private foes = h('div.side.foes');
+  /** Hier steht die Brut eines Bosses, eng beieinander. Fehlt, solange niemand brütet. */
+  private brood: HTMLElement | null = null;
+  /** Steht ein Brutling nur noch als Teil einer Karte da, führt seine ID zu ihr. */
+  private packs = new Map<string, UnitEls>();
   private gaze: HTMLElement | null = null;
   private plane: HTMLElement | null = null;
   /** Bleibt ein und derselbe Knopf, damit die Tastatur ihn nicht verliert. */
@@ -125,12 +131,75 @@ export class BattleView {
 
   /** Gerufene stehen vorne. Wer schon gefallen ist, macht ihnen Platz. */
   private addFoe(u: EnemyUnit): void {
+    if (this.isBrood(u)) {
+      this.buildUnit(u).classList.add('tiny');
+      if (!this.brood) {
+        this.brood = h('div.brood');
+        this.foes.classList.add('has-brood');
+        this.foes.prepend(this.brood);
+      }
+      return;
+    }
     if (u.caller) {
       if (u.hp <= 0) return void this.buildUnit(u);
       this.foes.querySelectorAll('.unit.down').forEach((x) => x.remove());
       this.foes.prepend(this.buildUnit(u));
     } else this.foes.append(this.buildUnit(u));
     this.foes.dataset.count = String(this.foes.children.length);
+  }
+
+  private isBrood(u: EnemyUnit | undefined): boolean { return !!u?.caller && !!this.s.defs[u.caller]?.brood; }
+
+  /**
+   * Wenige Brutlinge stehen einzeln da. Werden es zu viele, gibt es je angegriffenem Helden eine Karte mit der genauen Anzahl:
+   * So bleibt sichtbar, wie viel wen trifft, und ein Treffer nimmt einen davon weg.
+   */
+  private renderBrood(): void {
+    if (!this.brood) return;
+    const young = alive(this.s.enemies).filter((u) => this.isBrood(u)), packed = young.length > swarm();
+    const aimed = packed && this.aimTargets().includes(young[0]!.uid);
+    const groups = new Map<string, EnemyUnit[]>();
+    for (const u of young) {
+      const key = packed && u.intent?.kind === 'attack' ? u.intent.targetId : u.uid;
+      groups.set(key, [...(groups.get(key) ?? []), u]);
+    }
+    this.packs.clear();
+    const roots = [...groups.values()].map((list) => {
+      const u = list[0]!, e = this.units.get(u.uid)!, n = list.length;
+      e.root.classList.toggle('pack', packed);
+      e.root.dataset.n = String(n);
+      if (!packed) return e.root;
+      for (const x of list) this.packs.set(x.uid, e);
+      const sum = list.reduce((a, x) => a + (x.intent?.kind === 'attack' ? x.intent.damage : 0), 0), to = u.intent?.kind === 'attack' ? unitById(this.s, u.intent.targetId)?.name ?? '' : '';
+      e.hp.textContent = `×${n}`;
+      // Ein Treffer gilt einem davon, eine Fläche allen: Die Karte zeigt, wie viele danach noch da sind.
+      const after = aimed ? this.aimPreview(u.uid).after : undefined;
+      if (after) {
+        const stay = list.filter((x) => (unitById(after, x.uid)?.hp ?? 0) > 0).length;
+        e.chip.innerHTML = `<span><b>${stay === n ? 'ohne Wirkung' : stay ? `×${n} → ×${stay}` : 'alle besiegt'}</b></span>`;
+      }
+      const main = e.tag.querySelector('.main b');
+      if (main) main.textContent = String(sum);
+      const text = `${n} × ${u.name}, je 1 LP. Zusammen greifen sie ${to} mit ${n} einzelnen Treffern an, insgesamt ${sum} Schaden. Ein Treffer von euch besiegt einen davon.`;
+      e.root.setAttribute('aria-label', text);
+      e.root.dataset.help = e.tag.title = e.tag.dataset.help = text;
+      return e.root;
+    });
+    this.brood.classList.toggle('packed', packed);
+    this.brood.style.setProperty('--cols', String(packed ? Math.min(2, roots.length) : roots.length <= 2 ? 1 : roots.length <= 4 ? 2 : roots.length <= 6 ? 3 : 4));
+    if (roots.length !== this.brood.children.length || roots.some((x, i) => x !== this.brood!.children[i])) this.brood.replaceChildren(...roots);
+  }
+
+  /** Ein Brutling aus einer Karte ist fort. Die Karte fällt erst mit dem letzten. */
+  private shrink(uid: string): boolean {
+    const e = this.packs.get(uid);
+    if (!e) return false;
+    const n = Number(e.root.dataset.n) - 1;
+    e.root.dataset.n = String(n);
+    e.hp.textContent = `×${n}`;
+    e.root.classList.toggle('down', n <= 0);
+    e.fig.classList.toggle('down', n <= 0);
+    return true;
   }
 
   /** Ohne Arenabild bekommen die Klauen gewöhnliche Figuren. */
@@ -278,6 +347,7 @@ export class BattleView {
     const targets = legalTargets(this.s, skillId);
     const v = validateAction(this.s, { actorId: info.owner, skillId, targetId: targets[0] });
     if (v.ok) return null;
+    if (v.reason === 'hypnosis') return `${unitById(this.s, info.owner)!.name} steht unter Einfluss. Reinigen befreit.`;
     if (v.reason === 'cooldown') return info.usedNow ? 'In dieser Runde schon eingesetzt' : `Wieder bereit in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}`;
     if (v.reason === 'target') return 'Gerade gibt es dafür kein Ziel';
     return reasonText[v.reason!];
@@ -412,6 +482,8 @@ export class BattleView {
       this.setStatus(e, u);
       e.root.classList.toggle('down', u.hp <= 0);
       e.fig.classList.toggle('down', u.hp <= 0);
+      e.root.classList.toggle('held', s.hypnosis?.heroUid === u.uid);
+      e.root.classList.toggle('reborn', u.side === 'enemy' && !!u.reborn);
       e.root.classList.toggle('selected', u.uid === this.hero && !this.bag && s.phase === 'player');
       e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)));
       e.root.classList.toggle('legal', targets.includes(u.uid));
@@ -428,6 +500,7 @@ export class BattleView {
       e.root.dataset.help = [this.describeUnit(u, f), ...[...e.status.querySelectorAll<HTMLElement>('[title]')].map(x => x.title),
         ...(u.side === 'enemy' ? (bookEntry(this.s.defs[u.uid]!)?.traits ?? []).map(t => t.name + ': ' + t.text) : skillsOf(s, u.defId).map(k => { const i = skillInfo(s, k.id); return i.def.name + ': ' + describeBattleSkill(i, s.energy, this.whyNot(k.id)); }))].join('\n\n');
     }
+    this.renderBrood();
     this.renderTop();
     this.renderHud();
     this.renderSluice();
@@ -448,12 +521,19 @@ export class BattleView {
     } else {
       if (u.wound) parts.push(`Wunde für ${u.wound} ${u.wound === 1 ? 'Runde' : 'Runden'}`);
       if (u.jam) parts.push('gestört');
+      if (this.s.hypnosis?.heroUid === u.uid) parts.push(this.heldText());
       if (f?.dies) parts.push('fällt am Rundenende');
       else if (f?.loss) parts.push(`verliert am Rundenende ${f.loss} LP`);
     }
     const preview = [...this.units.get(u.uid)!.chip.children].map((x) => x.textContent).join(', ');
     if (preview) parts.push(`Vorschau: ${preview}`);
     return parts.join(', ');
+  }
+
+  /** Was der Held unter Einfluss am Ende dieser Runde tut. */
+  private heldText(): string {
+    const x = this.s.hypnosis!, name = (uid: string) => unitById(this.s, uid)!.name;
+    return x.skillId ? `unter Einfluss, trifft am Rundenende ${name(x.victimUid)} mit ${skillInfo(this.s, x.skillId).def.name} für ${x.damage} Schaden` : `unter Einfluss, gibt ${name(x.casterUid)} am Rundenende ${HYPNOSIS.block} Block`;
   }
 
   /** Was an der Absicht noch von euren Zügen abhängt. */
@@ -511,7 +591,8 @@ export class BattleView {
         list.push([`${def.reacts.kind === 'plate' ? 'plate' : 'phase'}${u.reacted ? ' st-off' : who ? ' st-due' : ''}`, who, `${t.name}: ${t.text}`]);
       }
     } else {
-      if (u.wound > 0) list.push(['wound', u.wound]);
+      if (this.s.hypnosis?.heroUid === u.uid) list.push(['hypnosis', '', `${statusInfo['hypnosis']!.name}: ${u.name} steht ${this.heldText()}. ${statusInfo['hypnosis']!.text}`]);
+      if (u.wound > 0) list.push(['wound', u.wound, `${statusInfo['wound']!.name}: ${woundText(u.wound, this.s.relics)}`]);
       if (u.jam) list.push(['jam', '']);
       if (u.brace) list.push(['brace', '']);
       if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
@@ -550,6 +631,8 @@ export class BattleView {
     else if (it.kind === 'mend') { n = `+${it.amount}`; sub = unitById(this.s, it.targetId)?.name ?? ''; }
     else if (it.kind === 'charge') { n = it.next.kind === 'buff' ? `+${it.next.amount}` : it.next.kind === 'mend' ? `+${it.next.amount} LP` : String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'summon') { n = String(it.hp); sub = `ruft ${it.name}`; }
+    else if (it.kind === 'multiply') { n = it.count ? `+${it.count}` : ''; sub = it.count ? 'Brut' : 'keine Brut'; }
+    else if (it.kind === 'hypnosis') { n = unitById(this.s, it.targetId)?.name ?? ''; sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'flee') sub = 'zieht ab';
     else sub = it.broken ? 'aus dem Takt' : 'wartet';
     const note = this.intentNote(u, it), flank = this.s.defs[u.uid]!.flank;
@@ -565,11 +648,12 @@ export class BattleView {
     if (small) small.textContent = it.kind === 'attack' || it.kind === 'guard' || it.kind === 'mend' ? `→ ${sub}` : sub;
     e.tag.title = `${u.name} ${facedSentence(this.s, u)}${this.noteSentence(u, it)}.`;
     e.tag.dataset.helpTitle = 'Absicht: ' + u.name;
-    e.tag.dataset.help = e.tag.title + (hits && n ? ` Angezeigter Schaden jetzt: ${n}.` : '') + (it.kind === 'charge' ? ` Noch ${Math.max(0, it.threshold - u.lostThisRound)} LP Schaden nötig, um die Aufladung abzubrechen.` : '') + ' Die Absicht wird ausgeführt, wenn ihr die Runde beendet. Schütze das Ziel oder verhindere die Aktion.';
+    e.tag.dataset.help = e.tag.title + (hits && n ? ` Angezeigter Schaden jetzt: ${n}.` : '') + (it.kind === 'charge' ? ` Noch ${Math.max(0, it.threshold - u.lostThisRound)} LP Schaden nötig, um die Aufladung abzubrechen.` : it.kind === 'hypnosis' ? ` Noch ${Math.max(0, it.threshold - u.lostThisRound)} LP Schaden nötig, um sie abzubrechen.` : '') + ' Die Absicht wird ausgeführt, wenn ihr die Runde beendet. Schütze das Ziel oder verhindere die Aktion.';
     e.tag.dataset.helpDirect = '';
   }
 
   private threatened(uid: string): boolean {
+    if (this.s.hypnosis?.skillId && this.s.hypnosis.victimUid === uid) return true;
     return alive(this.s.enemies).some((e) => (e.intent?.kind === 'attack' && e.intent.targetId === uid) || e.intent?.kind === 'sweep');
   }
 
@@ -586,6 +670,8 @@ export class BattleView {
     if (f.dies) { e.tag.classList.add('fatal'); e.tag.innerHTML = `<span class="main">${icon('skull_free_ko')}<b>fällt</b></span>`; }
     else if (f.loss > 0) e.tag.innerHTML = `<span class="main"><b>−${f.loss}</b></span>`;
     else if (this.threatened(u.uid)) { e.tag.classList.add('safe'); e.tag.innerHTML = `<span class="main">${icon('check')}<b>gedeckt</b></span>`; }
+    const x = this.s.hypnosis;
+    if (x?.heroUid === u.uid) e.tag.prepend(h('small.forced', x.skillId ? `${x.damage} → ${unitById(this.s, x.victimUid)!.name}` : `+${HYPNOSIS.block} Block → Boss`));
   }
 
   /** Vorschau am Ziel: gleiche Regelroutine wie die echte Aktion. */
@@ -596,14 +682,16 @@ export class BattleView {
     const after = unitById(p.after, u.uid)!;
     const lines: string[] = [];
     if (u.side === 'enemy') {
-      const lost = u.hp - after.hp;
       const attacks = p.events!.some((x) => x.type === 'damage' && x.targetId === u.uid);
+      // Gezählt wird, was der Treffer nimmt. Steht der Gegner danach wieder auf, erfährt man das erst dann.
+      const lost = p.events!.reduce((a, x) => a + (x.type === 'damage' && x.targetId === u.uid ? x.amount : 0), 0);
       if (after.hp <= 0) lines.push('<b>besiegt</b>');
       else if (attacks) lines.push(lost ? `<b>−${lost} LP</b>` : '<b>geblockt</b>');
       if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
       const a = u.intent, b = (after as EnemyUnit).intent;
       if (after.hp > 0 && a && b) {
         if (a.kind === 'charge' && b.kind === 'rest' && b.broken) lines.push(`${a.next.kind === 'mend' ? 'Heilung' : 'Schlag'} bricht ab`);
+        else if (a.kind === 'hypnosis' && b.kind === 'rest' && b.broken) lines.push('Hypnose bricht ab');
         else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
           if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
           if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {
@@ -630,6 +718,7 @@ export class BattleView {
       const h0 = u as HeroUnit, h1 = after as HeroUnit;
       if (h0.wound && !h1.wound) lines.push('ohne Wunde');
       if (h0.jam && !h1.jam) lines.push('ohne Störung');
+      if (this.s.hypnosis?.heroUid === u.uid && !p.after.hypnosis) lines.push('<b>wieder frei</b>');
       if (h1.brace && !h0.brace && p.after.phase === 'player') { if ((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter) lines.push(`Konter +${h1.brace.amount}`); }
       if (p.after.energy > this.s.energy) lines.push(`<b>+${p.after.energy - this.s.energy} Energie</b>`);
       if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
@@ -676,7 +765,7 @@ export class BattleView {
     const ordered = new Set(alive(s.enemies).map((x) => (x.intent?.kind === 'attack' ? x.intent.order : undefined)));
     if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
-      const lock = info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
+      const lock = s.hypnosis?.heroUid === hero.uid ? 'gelenkt' : info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
       skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, title: describeSkill(info.def), 'aria-label': `${info.def.name}. ${describeBattleSkill(info,s.energy,why,mod?.text)}`, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
         h('span.txt', skillTitle(info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null), briefRow(info.def, mod?.id, info.usesLeft)),
@@ -746,7 +835,15 @@ export class BattleView {
       return { x: r.left - box.left + r.width / 2, y: r.top - box.top, b: r.bottom - box.top, l: r.left - box.left, r: r.right - box.left };
     };
     const portrait = box.height > box.width * 1.05;
+    const x = this.s.hypnosis;
+    if (x?.skillId) {
+      const a = at(x.heroUid, '.tag'), b = at(x.victimUid, '.tag'), y = Math.min(a.y, b.y) - 16, p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', `M${a.x} ${a.y + 4} C${a.x} ${y} ${b.x} ${y} ${b.x} ${b.y - 4} M${b.x - 5} ${b.y - 10} L${b.x} ${b.y - 3} L${b.x + 5} ${b.y - 10}`);
+      p.setAttribute('class', 'forced');
+      this.threads.append(p);
+    }
     for (const e of alive(this.s.enemies)) {
+      if (!this.units.get(e.uid)!.root.isConnected) continue;
       const it = e.intent;
       const goals = it?.kind === 'attack' ? [it.targetId] : it?.kind === 'sweep' ? alive(this.s.heroes).map((x) => x.uid) : [];
       for (const g of goals) {
@@ -804,12 +901,12 @@ export class BattleView {
     this.banner.classList.add('go');
   }
 
-  private lunge(uid: string, heavy = false): void {
-    const u = this.units.get(uid);
+  private lunge(uid: string, heavy = false, inward = false): void {
+    const u = this.packs.get(uid) ?? this.units.get(uid);
     if (!u) return;
     const portrait = this.stage.clientHeight > this.stage.clientWidth * 1.05;
     const hero = u.root.classList.contains('hero');
-    const dir = hero || (!portrait && u.root.dataset.flank === 'left') ? 1 : -1;
+    const dir = inward ? -1 : hero || (!portrait && u.root.dataset.flank === 'left') ? 1 : -1;
     const d = heavy ? 74 : 44;
     const back = portrait ? `translate(0, ${dir * 10}px)` : `translate(${-dir * 14}px, 0)`;
     const fwd = portrait ? `translate(0, ${-dir * d}px)` : `translate(${dir * d}px, 0)`;
@@ -831,6 +928,9 @@ export class BattleView {
 
   private async play(events: BattleEvent[]): Promise<void> {
     let sweeping = false;
+    /** Eine große Brut schlägt schnell hintereinander zu, sonst dauert ihre Runde ewig. */
+    let hurry = 1;
+    const pack = events.filter((x) => x.type === 'enemyActed' && this.isBrood(unitById(this.s, x.actorId) as EnemyUnit)).length || 1;
     for (let i = 0; i < events.length; i++) {
       if (this.dead) return;
       const ev = events[i]!;
@@ -850,13 +950,14 @@ export class BattleView {
           break;
         case 'enemyActed': {
           sweeping = ev.kind === 'sweep';
-          const a = this.units.get(ev.actorId)!;
+          const a = this.packs.get(ev.actorId) ?? this.units.get(ev.actorId)!;
+          hurry = this.isBrood(unitById(this.s, ev.actorId) as EnemyUnit) ? Math.min(1, 5 / pack) : 1;
           a.root.classList.add('acting');
           if (ev.kind === 'attack' || ev.kind === 'sweep') { this.lunge(ev.actorId, ev.heavy); this.pose(ev.actorId); }
           else this.raise(ev.actorId);
           if (ev.kind === 'charge') sfx.charge();
           if (ev.kind === 'summon') sfx.round();
-          await this.wait(ev.heavy ? 330 : 230);
+          await this.wait((ev.heavy ? 330 : 230) * hurry);
           window.setTimeout(() => a.root.classList.remove('acting'), 350);
           if (ev.kind === 'rest' || ev.kind === 'charge') await this.wait(260);
           break;
@@ -878,7 +979,7 @@ export class BattleView {
             sfx.block();
           }
           const grouped = (sweeping || ev.cause === 'storm') && next?.type !== 'enemyActed';
-          await this.wait(grouped ? 60 : ev.cause === 'attack' ? 330 : 230);
+          await this.wait((grouped ? 60 : ev.cause === 'attack' ? 330 : 230) * hurry);
           break;
         }
         case 'blockRemoved':
@@ -921,19 +1022,52 @@ export class BattleView {
           await this.wait(420);
           break;
         case 'defeated':
-          if (u) {
+          if (this.shrink(ev.targetId)) sfx.down();
+          else if (u) {
             u.root.classList.add('down');
             u.fig.classList.add('down');
             sfx.down();
           }
-          await this.wait(320);
+          await this.wait(this.isBrood(unitById(this.s, ev.targetId) as EnemyUnit) ? 110 : 320);
           break;
-        case 'retreated':
-          if (u) { this.float(ev.targetId, 'zieht ab', 'soft'); u.root.classList.add('down'); }
-          await this.wait(300);
+        case 'retreated': {
+          const young = this.isBrood(unitById(this.s, ev.targetId) as EnemyUnit);
+          if (this.shrink(ev.targetId)) break;
+          if (u) { if (!young) this.float(ev.targetId, 'zieht ab', 'soft'); u.root.classList.add('down'); }
+          await this.wait(young ? 40 : 300);
+          break;
+        }
+        case 'compelled': {
+          sweeping = false;
+          hurry = 1;
+          this.lunge(ev.actorId, false, true);
+          this.pose(ev.actorId);
+          this.float(ev.actorId, ev.skillId ? skillInfo(this.s, ev.skillId).def.name : 'schützt sie', 'soft');
+          await this.wait(420);
+          break;
+        }
+        case 'reborn':
+          if (u) {
+            u.root.dataset.max = String(ev.maxHp);
+            this.setHp(u, ev.hp, ev.maxHp);
+            u.root.classList.add('reborn');
+            this.setStatus(u, unitById(this.s, ev.targetId)!);
+            this.float(ev.targetId, 'Steht wieder auf', 'big');
+            this.anim(u.fig, [{ transform: 'translateY(16%) scale(1.04, .74)', filter: 'brightness(.25)' }, { transform: 'translateY(6%) scale(.98, .92)', filter: 'brightness(2.8)', offset: 0.55 }, { transform: 'none', filter: 'brightness(1)' }], 1100);
+            sfx.charge();
+          }
+          await this.wait(1000);
           break;
         case 'spawned': {
           const e = unitById(this.s, ev.targetId) as EnemyUnit;
+          if (this.isBrood(e)) {
+            // Ein ganzer Wurf ist ein Ereignis, nicht viele.
+            if (events[i - 1]?.type === 'spawned') break;
+            this.float(ev.callerId, `+${events.filter((x) => x.type === 'spawned' && x.callerId === ev.callerId).length} Brut`, 'big');
+            sfx.round();
+            await this.wait(480);
+            break;
+          }
           if (!u) this.addFoe(e);
           const n = this.units.get(ev.targetId)!;
           this.setHp(n, e.maxHp, e.maxHp);

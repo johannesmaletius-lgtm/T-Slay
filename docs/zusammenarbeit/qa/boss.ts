@@ -18,7 +18,7 @@ const b = await chromium.launch(), problems: string[] = [];
 
 const groups = worlds.flatMap((w, act) => w.encounters.boss.map((ids) => ({ act, ids })));
 /** Alles, was erst der Kampf zeigen soll. */
-const secrets = (ids: string[]): string[] => ids.flatMap((id) => { const d = enemyById[id]!; return [d.line, ...traits(d).flatMap((t) => [`${t.name}:`, t.text]), d.summon?.unit.name ?? ''].filter(Boolean); });
+const secrets = (ids: string[]): string[] => ids.flatMap((id) => { const d = enemyById[id]!; return [d.line, ...(d.brood ? ['verdoppel'] : []), ...(d.rebirth ? ['teht wieder auf'] : []), ...(d.script.some((m) => m.kind === 'hypnosis') ? ['Einfluss', 'Hypnose', 'Lenkt einen Helden'] : []), ...traits(d).flatMap((t) => [`${t.name}:`, t.text]), d.summon?.unit.name ?? ''].filter(Boolean); });
 const hints = /von zwei Seiten|im Rücken|im Blick|Schaden weniger|Wohin ihr schaut|bekommt der andere|wird der andere stärker|kommt Verstärkung|Ruft Verstärkung|Lädt (er|eine) (die )?Flut|ändert sich das Muster/i;
 
 function run(act: number, ids: string[], more: Partial<R.RunState> = {}): R.RunState {
@@ -74,7 +74,8 @@ await Promise.all(sizes.map(async ([w, h]) => {
       await p.locator(`[data-uid=${u.uid}]`).evaluate((e: HTMLElement) => e.click()); await p.waitForTimeout(150);
       await quiet('.info.open', ids, `${name}, Info`);
       const info = await p.locator('.info.open').innerText();
-      is(info.includes(`${u.hp}/${u.maxHp} LP`) && !(await p.locator('.info .pattern').count()), `${name}, Info: LP fehlen oder Muster sichtbar`);
+      // Die Brut ist kein Boss: Ihr einziger Angriff darf dastehen.
+      is(!!u.caller || (info.includes(`${u.hp}/${u.maxHp} LP`) && !(await p.locator('.info .pattern').count())), `${name}, Info: LP fehlen oder Muster sichtbar`);
       is(!!(await p.locator('.info .now').innerText()).replace('.', '').trim(), `${name}, Info: jetzige Absicht fehlt`);
       if (u === start.battle!.enemies[0]) await p.screenshot({ path: `${S}/boss-${tag}-${ids[0]}.png` });
       await p.locator('.info .x').evaluate((e: HTMLElement) => e.click());

@@ -201,7 +201,7 @@ describe('Die drei Bosskämpfe', () => {
   test('jeder Bosskampf endet, und jede Runde übersteht Speichern und Laden', () => {
     for (const a of [0, 1, 2]) {
       let r = R.newRun({ seed: `boss${a}` });
-      r = { ...r, act: a, screen: 'battle', battleTier: 'boss', battle: fight(a) };
+      r = { ...r, act: a, bossEncounter: worlds[a]!.encounters.boss[0]!, screen: 'battle', battleTier: 'boss', battle: fight(a) };
       for (let i = 0; i < 40 && r.battle!.phase === 'player'; i++) {
         const loaded = loadRun(serializeRun(r));
         expect(loaded).toEqual(r);

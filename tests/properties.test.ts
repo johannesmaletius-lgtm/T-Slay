@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { scenarios } from '../src/content/scenarios';
 import { endRound, forecast, legalTargets, previewAction, previewItem, previewSluice, skillInfo, useSkill } from '../src/core/battle';
+import { worlds } from '../src/content/worlds';
 import * as R from '../src/core/run';
 import { loadRun, serializeRun } from '../src/core/save';
 import { actions, applyStep, playRun } from '../scripts/bot';
@@ -63,8 +64,10 @@ describe('Dauerlauf mit Zufallszügen', () => {
       r.mods = i % 2 ? { nyra_trail: 'nachhall', kael_bastion: 'leicht', sera_pulse: 'rand' } : {};
       r.upgrades = { veyr_redirect: 'b', veyr_fragment: i % 2 ? 'a' : 'b', nyra_flurry: 'b', nyra_trail: 'b', sera_clean: 'b' };
       r.act = i % 3;
-      // Jeder sechste Lauf steht vor dem Gezeitenrichter, damit auch die Schleuse unter Zufallszügen hält.
-      if (i % 6 === 0) Object.assign(r, { bossEncounter: ['gezeitenrichter'], pos: r.map.nodes.find((n) => n.next.includes('boss'))!.id });
+      r.bossEncounter = worlds[r.act]!.encounters.boss[i % 4 % 3]!;
+      // Jeder sechste Lauf steht vor dem Gezeitenrichter, damit auch die Schleuse unter Zufallszügen hält. Ein weiteres Drittel steht vor den übrigen Bossen.
+      if (i % 6 === 0) r.bossEncounter = ['gezeitenrichter'];
+      if (i % 2 === 0) r.pos = r.map.nodes.find((n) => n.next.includes('boss'))!.id;
       r = R.enterNode(r, R.availableNodes(r)[0]!);
       let s = r.battle!;
       let x = i + 1;

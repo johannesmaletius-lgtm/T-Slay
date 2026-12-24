@@ -29,7 +29,7 @@ import { help, nodeHelp } from './context-help';
 import { sfx } from './sound';
 import { openSwapComparison, swapComparison, swapHelp, swapLoss, swapMini } from './skill-compare';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
-import { blessingPrice, bookEntry, describeSkill, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusInfo, statusText, tell } from './text';
+import { blessingPrice, bookEntry, describeSkill, glossary, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusText, tell } from './text';
 import type { Meta } from './meta';
 
 export type Go = (next: RunState) => void;
@@ -488,7 +488,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Segnungen '), 'geben euch vier Hüter. Vor jeder Welt bieten zwei von ihnen eine an. Sie gilt diese Welt lang, ist freiwillig und hat immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),
-      h('dl.glossary', ...Object.entries(statusInfo).map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
+      h('dl.glossary', ...glossary().map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
       h('p.small', 'Tasten: 1 bis 4 Held, Q W E Fähigkeit, Leertaste Runde beenden, Pfeile links und rechts Blick, B Beutel, S Schleuse, Esc abbrechen.'))],
     ['Helden', () => {
       const el = h('div.heroes'), draw = (id: string, focus = false) => { el.replaceChildren(heroTabs(heroes.map((x) => x.id), id, (to) => { sfx.tap(); draw(to, true); }), heroPage(id, r)); if (focus) el.querySelector<HTMLElement>('.face-tab.on')!.focus({ preventScroll: true }); };

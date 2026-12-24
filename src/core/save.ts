@@ -1,4 +1,4 @@
-import { heroById, skillById } from '../content/heroes';
+import { heroById, loadout, skillById } from '../content/heroes';
 import { altById } from '../content/alternatives';
 import { contractById } from '../content/contracts';
 import { BAG_SIZE, itemById } from '../content/items';
@@ -48,11 +48,24 @@ function isBattle(b: unknown, team: unknown[]): boolean {
   const unit = (u: unknown): u is Obj => isObj(u) && typeof u['uid'] === 'string' && typeof u['name'] === 'string' && int(u['slot']) && int(u['maxHp'], 1) && int(u['hp'], 0, u['maxHp']) && int(u['block']);
   const heroes = list(b['heroes'], (u) => unit(u) && team.includes(u['defId']) && int(u['wound']) && typeof u['jam'] === 'boolean');
   const enemies = list(b['enemies'], (u) => unit(u) && (known(enemyById)(u['defId']) || u['defId'] === 'wuestenschatten') && Object.hasOwn(defs, u['uid'] as string) && (u['oath'] === undefined || (['due', 'done'].includes(String(u['oath'])) && isObj((defs[u['uid'] as string] as Obj)['oath']))) && int(u['step']) && (u['intent'] === null || (isObj(u['intent']) && typeof u['intent']['kind'] === 'string')));
+  const up = (l: unknown, uid: unknown) => (l as Obj[]).find((u) => u['uid'] === uid && (u['hp'] as number) > 0);
+  /** Nur wer hypnotisieren kann, hält jemanden, und nur einen lebenden Helden gegen einen anderen lebenden. */
+  const held = (x: unknown): boolean => {
+    if (!isObj(x) || b['phase'] !== 'player' || x['expiresRound'] !== b['round'] || !int(x['damage']) || x['heroUid'] === x['victimUid']) return false;
+    const hero = up(b['heroes'], x['heroUid']), caster = up(b['enemies'], x['casterUid']);
+    if (!hero || !caster || !up(b['heroes'], x['victimUid']) || !((defs[caster['uid'] as string] as Obj)['script'] as unknown[]).some((m) => isObj(m) && m['kind'] === 'hypnosis')) return false;
+    return x['skillId'] === null || loadout(hero['defId'] as string, b['learned'] as string[] | undefined).some((k) => k.id === x['skillId'] && k.effects.some((fx) => fx.type === 'damage'));
+  };
+  const reborn = (u: Obj): boolean => {
+    const d = defs[u['uid'] as string];
+    return u['reborn'] === undefined || (u['reborn'] === true && isObj(d) && isObj(d['rebirth']) && Array.isArray(d['rebirth']['script']) && d['rebirth']['script'].length > 0);
+  };
   return heroes && enemies && (b['heroes'] as unknown[]).length === team.length && (b['enemies'] as unknown[]).length > 0
     && dict(defs, (d) => isObj(d) && Array.isArray(d['script']) && d['script'].length > 0)
     && dict(b['skills'], (x, k) => Object.hasOwn(skillById, k) && isObj(x) && typeof x['readyRound'] === 'number' && int(x['uses']))
     && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
     && (b['loot'] === undefined || int(b['loot']))
+    && (b['enemies'] as Obj[]).every(reborn) && isOpt(b['learned'], isLearned) && isOpt(b['hypnosis'], held)
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
     && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x)) && isOpt(b['sluiceRound'], (x) => int(x))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'

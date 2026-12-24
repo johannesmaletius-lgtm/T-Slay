@@ -5,7 +5,7 @@ import type { ContractDef } from '../content/contracts';
 import { heroById, ownerOf } from '../content/heroes';
 import { expeditionFoes, restPercent, type Push, type RunState } from '../core/run';
 import { facedDamage, FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
-import type { BattleState, Bonus, Effect, EnemyDef, EnemyUnit, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
+import type { BattleState, Bonus, Deepens, Effect, EnemyDef, EnemyUnit, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
 
@@ -154,20 +154,22 @@ export function moveText(m: Move): string {
     case 'buff': return `${m.all ? 'Alle' : 'Selbst'} +${m.amount} Schaden`;
     case 'mend': return `Heilt Verbündeten ${m.amount}`;
     case 'charge': return `Lädt auf, Abbruch ab ${m.threshold} LP`;
+    case 'hypnosis': return `Lenkt einen Helden, Abbruch ab ${m.threshold} LP`;
     case 'flee': return 'Zieht ab';
     case 'rest': return 'Wartet';
   }
 }
 
 export function moveValue(m: Move): string {
-  return m.kind === 'attack' || m.kind === 'sweep' ? String(m.damage) : m.kind === 'charge' || m.kind === 'rest' || m.kind === 'flee' ? '' : String(m.amount);
+  return m.kind === 'attack' || m.kind === 'sweep' ? String(m.damage) : m.kind === 'charge' || m.kind === 'hypnosis' || m.kind === 'rest' || m.kind === 'flee' ? '' : String(m.amount);
 }
 
 export function intentSentence(s: BattleState, it: Intent): string {
   const name = (id: string) => [...s.heroes, ...s.enemies].find((u) => u.uid === id)?.name ?? '';
+  const deeper = (x: Deepens) => ` und verlängert die Wunde um ${x.woundAdd} Runden, höchstens auf ${x.woundCap}, wenn LP verloren gehen`;
   switch (it.kind) {
-    case 'attack': return `greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen` : ''}`;
-    case 'sweep': return `trifft alle Helden mit ${it.damage} Schaden${it.rider ? ` und verursacht ${riderText[it.rider]}` : ''}`;
+    case 'attack': return `greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
+    case 'sweep': return `trifft alle Helden mit ${it.damage} Schaden${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}`) : ''}`;
     case 'block': return `erhält ${it.amount} Block`;
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;
     case 'buff': return `gibt ${it.all ? 'allen Gegnern' : 'sich selbst'} dauerhaft +${it.amount} Schaden`;
@@ -175,6 +177,8 @@ export function intentSentence(s: BattleState, it: Intent): string {
     case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt eine Heilung um ${it.next.amount} LP an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
     case 'flee': return 'zieht sich zurück. Danach ist er weg, ohne Schaden zu machen';
     case 'summon': return `ruft Verstärkung: ${it.name} mit ${it.hp} LP. In dieser Runde greift er nicht an`;
+    case 'multiply': return it.count ? `verdoppelt die Brut: ${it.count} ${it.count === 1 ? 'kommt' : 'kommen'} dazu` : 'findet keine Brut mehr. Es passiert nichts';
+    case 'hypnosis': return `lenkt ${name(it.targetId)} in der nächsten Runde. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
     case 'rest': return it.broken ? 'ist aus dem Takt und setzt aus' : 'wartet ab';
   }
 }
@@ -187,7 +191,8 @@ export function facedSentence(s: BattleState, u: EnemyUnit): string {
   return intentSentence(s, hits ? { ...it, damage: facedDamage(s, u, it.damage) } : it);
 }
 
-export const statusInfo: Record<string, { name: string; text: string }> = {
+/** Was `secret` ist, steht nicht im Handbuch: Man lernt es bei einem Boss kennen. */
+export const statusInfo: Record<string, { name: string; text: string; secret?: true }> = {
   marked: { name: 'Markiert', text: `Der nächste direkte Treffer macht +${MARK_BONUS} Schaden und verbraucht die Marke.` },
   wound: { name: 'Wunde', text: `Verliert am Rundenende ${WOUND_DAMAGE} LP, ${WOUND_TICKS} Runden lang. Block hilft nicht.` },
   jam: { name: 'Gestört', text: 'Die nächste Fähigkeit kostet 1 Energie mehr. Endet mit der Runde.' },
@@ -196,7 +201,9 @@ export const statusInfo: Record<string, { name: string; text: string }> = {
   brace: { name: 'Standhalten', text: 'Bricht ein Angriff in dieser Runde den Block, bekommt einen Konter, wer ihn gegeben hat.' },
   counter: { name: 'Konter', text: 'Der nächste Treffer dieses Helden macht so viel mehr Schaden. Endet mit der Runde.' },
   omen: { name: 'Vorahnung', text: 'Nächste Runde gibt es 1 Energie mehr.' },
+  hypnosis: { name: 'Unter Einfluss', text: 'Handelt in dieser Runde nicht selbst. Reinigen befreit den Helden.', secret: true },
 };
+export const glossary = () => Object.entries(statusInfo).filter(([, x]) => !x.secret);
 
 /** Regeltext mit den Zahlen, die mit den gesammelten Fundstücken wirklich gelten. */
 export function statusText(id: string, relics: readonly string[]): string {
@@ -205,6 +212,9 @@ export function statusText(id: string, relics: readonly string[]): string {
   if (id === 'wound' && relics.includes('salzkristall')) return text.replace(`${WOUND_DAMAGE} LP`, `${WOUND_DAMAGE_SALT} LP`);
   return text;
 }
+
+/** Die Wunde eines Helden mit den Runden, die ihm noch bleiben. */
+export const woundText = (rounds: number, relics: readonly string[]): string => statusText('wound', relics).replace(`${WOUND_TICKS} Runden lang`, `noch ${rounds} ${rounds === 1 ? 'Runde' : 'Runden'}`);
 
 export const flankText: Record<Flank, string> = { left: 'links', right: 'rechts' };
 const both = (hp = 0, strength = 0) => [hp ? `+${hp} LP` : '', strength ? `+${strength} Schaden` : ''].filter(Boolean).join(' und ');

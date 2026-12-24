@@ -156,19 +156,20 @@ describe('Welcher Boss in Mareen wartet', () => {
     return R.enterNode({ ...r, screen: 'map', pos: last.id, path: [last.id] }, 'boss');
   };
 
-  test('im allerersten Run und in alten Spielständen bleibt es der Schildkommandant', () => {
-    const first = R.newRun({ seed: 'boss-1' });
-    expect(R.bossOf(first)).toEqual(['schildkommandant']);
+  test('schon der allererste Run zieht seinen Boss, alte Spielstände behalten den Schildkommandanten', () => {
+    for (const x of seeds.slice(0, 20)) expect(R.bossOf(R.newRun({ seed: x }))).toEqual(R.bossOf(veteran(x)));
     const { bossEncounter: _drop, ...old } = veteran(seeds.find((x) => R.bossOf(veteran(x))[0] === 'gezeitenrichter')!);
     expect(loadRun(serializeRun(old as R.RunState))).toEqual(old);
     expect(R.bossOf(old as R.RunState)).toEqual(['schildkommandant']);
     expect(toBoss(old as R.RunState).battle!.enemies[0]!.defId).toBe('schildkommandant');
   });
 
-  test('danach ungefähr halb und halb, für denselben Seed immer gleich', () => {
-    const tides = seeds.filter((x) => R.bossOf(veteran(x))[0] === 'gezeitenrichter').length;
-    expect(tides).toBeGreaterThan(75);
-    expect(tides).toBeLessThan(125);
+  test('jeder ungefähr in einem Drittel der Runs, für denselben Seed immer gleich', () => {
+    for (const [id] of worlds[0]!.encounters.boss) {
+      const n = seeds.filter((x) => R.bossOf(veteran(x))[0] === id).length;
+      expect(n, id).toBeGreaterThan(45);
+      expect(n, id).toBeLessThan(90);
+    }
     for (const x of seeds.slice(0, 20)) expect(R.bossOf(veteran(x))).toEqual(R.bossOf(veteran(x)));
   });
 
@@ -184,7 +185,7 @@ describe('Welcher Boss in Mareen wartet', () => {
     for (const x of seeds.slice(0, 20)) {
       const r = R.chooseContract(veteran(x), null), loaded = loadRun(serializeRun(r))!;
       expect(loaded).toEqual(r);
-      expect(toBoss(loaded).battle!.enemies.map((e) => e.defId)).toEqual(R.bossOf(r));
+      expect(toBoss(loaded).battle!.enemies.filter((e) => !e.caller).map((e) => e.defId)).toEqual(R.bossOf(r));
       expect(r.map.nodes.filter((n) => n.type === 'boss')).toHaveLength(1);
     }
   });
@@ -196,7 +197,7 @@ describe('Welcher Boss in Mareen wartet', () => {
     b.enemies.forEach((e) => { e.hp = 0; });
     r = R.leaveReward(R.finishBattle({ ...r, battle: b }));
     expect(r.act).toBe(1);
-    expect(R.bossOf(r)).toEqual(worlds[1]!.encounters.boss[0]);
+    expect(worlds[1]!.encounters.boss).toContainEqual(r.bossEncounter);
     expect(loadRun(serializeRun(r))).toEqual(r);
   });
 

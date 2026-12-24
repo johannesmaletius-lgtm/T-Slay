@@ -19,7 +19,7 @@ export interface WorldDef {
   layers: number;
   /** Bauplan derselben Welt in der Expedition, dazu die Gruppen je Abschnitt. Ohne `early` gelten im ersten dieselben wie im kurzen Run. `hard` ersetzt `late` ab Härtegrad 8, `elite` kommt ab dem zweiten Abschnitt zu den Eliten dazu. */
   expedition: ExpeditionPlan & { early?: string[][]; mid: string[][]; late: string[][]; hard: string[][]; elite: string[][] };
-  /** Mehrere Bosse sind Alternativen: Einer davon steht schon bei der Ankunft fest. Der erste gilt für den ersten Run und alte Stände. */
+  /** Mehrere Bosse sind Alternativen: Einer davon steht schon bei der Ankunft fest. Der erste gilt für alte Stände. */
   encounters: Record<Tier, string[][]>;
 }
 
@@ -40,7 +40,7 @@ export const worlds: WorldDef[] = [
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
       normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier']],
       elite: [['klippenwaechter'], ['hofgardist', 'hofgardist', 'pikenier']],
-      boss: [['schildkommandant'], ['gezeitenrichter']],
+      boss: [['schildkommandant'], ['gezeitenrichter'], ['brutmeister']],
     },
   },
   {
@@ -60,7 +60,7 @@ export const worlds: WorldDef[] = [
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
       normal: [['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
       elite: [['erntekoloss'], ['glasskorpion', 'glasskorpion', 'konvoidrohne']],
-      boss: [['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue']],
+      boss: [['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue'], ['stimmweberin'], ['glasstachel']],
     },
   },
   {
@@ -81,7 +81,7 @@ export const worlds: WorldDef[] = [
       easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
       normal: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher'], ['lichtschneider', 'lichtschneider']],
       elite: [['arenachampion'], ['stanzdrohne', 'lichtschneider', 'aufseher']],
-      boss: [['klammer', 'direktor']],
+      boss: [['klammer', 'direktor'], ['eisenphoenix'], ['druckorakel']],
     },
   },
 ];
@@ -90,7 +90,7 @@ export const worlds: WorldDef[] = [
 export function worldFoes(act: number, mode: 'kurz' | 'expedition'): string[] {
   const { encounters, expedition: x } = worlds[act]!;
   const ids = [...Object.values(encounters), ...(mode === 'expedition' ? [x.early ?? [], x.mid, x.late, x.hard, x.elite] : [])].flat(2);
-  return [...new Set(ids.flatMap((id) => { const d = enemyById[id]!; return [id, ...[d.summon?.unit.id, d.oath?.call?.id].filter((c) => c !== undefined)]; }))];
+  return [...new Set(ids.flatMap((id) => { const d = enemyById[id]!; return [id, ...[d.summon?.unit.id, d.oath?.call?.id, d.brood?.unit.id].filter((c) => c !== undefined)]; }))];
 }
 
 /** Namen der drei Abschnitte einer Expedition. */

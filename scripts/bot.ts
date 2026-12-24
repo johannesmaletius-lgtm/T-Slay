@@ -2,7 +2,7 @@
 import { alive, endRound, itemTargets, legalTargets, openSluice, resolveSkill, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
 import { itemById } from '../src/content/items';
 import * as R from '../src/core/run';
-import type { Action, BattleState, Flank } from '../src/core/types';
+import type { Action, BattleState, EnemyDef, Flank } from '../src/core/types';
 
 export type BotKind = 'klug' | 'mittel' | 'zufall';
 /** Fähigkeit, Griff in den Beutel oder Schleuse. */
@@ -22,18 +22,22 @@ export function actions(s: BattleState): Step[] {
   return out;
 }
 
+/** Was nach dem ersten Fall noch kommt, zählt von Anfang an mit. Sonst ließe der Testspieler die erste Form lieber stehen. */
+const ahead = (r: EnemyDef['rebirth'], maxHp: number): number => (r ? (maxHp * r.hp * 0.75) / 100 + r.strength * 3 + 12 : 0);
+
 function value(s: BattleState): number {
   if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5 + (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6;
   if (s.phase === 'lost') return -10_000;
   let v = (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6 + (s.flags['vorahnung'] ?? 0) * 3;
   for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) + (h.counter ? 2 : 0) : -30;
-  for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0);
+  for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0) + (e.reborn ? 0 : ahead(s.defs[e.uid]!.rebirth, e.maxHp));
+  if (s.hypnosis) v -= s.hypnosis.damage * 0.5 + 4;
   // Was nur einmal je Kampf geht, soll nicht für Kleinigkeiten weg sein.
   for (const [id, x] of Object.entries(s.skills)) if (x.uses && resolveSkill(id, {})?.maxUsesPerBattle === 1) v -= 5 * x.uses;
   return v;
 }
 
-const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.items, s.itemRound, s.flags, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam, h.brace, h.counter]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted, e.hitBy, e.foreseen]), s.skills]);
+const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.items, s.itemRound, s.flags, s.hypnosis, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam, h.brace, h.counter]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted, e.hitBy, e.foreseen]), s.skills]);
 
 interface Round { end: BattleState; plan: Step[]; turn?: Flank }
 
