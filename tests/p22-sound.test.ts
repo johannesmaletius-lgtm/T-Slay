@@ -8,7 +8,7 @@ import { loadMeta } from '../src/ui/meta';
 
 const dir = 'public/assets/audio';
 const loops = manifest.loops as Record<string, { start: number; end: number }>;
-const takes = manifest.sfx as Record<string, number>;
+const takes = manifest.sfx as Record<string, number[]>;
 const screens = ['map', 'battle', 'reward', 'contract', 'learn', 'rest', 'shop', 'event', 'interlude'];
 
 describe('Klang', () => {
@@ -29,8 +29,13 @@ describe('Klang', () => {
   });
 
   test('Verzeichnis und Dateien stimmen überein, Schluss und Niederlage eingeschlossen', () => {
-    const named = Object.entries(takes).flatMap(([n, k]) => Array.from({ length: k }, (_, i) => `${n}-${i + 1}.mp3`));
-    expect(readdirSync(`${dir}/sfx`).sort()).toEqual(named.sort());
+    expect(readdirSync(`${dir}/sfx`).sort()).toEqual(Object.keys(takes).map((n) => `${n}.mp3`).sort());
+    for (const [n, sizes] of Object.entries(takes)) {
+      const data = readFileSync(`${dir}/sfx/${n}.mp3`);
+      expect(sizes.reduce((a, b) => a + b, 0), n).toBe(data.length);
+      // Jede Variante beginnt mit einem eigenen MP3-Kopf, sonst schneidet das Spiel mitten in einen Klang.
+      sizes.reduce((at, size) => { expect(data.toString('latin1', at, at + 3), n).toBe('ID3'); return at + size; }, 0);
+    }
     const long = [...Object.keys(loops), 'music/won', 'music/lost'].map((p) => `${p}.mp3`).sort();
     expect(['ambience', 'music'].flatMap((d) => readdirSync(`${dir}/${d}`).map((f) => `${d}/${f}`)).sort()).toEqual(long);
   });
@@ -49,6 +54,11 @@ describe('Klang', () => {
     const named = [...source.matchAll(/new Set\(\[(.*)\]\)/g)].flatMap((m) => [...m[1]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]!));
     expect(named.filter((id) => !ids.has(id))).toEqual([]);
     expect([strikeOf('wundschakal'), strikeOf('konvoidrohne'), strikeOf('staubreiter')]).toEqual(['beast', 'machine', 'swing']);
+  });
+
+  test('das ganze Spiel passt in ein Artifact, das höchstens 512 Dateien fasst', () => {
+    const count = readdirSync('public', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).length;
+    expect(count).toBeLessThan(500);
   });
 
   test('die Tonspur bleibt klein genug für das Handy', () => {

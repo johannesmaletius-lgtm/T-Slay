@@ -10,7 +10,8 @@ import { connectSynth, synth } from './synth';
 /** `start` und `end` rahmen die Schleife in Sekunden. Davor und dahinter läuft sie kurz weiter, so schadet kein Versatz des Decoders. */
 interface Loop { start: number; end: number }
 const loops = manifest.loops as Record<string, Loop>;
-const takes = manifest.sfx as Record<string, number>;
+/** Alle Varianten eines Geräuschs liegen hintereinander in einer Datei, hier stehen ihre Längen in Byte. */
+const takes = manifest.sfx as Record<string, number[]>;
 
 type Channel = 'music' | 'ambience';
 const LEVEL: Record<Channel, number> = { music: 0.5, ambience: 0.4 };
@@ -60,11 +61,26 @@ function wake(): void {
   if (ctx && enabled && !document.hidden) ctx.resume().catch(() => {});
 }
 
+const packs = new Map<string, Promise<ArrayBuffer>>();
+const get = (file: string): Promise<ArrayBuffer> => fetch(`./assets/audio/${file}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
+
+function bytes(path: string): Promise<ArrayBuffer> {
+  const part = /^sfx\/(.+)-(\d+)$/.exec(path);
+  if (!part) return get(path);
+  const name = part[1]!, i = Number(part[2]) - 1, sizes = takes[name]!, from = sizes.slice(0, i).reduce((a, b) => a + b, 0);
+  let pack = packs.get(name);
+  if (!pack) {
+    pack = get(`sfx/${name}`);
+    pack.catch(() => packs.delete(name));
+    packs.set(name, pack);
+  }
+  return pack.then((data) => data.slice(from, from + sizes[i]!));
+}
+
 function load(path: string): Promise<AudioBuffer | null> {
   let job = buffers.get(path);
   if (!job) {
-    job = fetch(`./assets/audio/${path}.mp3`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    job = bytes(path)
       .then((data) => ctx!.decodeAudioData(data))
       .then((b) => { if (buffers.has(path)) ready.set(path, b); return b; })
       // Ein Aussetzer im Netz soll nicht für den Rest des Runs stumm schalten.
@@ -161,14 +177,14 @@ function finale(id: 'won' | 'lost', fallback: () => void): void {
 const last = new Map<string, { take: number; at: number }>();
 
 function warm(...names: string[]): void {
-  if (ctx) for (const n of names) for (let i = 1; i <= takes[n]!; i++) void load(`sfx/${n}-${i}`);
+  if (ctx) for (const n of names) for (let i = 1; i <= takes[n]!.length; i++) void load(`sfx/${n}-${i}`);
 }
 
 /** Spielt eine zufällige Variante, nie zweimal dieselbe. Ist noch keine geladen, spielt der Ersatz. */
 function play(name: string, level = 1, fallback?: () => void): void {
   const c = context();
   if (!c) return;
-  const before = last.get(name), all = Array.from({ length: takes[name]! }, (_, i) => i + 1).filter((i) => ready.has(`sfx/${name}-${i}`));
+  const before = last.get(name), all = Array.from({ length: takes[name]!.length }, (_, i) => i + 1).filter((i) => ready.has(`sfx/${name}-${i}`));
   // Trifft ein Schlag alle, klingt er einmal, nicht viermal übereinander.
   if (before && c.currentTime - before.at < 0.05) return;
   if (!all.length) { warm(name); last.set(name, { take: 0, at: c.currentTime }); return fallback?.(); }

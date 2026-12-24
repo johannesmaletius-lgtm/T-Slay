@@ -13,4 +13,4 @@
 2. Neue Gegner: Tiere und Maschinen bitte in `src/ui/sound-scenes.ts` eintragen, sonst klingen sie nach Klinge.
 3. `p21-roster.test.ts` (80 Mapseeds) braucht auf langsamen Rechnern über 5 Sekunden und bricht dann mit Zeitüberschreitung ab. Allein läuft er durch, das war schon vor P22 so.
 
-Branch `claude/sweet-hopper-oiozhp`. Geprüft: 623 Tests, Typprüfung und Build. Im Browser (390×844) alle Welten, drei Bosse, Elite, Lager, Markt, Ereignis, Sieg, Niederlage und beide Schalter ohne Fehler. Nicht geprüft: echtes iPhone.
+Branch `claude/sweet-hopper-oiozhp`. Geprüft: 624 Tests, Typprüfung und Build. Im Browser (390×844) alle Welten, drei Bosse, Elite, Lager, Markt, Ereignis, Sieg, Niederlage und beide Schalter ohne Fehler. Nicht geprüft: echtes iPhone.

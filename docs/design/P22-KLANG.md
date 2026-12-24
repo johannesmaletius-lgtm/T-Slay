@@ -21,7 +21,7 @@ Planeten und Bosse dauern je rund eine Minute und laufen als Schleife ohne Naht.
 - `src/ui/sound-scenes.ts` ordnet jedem Bildschirm Musik und Kulisse zu und kennt Tiere und Maschinen.
 - `src/ui/sound.ts` lädt, blendet und spielt. Jedes Geräusch hat zwei bis vier Varianten, nie zweimal dieselbe hintereinander. Nur Landung hat eine.
 - `src/ui/synth.ts` ist die alte Klangpalette. Sie springt ein, solange eine Aufnahme noch lädt.
-- `src/content/audio-manifest.json` nennt Schleifenpunkte und Zahl der Varianten. Wer eine Datei tauscht, passt sie dort an, `tests/p22-sound.test.ts` prüft den Abgleich.
+- `src/content/audio-manifest.json` nennt Schleifenpunkte und Zahl der Varianten. Alle Varianten eines Geräuschs liegen aneinandergehängt in einer Datei, das Manifest nennt ihre Längen in Byte. Grund: Ein Artifact fasst höchstens 512 Dateien. Wer eine Datei tauscht, passt das Manifest an, `tests/p22-sound.test.ts` prüft den Abgleich.
 - Lautheit: Musik −15 bis −20 LUFS, Kulisse etwa −25 LUFS, Geräusche auf gleichen Spitzenpegel gebracht.
 - Einstellungen: „Ton“ schaltet alles, „Musik“ nur die Musik.
 

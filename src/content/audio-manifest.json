@@ -1,110 +1,59 @@
 {
  "loops": {
-  "music/maren": {
-   "start": 0.2,
-   "end": 63.99488
-  },
-  "music/sahr": {
-   "start": 0.2,
-   "end": 63.67839
-  },
-  "music/noctum": {
-   "start": 0.2,
-   "end": 65.75599
-  },
-  "music/boss-maren": {
-   "start": 0.2,
-   "end": 57.98
-  },
-  "music/boss-sahr": {
-   "start": 0.2,
-   "end": 56.08798
-  },
-  "music/boss-noctum": {
-   "start": 0.2,
-   "end": 58.27599
-  },
-  "music/title": {
-   "start": 0.2,
-   "end": 51.60744
-  },
-  "music/elite": {
-   "start": 0.2,
-   "end": 38.60299
-  },
-  "music/rest": {
-   "start": 0.2,
-   "end": 36.2
-  },
-  "music/event": {
-   "start": 0.2,
-   "end": 33.90288
-  },
-  "ambience/maren": {
-   "start": 0.2,
-   "end": 20.7
-  },
-  "ambience/sahr": {
-   "start": 0.2,
-   "end": 20.7
-  },
-  "ambience/noctum": {
-   "start": 0.2,
-   "end": 20.7
-  },
-  "ambience/fire": {
-   "start": 0.2,
-   "end": 13.7
-  },
-  "ambience/market-maren": {
-   "start": 0.2,
-   "end": 12.7
-  },
-  "ambience/market-sahr": {
-   "start": 0.2,
-   "end": 12.7
-  },
-  "ambience/market-noctum": {
-   "start": 0.2,
-   "end": 12.7
-  }
+  "music/maren": {"start": 0.2, "end": 63.99488},
+  "music/sahr": {"start": 0.2, "end": 63.67839},
+  "music/noctum": {"start": 0.2, "end": 65.75599},
+  "music/boss-maren": {"start": 0.2, "end": 57.98},
+  "music/boss-sahr": {"start": 0.2, "end": 56.08798},
+  "music/boss-noctum": {"start": 0.2, "end": 58.27599},
+  "music/title": {"start": 0.2, "end": 51.60744},
+  "music/elite": {"start": 0.2, "end": 38.60299},
+  "music/rest": {"start": 0.2, "end": 36.2},
+  "music/event": {"start": 0.2, "end": 33.90288},
+  "ambience/maren": {"start": 0.2, "end": 20.7},
+  "ambience/sahr": {"start": 0.2, "end": 20.7},
+  "ambience/noctum": {"start": 0.2, "end": 20.7},
+  "ambience/fire": {"start": 0.2, "end": 13.7},
+  "ambience/market-maren": {"start": 0.2, "end": 12.7},
+  "ambience/market-sahr": {"start": 0.2, "end": 12.7},
+  "ambience/market-noctum": {"start": 0.2, "end": 12.7}
  },
  "sfx": {
-  "acid": 3,
-  "arrive": 1,
-  "beast": 3,
-  "bend": 3,
-  "blade": 4,
-  "block": 4,
-  "blunt": 4,
-  "boss-maren": 2,
-  "boss-noctum": 2,
-  "boss-sahr": 2,
-  "broken": 3,
-  "cast": 4,
-  "charge": 3,
-  "deny": 2,
-  "down": 4,
-  "drum": 3,
-  "gain": 3,
-  "heal": 3,
-  "heavy": 4,
-  "horn": 3,
-  "machine": 3,
-  "mark": 3,
-  "parry": 3,
-  "reborn": 2,
-  "select": 3,
-  "shield": 3,
-  "start": 3,
-  "step-maren": 3,
-  "step-noctum": 3,
-  "step-sahr": 3,
-  "storm": 3,
-  "swing": 4,
-  "tap": 3,
-  "voice": 3,
-  "wave": 3,
-  "win": 2
+  "acid": [6522, 8821, 9866],
+  "arrive": [55947],
+  "beast": [5895, 7567, 6313],
+  "bend": [7985, 7985, 7985],
+  "blade": [2969, 2760, 3387, 2551],
+  "block": [4641, 4223, 4223, 4223],
+  "blunt": [2342, 1924, 2969, 2969],
+  "boss-maren": [33221, 35572],
+  "boss-noctum": [34788, 34004],
+  "boss-sahr": [43931, 46021],
+  "broken": [7985, 7776, 8194],
+  "cast": [6940, 7776, 8403, 8612],
+  "charge": [18852, 17389, 19061],
+  "deny": [4014, 4014],
+  "down": [6940, 5895, 8194, 7358],
+  "drum": [11746, 12164, 9030],
+  "gain": [3178, 2969, 3387],
+  "heal": [14045, 13418, 10493],
+  "heavy": [9448, 9866, 9239, 10075],
+  "horn": [17598, 16762, 20524],
+  "machine": [12373, 10910, 11955],
+  "mark": [4641, 4850, 5059],
+  "parry": [4432, 4850, 3805],
+  "reborn": [20524, 20315],
+  "select": [3596, 1924, 5268],
+  "shield": [9657, 8821, 7985],
+  "start": [19270, 17598, 17389],
+  "step-maren": [9657, 10284, 10910],
+  "step-noctum": [9448, 10910, 9866],
+  "step-sahr": [12582, 12164, 12791],
+  "storm": [18016, 24912, 22822],
+  "swing": [1924, 1924, 2133, 1924],
+  "tap": [1297, 1924, 1506],
+  "voice": [16971, 13627, 14254],
+  "wave": [16553, 16553, 16553],
+  "win": [21568, 16762]
  }
 }
