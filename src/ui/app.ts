@@ -16,7 +16,8 @@ import { settle } from '../core/unlocks';
 import { teamScreen } from './team-screen';
 import { hasBrokenRun, loadMeta, loadSavedRun, saveMeta, saveRun, type Meta } from './meta';
 import * as S from './screens';
-import { setMood, setSound, sfx, unlockSound } from './sound';
+import { setScene, setSound, sfx, unlockSound } from './sound';
+import { sceneFor, titleScene } from './sound-scenes';
 
 export class App {
   private meta: Meta = loadMeta();
@@ -63,7 +64,7 @@ export class App {
 
   private applySettings(): void {
     setIllustrated(this.meta.illustrated);
-    setSound(this.meta.sound);
+    setSound(this.meta.sound, this.meta.music);
     this.back.setMotion(this.meta.motion);
     this.root.classList.toggle('still', !this.meta.motion);
     this.root.classList.toggle('compact-battle', this.meta.combatDetails !== true);
@@ -114,7 +115,7 @@ export class App {
     if (hadRun && !this.run) return;
     this.run ??= loadSavedRun();
     this.back.setScene('title');
-    setMood('title');
+    setScene(titleScene);
     const saved = this.run && !['won', 'lost'].includes(this.run.screen) ? this.run : null;
     const title = S.titleScreen({
       meta: this.meta, saved, broken: hasBrokenRun(),
@@ -155,7 +156,7 @@ export class App {
       onDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
     });
     this.training = view;
-    setMood('maren');
+    setScene(sceneFor('training', 'maren'));
     this.show(view.el);
   }
 
@@ -163,7 +164,7 @@ export class App {
   private muster(difficulty: number, mode: R.RunMode): void {
     this.close();
     this.back.setScene('title');
-    setMood('title');
+    setScene(titleScene);
     const el = teamScreen({
       wins: this.meta.wins, team: this.meta.team, trip: `${mode === 'expedition' ? 'Expedition' : 'Kurzer Run'} · Härtegrad ${difficulty}`,
       onGo: (team) => { sfx.select(); this.start(difficulty, mode, team); }, onBack: () => { sfx.tap(); this.title(); },
@@ -187,13 +188,15 @@ export class App {
     const r = this.run!;
     this.back.setScene(worlds[r.act]!.id);
     preload([...r.team, ...worldFoes(r.act, r.mode === 'expedition' ? 'expedition' : 'kurz'), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
-    setMood(worlds[r.act]!.id);
+    setScene(sceneFor('interlude', worlds[r.act]!.id));
+    sfx.land(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
   }
 
   /** Der Dank eines Hüters nach dem Boss. Er steht nur auf dem Bildschirm, im Run ändert sich nichts. */
   private thanks(act: number, contract: string | null | undefined, then: () => void): void {
     this.back.setScene(worlds[act]!.id);
+    if (this.run) setScene(sceneFor('interlude', worlds[act]!.id));
     this.show(S.thanksScreen(act, contract, () => { sfx.select(); then(); }));
   }
 
@@ -203,6 +206,7 @@ export class App {
     const before = this.run?.screen;
     this.run = next;
     saveRun(next);
+    if (next.screen === 'battle' && before !== 'battle') sfx.battle(worlds[next.act]!.id, next.battleTier === 'boss');
     this.render(before !== next.screen);
   };
 
@@ -211,7 +215,7 @@ export class App {
     this.close();
     if (r.screen !== 'interlude') {
       this.back.setScene(worlds[r.act]!.id);
-      setMood(worlds[r.act]!.id);
+      if (r.screen !== 'won' && r.screen !== 'lost') setScene(sceneFor(r.screen, worlds[r.act]!.id, r.battleTier));
     }
     switch (r.screen) {
       case 'battle': return this.playBattle();
@@ -224,6 +228,7 @@ export class App {
 
   private playBattle(): void {
     const r = this.run!;
+    sfx.arm();
     if (r.battle!.phase !== 'player') return this.afterBattle(r.battle!);
     const news = this.meta.tutorialDone && r.battle!.round === 1 ? introduce(Object.values(r.battle!.defs), this.meta.met) : null;
     if (news) this.change({ met: [...this.meta.met, news.id] });
@@ -240,14 +245,17 @@ export class App {
   }
 
   private afterBattle(battle: BattleState): void {
-    if (battle.phase === 'won') sfx.win();
-    this.go(R.finishBattle({ ...this.run!, battle }));
+    const next = R.finishBattle({ ...this.run!, battle });
+    // Nach dem letzten Boss spielt die große Fanfare, nicht der kurze Ruf.
+    if (battle.phase === 'won' && next.screen !== 'won') sfx.win();
+    this.go(next);
   }
 
   private finish(): void {
     const r = this.run!;
     const { meta, grade, hero } = settle(this.meta, r);
-    if (r.screen === 'lost') sfx.lose();
+    setScene(titleScene);
+    if (r.screen === 'lost') sfx.lost(); else sfx.won();
     // Erst der Sieg samt Kennung, dann der Run: Bricht es dazwischen ab, zählt er trotzdem nur einmal.
     if (meta !== this.meta) this.change(meta);
     saveRun(null);
@@ -261,6 +269,7 @@ export class App {
   private playScenario(state: BattleState): void {
     this.run = null;
     this.back.setScene('maren');
+    setScene(sceneFor('battle', 'maren'));
     const view = new BattleView({
       state, act: 0, tier: 'normal', speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion, tutorial: false, arena: null,
       topRight: h('div.right', this.menuButton()), onChange: () => {}, onTutorialDone: () => {},

@@ -1,0 +1,110 @@
+{
+ "loops": {
+  "music/maren": {
+   "start": 0.2,
+   "end": 63.99488
+  },
+  "music/sahr": {
+   "start": 0.2,
+   "end": 63.67839
+  },
+  "music/noctum": {
+   "start": 0.2,
+   "end": 65.75599
+  },
+  "music/boss-maren": {
+   "start": 0.2,
+   "end": 57.98
+  },
+  "music/boss-sahr": {
+   "start": 0.2,
+   "end": 56.08798
+  },
+  "music/boss-noctum": {
+   "start": 0.2,
+   "end": 58.27599
+  },
+  "music/title": {
+   "start": 0.2,
+   "end": 51.60744
+  },
+  "music/elite": {
+   "start": 0.2,
+   "end": 38.60299
+  },
+  "music/rest": {
+   "start": 0.2,
+   "end": 36.2
+  },
+  "music/event": {
+   "start": 0.2,
+   "end": 33.90288
+  },
+  "ambience/maren": {
+   "start": 0.2,
+   "end": 20.7
+  },
+  "ambience/sahr": {
+   "start": 0.2,
+   "end": 20.7
+  },
+  "ambience/noctum": {
+   "start": 0.2,
+   "end": 20.7
+  },
+  "ambience/fire": {
+   "start": 0.2,
+   "end": 13.7
+  },
+  "ambience/market-maren": {
+   "start": 0.2,
+   "end": 12.7
+  },
+  "ambience/market-sahr": {
+   "start": 0.2,
+   "end": 12.7
+  },
+  "ambience/market-noctum": {
+   "start": 0.2,
+   "end": 12.7
+  }
+ },
+ "sfx": {
+  "acid": 3,
+  "arrive": 1,
+  "beast": 3,
+  "bend": 3,
+  "blade": 4,
+  "block": 4,
+  "blunt": 4,
+  "boss-maren": 2,
+  "boss-noctum": 2,
+  "boss-sahr": 2,
+  "broken": 3,
+  "cast": 4,
+  "charge": 3,
+  "deny": 2,
+  "down": 4,
+  "drum": 3,
+  "gain": 3,
+  "heal": 3,
+  "heavy": 4,
+  "horn": 3,
+  "machine": 3,
+  "mark": 3,
+  "parry": 3,
+  "reborn": 2,
+  "select": 3,
+  "shield": 3,
+  "start": 3,
+  "step-maren": 3,
+  "step-noctum": 3,
+  "step-sahr": 3,
+  "storm": 3,
+  "swing": 4,
+  "tap": 3,
+  "voice": 3,
+  "wave": 3,
+  "win": 2
+ }
+}

@@ -1,138 +1,257 @@
-/** Kleine synthetische Klangpalette. Keine Dateien, startet erst nach einer Eingabe. */
-type Voice = { type?: OscillatorType; from: number; to?: number; dur: number; gain?: number; delay?: number };
+/**
+ * Ton: Musik und Kulisse je Ort, dazu aufgenommene Geräusche in mehreren Varianten.
+ * Startet erst nach einer Eingabe. Dateien laden im Hintergrund, bis dahin springt die Klangpalette aus synth.ts ein.
+ * Herkunft und Zuordnung: docs/design/P22-KLANG.md
+ */
+import manifest from '../content/audio-manifest.json';
+import { titleScene, type Scene, type World } from './sound-scenes';
+import { connectSynth, synth } from './synth';
+
+/** `start` und `end` rahmen die Schleife in Sekunden. Davor und dahinter läuft sie kurz weiter, so schadet kein Versatz des Decoders. */
+interface Loop { start: number; end: number }
+const loops = manifest.loops as Record<string, Loop>;
+const takes = manifest.sfx as Record<string, number>;
+
+type Channel = 'music' | 'ambience';
+const LEVEL: Record<Channel, number> = { music: 0.5, ambience: 0.4 };
+const FADE = 1.8;
 
 let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
-let drone: { stop(): void } | null = null;
+let hits: GainNode | null = null;
+const bus: Partial<Record<Channel, GainNode>> = {};
 let enabled = true;
-let mood: 'maren' | 'sahr' | 'noctum' | 'title' = 'title';
+let musicOn = true;
+let scene: Scene = titleScene;
+/** Bis dahin gehört die Bühne einem einmaligen Stück, etwa dem Sieg am Ende. */
+let sting: { stop(): void } | null = null;
 
-function ready(): AudioContext | null {
+const playing: Partial<Record<Channel, { id: string; stop(): void }>> = {};
+/** Wo eine Musik zuletzt aufgehört hat. Nach einem Bosskampf geht das Thema der Welt dort weiter. */
+const resume = new Map<string, number>();
+const buffers = new Map<string, Promise<AudioBuffer | null>>();
+const ready = new Map<string, AudioBuffer>();
+
+function context(): AudioContext | null {
   if (!enabled) return null;
   try {
     if (!ctx) {
       ctx = new AudioContext();
-      master = ctx.createGain();
-      master.gain.value = 0.5;
-      master.connect(ctx.destination);
+      const limit = ctx.createDynamicsCompressor();
+      limit.threshold.value = -8;
+      limit.ratio.value = 8;
+      limit.connect(ctx.destination);
+      const group = (level: number) => { const g = ctx!.createGain(); g.gain.value = level; g.connect(limit); return g; };
+      hits = group(0.8);
+      bus.music = group(musicOn ? LEVEL.music : 0);
+      bus.ambience = group(LEVEL.ambience);
+      connectSynth(ctx, hits);
+      warm('tap', 'select', 'deny', 'gain');
+      apply();
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') wake();
     return ctx;
   } catch {
     return null;
   }
 }
 
-function tone(v: Voice): void {
-  const c = ready();
-  if (!c || !master) return;
-  const t = c.currentTime + (v.delay ?? 0);
-  const o = c.createOscillator(), g = c.createGain();
-  o.type = v.type ?? 'sine';
-  o.frequency.setValueAtTime(v.from, t);
-  if (v.to) o.frequency.exponentialRampToValueAtTime(v.to, t + v.dur);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(v.gain ?? 0.2, t + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + v.dur);
-  o.connect(g).connect(master);
-  o.start(t);
-  o.stop(t + v.dur + 0.02);
+/** Auf dem iPhone unterbricht auch ein Anruf den Ton. Ohne neue Eingabe darf das Aufwecken scheitern. */
+function wake(): void {
+  if (ctx && enabled && !document.hidden) ctx.resume().catch(() => {});
 }
 
-function noise(dur: number, freq: number, gain = 0.25, q = 0.8, delay = 0): void {
-  const c = ready();
-  if (!c || !master) return;
-  const t = c.currentTime + delay;
-  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-  src.buffer = buf;
-  f.type = 'bandpass';
-  f.frequency.value = freq;
-  f.Q.value = q;
-  g.gain.value = gain;
-  src.connect(f).connect(g).connect(master);
-  src.start(t);
+function load(path: string): Promise<AudioBuffer | null> {
+  let job = buffers.get(path);
+  if (!job) {
+    job = fetch(`./assets/audio/${path}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((data) => ctx!.decodeAudioData(data))
+      .then((b) => { if (buffers.has(path)) ready.set(path, b); return b; })
+      // Ein Aussetzer im Netz soll nicht für den Rest des Runs stumm schalten.
+      .catch(() => { buffers.delete(path); return null; });
+    buffers.set(path, job);
+  }
+  return job;
+}
+
+/** Lange Aufnahmen belegen entpackt viel Speicher. Es bleiben nur die laufende und die davor. */
+function forget(channel: Channel, keep: string[]): void {
+  for (const path of [...buffers.keys()]) if (path.startsWith(`${channel}/`) && !keep.includes(path)) { buffers.delete(path); ready.delete(path); }
+}
+
+// ---------- Schleifen ----------
+
+function change(channel: Channel, id: string | null): void {
+  const now = playing[channel];
+  if (now?.id === (id ?? undefined)) return;
+  now?.stop();
+  delete playing[channel];
+  if (!id || !ctx) return;
+  const c = ctx, path = `${channel}/${id}`;
+  forget(channel, [path, ...(now ? [`${channel}/${now.id}`] : [])]);
+  let stopped = false, live: { src: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | null = null;
+  playing[channel] = {
+    id,
+    stop() {
+      stopped = true;
+      if (!live) return;
+      const { src, gain, at, from } = live, t = c.currentTime, { start, end } = loops[path]!;
+      if (channel === 'music') resume.set(path, start + ((from - start + t - at) % (end - start)));
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + FADE);
+      src.stop(t + FADE + 0.05);
+    },
+  };
+  void load(path).then((buffer) => {
+    if (stopped) return;
+    // Der nächste Bildschirm versucht es noch einmal.
+    if (!buffer) { delete playing[channel]; return; }
+    const src = c.createBufferSource(), gain = c.createGain(), { start, end } = loops[path]!, t = c.currentTime;
+    const from = resume.get(path) ?? start;
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = start;
+    src.loopEnd = end;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + (id.startsWith('boss-') || id === 'elite' ? 0.3 : FADE));
+    src.connect(gain).connect(bus[channel]!);
+    src.start(t, from);
+    live = { src, gain, at: t, from };
+  });
+}
+
+function apply(): void {
+  if (!ctx || !enabled) return;
+  change('music', musicOn && !sting ? scene.music : null);
+  change('ambience', scene.ambience);
+}
+
+export function setScene(next: Scene): void {
+  scene = next;
+  sting?.stop();
+  sting = null;
+  apply();
+}
+
+/** Ein einmaliges Stück am Ende eines Runs. Danach beginnt, was zur Szene gehört. */
+function finale(id: 'won' | 'lost', fallback: () => void): void {
+  if (!context()) return;
+  if (!musicOn) return fallback();
+  const c = ctx!;
+  let src: AudioBufferSourceNode | null = null, over = false;
+  const gain = c.createGain();
+  const mine = { stop() { over = true; gain.gain.setTargetAtTime(0, c.currentTime, 0.4); src?.stop(c.currentTime + 2); } };
+  sting = mine;
+  apply();
+  const done = () => { if (sting === mine) { sting = null; apply(); } };
+  void load(`music/${id}`).then((buffer) => {
+    if (over) return;
+    if (!buffer) { fallback(); return done(); }
+    src = c.createBufferSource();
+    src.buffer = buffer;
+    src.connect(gain).connect(bus.music!);
+    src.onended = done;
+    src.start();
+  });
+}
+
+// ---------- Geräusche ----------
+
+const last = new Map<string, { take: number; at: number }>();
+
+function warm(...names: string[]): void {
+  if (ctx) for (const n of names) for (let i = 1; i <= takes[n]!; i++) void load(`sfx/${n}-${i}`);
+}
+
+/** Spielt eine zufällige Variante, nie zweimal dieselbe. Ist noch keine geladen, spielt der Ersatz. */
+function play(name: string, level = 1, fallback?: () => void): void {
+  const c = context();
+  if (!c) return;
+  const before = last.get(name), all = Array.from({ length: takes[name]! }, (_, i) => i + 1).filter((i) => ready.has(`sfx/${name}-${i}`));
+  // Trifft ein Schlag alle, klingt er einmal, nicht viermal übereinander.
+  if (before && c.currentTime - before.at < 0.05) return;
+  if (!all.length) { warm(name); last.set(name, { take: 0, at: c.currentTime }); return fallback?.(); }
+  const others = all.filter((i) => i !== before?.take), pool = others.length ? others : all;
+  const take = pool[Math.floor(Math.random() * pool.length)]!;
+  last.set(name, { take, at: c.currentTime });
+  const src = c.createBufferSource(), g = c.createGain();
+  src.buffer = ready.get(`sfx/${name}-${take}`)!;
+  src.playbackRate.value = 0.96 + Math.random() * 0.08;
+  g.gain.value = level;
+  src.connect(g).connect(hits!);
+  src.start();
+}
+
+/** Ein Auftritt darf einen Moment auf seine Aufnahme warten, aber nicht verspätet hineinplatzen. */
+function entrance(name: string, level: number): void {
+  const c = context();
+  if (!c) return;
+  const at = c.currentTime;
+  void load(`sfx/${name}-1`).then((b) => { if (b && c.currentTime - at < 1.5) play(name, level); });
 }
 
 export const sfx = {
-  tap: () => tone({ type: 'triangle', from: 520, to: 400, dur: 0.06, gain: 0.08 }),
-  select: () => tone({ type: 'triangle', from: 330, to: 495, dur: 0.09, gain: 0.1 }),
-  deny: () => tone({ type: 'square', from: 140, to: 110, dur: 0.12, gain: 0.05 }),
-  hit: (power = 1) => { noise(0.16, 900, 0.35 * power); tone({ type: 'triangle', from: 190, to: 60, dur: 0.18, gain: 0.3 * power }); },
-  heavy: () => { noise(0.5, 260, 0.7, 0.5); tone({ type: 'sine', from: 110, to: 32, dur: 0.6, gain: 0.55 }); },
-  block: () => { noise(0.1, 2600, 0.14, 3); tone({ type: 'triangle', from: 240, to: 300, dur: 0.16, gain: 0.14 }); },
-  heal: () => [392, 523, 659].forEach((f, i) => tone({ from: f, dur: 0.35, gain: 0.09, delay: i * 0.07 })),
-  mark: () => tone({ type: 'sine', from: 1200, to: 1500, dur: 0.12, gain: 0.07 }),
-  bend: () => tone({ type: 'sawtooth', from: 300, to: 620, dur: 0.22, gain: 0.05 }),
-  charge: () => tone({ type: 'sawtooth', from: 60, to: 130, dur: 0.6, gain: 0.09 }),
-  down: () => { tone({ type: 'triangle', from: 220, to: 50, dur: 0.5, gain: 0.22 }); noise(0.4, 400, 0.2); },
-  round: () => tone({ type: 'sine', from: 98, dur: 0.7, gain: 0.22 }),
-  storm: () => noise(1.1, 500, 0.6, 0.3),
-  win: () => [262, 392, 523, 784].forEach((f, i) => tone({ from: f, dur: 0.7, gain: 0.12, delay: i * 0.12 })),
-  lose: () => [196, 185, 147, 98].forEach((f, i) => tone({ type: 'triangle', from: f, dur: 0.8, gain: 0.14, delay: i * 0.2 })),
-  gain: () => [659, 880].forEach((f, i) => tone({ type: 'triangle', from: f, dur: 0.25, gain: 0.09, delay: i * 0.08 })),
+  tap: () => play('tap', 0.5, synth.tap),
+  select: () => play('select', 0.7, synth.select),
+  deny: () => play('deny', 0.6, synth.deny),
+  swing: () => play('swing', 0.5),
+  beast: () => play('beast', 0.7),
+  machine: () => play('machine', 0.6),
+  cast: () => play('cast', 0.5),
+  /** Treffer eines Helden, mit der Klinge. */
+  hit: (power = 1) => play('blade', Math.min(1, 0.6 * power), () => synth.hit(power)),
+  /** Treffer gegen einen Helden, dumpf. */
+  blunt: (power = 1) => play('blunt', Math.min(1, 0.7 * power), () => synth.hit(power)),
+  heavy: () => play('heavy', 1, synth.heavy),
+  block: () => play('block', 0.6, synth.block),
+  parry: () => play('parry', 0.6, synth.block),
+  shield: () => play('shield', 0.6, synth.block),
+  heal: () => play('heal', 0.6, synth.heal),
+  acid: () => play('acid', 0.6, () => synth.hit(0.5)),
+  mark: () => play('mark', 0.6, synth.mark),
+  bend: () => play('bend', 0.6, synth.bend),
+  broken: () => play('broken', 0.8, synth.heavy),
+  voice: () => play('voice', 0.8, synth.mark),
+  charge: () => play('charge', 0.7, synth.charge),
+  summon: () => play('horn', 0.7, synth.round),
+  reborn: () => play('reborn', 0.9, synth.charge),
+  down: () => play('down', 0.8, synth.down),
+  round: () => play('drum', 0.7, synth.round),
+  storm: () => play('storm', 0.9, synth.storm),
+  wave: () => play('wave', 0.7, () => synth.hit(0.5)),
+  gain: () => play('gain', 0.6, synth.gain),
+  step: (world: World) => play(`step-${world}`, 0.7),
+  win: () => play('win', 0.8, synth.win),
+  /** Alles für den Kampf vorab laden. */
+  arm: () => warm('swing', 'beast', 'machine', 'cast', 'blade', 'blunt', 'heavy', 'block', 'parry', 'shield', 'heal', 'acid', 'mark', 'bend', 'broken', 'voice', 'charge', 'horn', 'reborn', 'down', 'drum', 'storm', 'wave', 'win'),
+  /** Ein Kampf beginnt. Bosse kündigen sich mit dem Klang ihrer Welt an. */
+  battle(world: World, boss: boolean) {
+    if (boss) entrance(`boss-${world}`, 0.9); else entrance('start', 0.7);
+  },
+  /** Landung auf einer Welt. Lädt dabei, was dort zuerst gebraucht wird. */
+  land(world: World) { entrance('arrive', 0.7); warm(`step-${world}`, `boss-${world}`, 'start'); },
+  won: () => finale('won', () => play('win', 0.8, synth.win)),
+  lost: () => finale('lost', synth.lose),
 };
 
-/** Leiser Grundton je Welt. */
-function startDrone(): void {
-  drone?.stop();
-  drone = null;
-  const c = ready();
-  if (!c || !master) return;
-  const freqs = { title: [55, 82.5], maren: [49, 73.4], sahr: [58.3, 87.3], noctum: [41.2, 61.7] }[mood];
-  const g = c.createGain(), f = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain();
-  g.gain.setValueAtTime(0.0001, c.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.09, c.currentTime + 3);
-  f.type = 'lowpass';
-  f.frequency.value = 220;
-  lfo.frequency.value = 0.06;
-  lg.gain.value = 90;
-  lfo.connect(lg).connect(f.frequency);
-  const os = freqs.flatMap((x) => [x, x * 1.004]).map((x) => {
-    const o = c.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.value = x;
-    o.connect(f);
-    o.start();
-    return o;
-  });
-  f.connect(g).connect(master);
-  lfo.start();
-  drone = {
-    stop() {
-      const t = c.currentTime;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-      [...os, lfo].forEach((o) => o.stop(t + 1.3));
-    },
-  };
-}
+// ---------- Schalter ----------
 
-export function setSound(on: boolean): void {
+export function setSound(on: boolean, music = true): void {
+  const back = on && !enabled;
   enabled = on;
-  if (!on) {
-    drone?.stop();
-    drone = null;
-    if (ctx) void ctx.suspend();
-  } else if (ctx) startDrone();
-}
-
-export function setMood(m: typeof mood): void {
-  if (m === mood && drone) return;
-  mood = m;
-  if (ctx && enabled) startDrone();
+  musicOn = music;
+  if (!ctx) return;
+  bus.music!.gain.setTargetAtTime(music ? LEVEL.music : 0, ctx.currentTime, 0.1);
+  if (!on) void ctx.suspend();
+  else { if (back) wake(); apply(); }
 }
 
 /** Beim ersten Tippen aufrufen, Browser erlauben Ton erst dann. */
-export function unlockSound(): void {
-  if (enabled && !drone) startDrone();
-}
+export const unlockSound = (): void => void context();
 
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
   if (document.hidden) void ctx.suspend();
-  else if (enabled) void ctx.resume();
+  else wake();
 });

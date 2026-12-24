@@ -236,7 +236,7 @@ export function mapScreen(r: RunState, go: Go): HTMLElement {
     const p = pos(n), can = open.includes(n.id);
     const boss = n.type === 'boss' ? bossTitle(R.bossOf(r)) : null;
     const locality = n.type === 'rest' || n.type === 'shop' ? worldVisuals[w.id][n.type].title : boss;
-    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, ...help(nodeText[n.type], [locality, nodeHelp[n.type], can ? 'Diesen Ort kannst du als Nächstes besuchen.' : 'Dieser Ort ist derzeit nicht erreichbar.'].filter(Boolean).join('\n\n')), title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', boss ?? nodeText[n.type])));
+    plot.append(h('button.node', { type: 'button', class: [`t-${n.type}`, can ? 'open' : '', path.includes(n.id) ? 'done' : '', n.id === r.pos ? 'here' : ''].join(' '), style: `left:${p.x}%;top:${p.y}%`, disabled: !can, 'data-node': n.id, ...help(nodeText[n.type], [locality, nodeHelp[n.type], can ? 'Diesen Ort kannst du als Nächstes besuchen.' : 'Dieser Ort ist derzeit nicht erreichbar.'].filter(Boolean).join('\n\n')), title: locality ?? nodeText[n.type], 'aria-label': `${nodeText[n.type]}${locality ? ': ' + locality : ''}${can ? '' : ', nicht erreichbar'}`, onclick: () => { sfx.select(); sfx.step(w.id); go(R.enterNode(r, n.id)); } }, h('span', { html: icon(`node_${n.type}`) }), h('small', boss ?? nodeText[n.type])));
   }
   return h('section.screen.map', { class: trip ? 'long' : '' }, h('div.head', h('h1', w.name), h('p.sub', w.rule ?? w.subtitle), aims(r), trip && trek(trip)), h('div.content', plot), h('footer.foot', h('div.stock', water(r), bagRow(r), relicRow(r)), teamStrip(r)));
 }
@@ -527,14 +527,15 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
 // ---------- Einstellungen und Pause ----------
 
 export function settingsModal(meta: Meta, change: (m: Partial<Meta>) => void, close: () => void, extra: { label: string; run(): void }[] = []): HTMLElement {
-  const sw = (key: 'sound' | 'fast' | 'motion' | 'illustrated' | 'combatDetails', name: string, text: string) => {
+  const sw = (key: 'sound' | 'music' | 'fast' | 'motion' | 'illustrated' | 'combatDetails', name: string, text: string) => {
     const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key] === true, onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
     return b;
   };
   return h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Einstellungen', onclick: (e: Event) => { if (e.target === e.currentTarget) close(); } },
     h('div.sheet', h('header', h('h2', extra.length ? 'Pause' : 'Einstellungen'), h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })),
-      sw('sound', 'Ton', 'Klänge und leiser Grundton'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'), sw('combatDetails', 'Ausführliche Kampfdetails', 'Aus: ruhige Ansicht. Das Fragezeichen erklärt weiterhin alles.'),
-      h('div.actions', ...extra.map((x) => btn(x.label, x.run, 'quiet')))));
+      sw('sound', 'Ton', 'Geräusche, Umgebung und Musik'), sw('music', 'Musik', 'Eigene Musik für jede Welt und jeden Boss'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'), sw('combatDetails', 'Ausführliche Kampfdetails', 'Aus: ruhige Ansicht. Das Fragezeichen erklärt weiterhin alles.'),
+      h('div.actions', ...extra.map((x) => btn(x.label, x.run, 'quiet'))),
+      h('p.tiny', 'Musik und Klänge: Eleven Music und ElevenLabs')));
 }
 
 export function confirmModal(text: string, yes: string, onYes: () => void, close: () => void): HTMLElement {

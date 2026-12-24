@@ -14,6 +14,7 @@ import { icon } from './art/icons';
 import { clear, h } from './dom';
 import { help, describeBattleSkill } from './context-help';
 import { sfx } from './sound';
+import { strikeOf } from './sound-scenes';
 import { bonusNote, bookEntry, describeSkill, facedSentence, flankText, hasPartner, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits, woundText } from './text';
 
 export interface BattleViewOptions {
@@ -954,8 +955,8 @@ export class BattleView {
       switch (ev.type) {
         case 'skillUsed': {
           sweeping = false;
-          if (skillById[ev.skillId]?.target === 'living-enemy') this.lunge(ev.actorId);
-          else this.raise(ev.actorId);
+          if (skillById[ev.skillId]?.target === 'living-enemy') { this.lunge(ev.actorId); sfx.swing(); }
+          else { this.raise(ev.actorId); sfx.cast(); }
           this.pose(ev.actorId);
           await this.wait(170);
           break;
@@ -968,10 +969,12 @@ export class BattleView {
           const a = this.packs.get(ev.actorId) ?? this.units.get(ev.actorId)!;
           hurry = this.isBrood(unitById(this.s, ev.actorId) as EnemyUnit) ? Math.min(1, 5 / pack) : 1;
           a.root.classList.add('acting');
-          if (ev.kind === 'attack' || ev.kind === 'sweep') { this.lunge(ev.actorId, ev.heavy); this.pose(ev.actorId); }
+          if (ev.kind === 'attack' || ev.kind === 'sweep') { this.lunge(ev.actorId, ev.heavy); this.pose(ev.actorId); sfx[strikeOf((unitById(this.s, ev.actorId) as EnemyUnit | undefined)?.defId ?? '')](); }
           else this.raise(ev.actorId);
           if (ev.kind === 'charge') sfx.charge();
-          if (ev.kind === 'summon') sfx.round();
+          if (ev.kind === 'summon' || ev.kind === 'multiply') sfx.summon();
+          if (ev.kind === 'buff') sfx.cast();
+          if (ev.kind === 'hypnosis') sfx.voice();
           await this.wait((ev.heavy ? 330 : 230) * hurry);
           window.setTimeout(() => a.root.classList.remove('acting'), 350);
           if (ev.kind === 'rest' || ev.kind === 'charge') await this.wait(260);
@@ -988,7 +991,8 @@ export class BattleView {
             if (ev.amount >= 14) {
               sfx.heavy();
               this.anim(this.stage, [{ transform: 'none' }, { transform: 'translate(7px,-4px)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(3px,2px)' }, { transform: 'none' }], 320, 'linear');
-            } else sfx.hit(0.6 + ev.amount / 20);
+            } else if (ev.cause === 'wound') sfx.acid();
+            else sfx[ev.targetId.startsWith('e') ? 'hit' : 'blunt'](0.6 + ev.amount / 20);
           } else {
             this.float(ev.targetId, ev.raw === 0 ? '0' : 'geblockt', 'soft');
             if (ev.blocked > 0) this.combatFx(ev.targetId, 'guard');
@@ -1008,7 +1012,7 @@ export class BattleView {
           this.float(ev.targetId, `+${ev.amount}`, 'shield');
           if (ev.amount > 0) this.combatFx(ev.targetId, 'guard');
           this.anim(u.block, [{ transform: 'scale(1.7)' }, { transform: 'none' }], 260);
-          sfx.block();
+          sfx.shield();
           await this.wait(next?.type === 'block' ? 50 : 200);
           break;
         }
@@ -1017,7 +1021,7 @@ export class BattleView {
           await this.wait(260);
           break;
         case 'statusApplied':
-          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); }
+          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); else if (ev.statusId === 'hypnosis') sfx.voice(); else if (ev.statusId === 'wound') sfx.acid(); }
           await this.wait(next?.type === 'statusApplied' ? 60 : 200);
           break;
         case 'intentChanged': {
@@ -1027,7 +1031,7 @@ export class BattleView {
           this.setIntent(a, { ...e, hp: ev.reason === 'defeated' ? 0 : Math.max(1, e.hp) }, ev.intent);
           if (ev.reason === 'defeated' || ev.reason === 'planned') break;
           this.anim(a.tag, [{ transform: 'scale(1.25) rotate(-3deg)' }, { transform: 'none' }], 320);
-          if (ev.reason === 'broken') { this.float(ev.actorId, 'Abgebrochen', 'big'); this.combatFx(ev.actorId, 'status'); sfx.heavy(); } else sfx.bend();
+          if (ev.reason === 'broken') { this.float(ev.actorId, 'Abgebrochen', 'big'); this.combatFx(ev.actorId, 'status'); sfx.broken(); } else sfx.bend();
           await this.wait(280);
           break;
         }
@@ -1058,6 +1062,7 @@ export class BattleView {
           sweeping = false;
           hurry = 1;
           this.lunge(ev.actorId, false, true);
+          sfx.voice();
           this.pose(ev.actorId);
           this.float(ev.actorId, ev.skillId ? skillInfo(this.s, ev.skillId).def.name : 'schützt sie', 'soft');
           await this.wait(420);
@@ -1071,7 +1076,7 @@ export class BattleView {
             this.setStatus(u, unitById(this.s, ev.targetId)!);
             this.float(ev.targetId, 'Steht wieder auf', 'big');
             this.anim(u.fig, [{ transform: 'translateY(16%) scale(1.04, .74)', filter: 'brightness(.25)' }, { transform: 'translateY(6%) scale(.98, .92)', filter: 'brightness(2.8)', offset: 0.55 }, { transform: 'none', filter: 'brightness(1)' }], 1100);
-            sfx.charge();
+            sfx.reborn();
           }
           await this.wait(1000);
           break;
@@ -1081,7 +1086,7 @@ export class BattleView {
             // Ein ganzer Wurf ist ein Ereignis, nicht viele.
             if (events[i - 1]?.type === 'spawned') break;
             this.float(ev.callerId, `+${events.filter((x) => x.type === 'spawned' && x.callerId === ev.callerId).length} Brut`, 'big');
-            sfx.round();
+            sfx.beast();
             await this.wait(480);
             break;
           }
@@ -1104,6 +1109,7 @@ export class BattleView {
           break;
         case 'reaction':
           this.float(ev.actorId, ev.kind === 'phase' ? 'Phasenpanzer' : `${ev.kind === 'plate' ? 'Platte' : 'Parade'} −${ev.amount}`, 'soft');
+          sfx.parry();
           await this.wait(140);
           break;
         case 'ordered':
@@ -1112,6 +1118,7 @@ export class BattleView {
           break;
         case 'loot':
           this.float(ev.targetId, `+${ev.amount} Wasser`, 'big');
+          sfx.gain();
           await this.wait(200);
           break;
         case 'itemUsed':
@@ -1121,6 +1128,7 @@ export class BattleView {
           break;
         case 'sluice':
           this.float(ev.targetId, `Welle −${ev.less}`, 'soft');
+          sfx.wave();
           await this.wait(140);
           break;
         case 'facing':
@@ -1129,6 +1137,7 @@ export class BattleView {
           break;
         case 'saved':
           this.float(ev.targetId, 'Letzter Atem', 'big');
+          sfx.heal();
           await this.wait(350);
           break;
         case 'roundStarted':
