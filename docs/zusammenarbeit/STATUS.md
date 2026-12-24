@@ -1,6 +1,6 @@
 # Aktueller Projektstatus
 
-Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu ein kurzer und ein langer Modus, Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
+Stand 24.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu ein kurzer und ein langer Modus, Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
 
 | ID | Aufgabe | Besitzer | Status |
 |---|---|---|---|
@@ -39,9 +39,12 @@ Stand 23.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P18 | Bosse ohne Spoiler: keine Regeln vor dem Kampf, zwölf Übungen. Dazu Nachhall für verbesserte Techniken und Markt ohne Scrollen | Vorgabe: Johannes, Entwurf: James, Einbau: Claude | fertig, bereit zum Review – [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) |
 | P19 | Einführung auch für alle, die vorher schon gespielt haben, Knopf auf dem Titel | Claude | fertig – [Runde 16](feedback/2026-12-23-CLAUDE-AN-JAMES-16.md) |
 | P20 | Rovan vor jedem neuen Run, Einführung immer als Knopf auf dem Titel | Claude | fertig – [Runde 17](feedback/2026-12-23-CLAUDE-AN-JAMES-17.md) |
+| P20a | Planetenlicht, Techniktausch mit Vergleich, acht eigene Techniken, Bossbilder | James, Einbau: Claude | fertig, bereit zum Review – [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) |
+| P20-B | [Fünf neue Bosse](../gameplay/P20-BOSSE.md), je Welt drei Begegnungen | Regeln, Bilder: James, Einbau und Werte: Claude | fertig, bereit zum Review – [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) |
+| P20b | Rostmeißel, Rückenwand und Wurzelmantel mit eigener Wirkung | Regeln: James, Einbau: Claude | fertig, bereit zum Review – [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/keen-maxwell-wft4i3` nehmen, `npm ci`, `npm test` (492 Tests), `npm run dev`.
+1. Branch `claude/gracious-fermi-ztl5qr` nehmen (P20, noch nicht auf `main`), `npm ci`, `npm test` (585 Tests), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden), [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht) und [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) (Bosse ohne Spoiler) lesen. James hat die Heldenwerte geprüft, sie bleiben. Als Nächstes: P3. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel, der kurze Modus ist unverändert.
 4. `main` ist seit P17 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.

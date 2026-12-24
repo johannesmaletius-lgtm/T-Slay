@@ -67,8 +67,8 @@ export const enemies: EnemyDef[] = [
     sluice: { cost: 1, less: 3 },
   },
   {
-    id: 'brutmeister', name: 'Gezeitenbrüter', maxHp: 82, startBlock: 4, tier: 'boss', look: 'samenhueterin', line: 'Was die Flut zurücklässt, zieht er groß.',
-    script: [{ kind: 'attack', damage: 16 }, { kind: 'block', amount: 10 }, { kind: 'sweep', damage: 7 }, { kind: 'attack', damage: 18 }, { kind: 'rest' }],
+    id: 'brutmeister', name: 'Gezeitenbrüter', maxHp: 100, startBlock: 6, tier: 'boss', look: 'samenhueterin', line: 'Was die Flut zurücklässt, zieht er groß.',
+    script: [{ kind: 'attack', damage: 18 }, { kind: 'block', amount: 10 }, { kind: 'sweep', damage: 9 }, { kind: 'attack', damage: 22 }, { kind: 'rest' }],
     brood: { start: 2, unit: brutling },
   },
   brutling,
@@ -113,13 +113,13 @@ export const enemies: EnemyDef[] = [
     scriptAlone: [{ kind: 'attack', damage: 20 }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 30, heavy: true }, { kind: 'rest' }],
   },
   {
-    id: 'stimmweberin', name: 'Stimmweberin', maxHp: 132, startBlock: 5, tier: 'boss', look: 'musterleser', line: 'Sie spricht leise. Einer von euch hört genauer hin.',
-    script: [{ kind: 'attack', damage: 16, pick: 'highest' }, { kind: 'hypnosis', threshold: 12, instead: 18 }, { kind: 'block', amount: 8 }, { kind: 'sweep', damage: 9 }, { kind: 'attack', damage: 20 }, { kind: 'rest' }],
+    id: 'stimmweberin', name: 'Stimmweberin', maxHp: 156, startBlock: 6, tier: 'boss', look: 'musterleser', line: 'Sie spricht leise. Einer von euch hört genauer hin.',
+    script: [{ kind: 'attack', damage: 21, pick: 'highest' }, { kind: 'hypnosis', threshold: 12, instead: 20 }, { kind: 'block', amount: 8 }, { kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 26 }, { kind: 'rest' }],
   },
   {
-    id: 'glasstachel', name: 'Glasstachel', maxHp: 145, startBlock: 6, tier: 'boss', look: 'glasskorpion', line: 'Der Sand ist hier zu Glas geworden. Es bricht in der Haut ab.',
+    id: 'glasstachel', name: 'Glasstachel', maxHp: 152, startBlock: 6, tier: 'boss', look: 'glasskorpion', line: 'Der Sand ist hier zu Glas geworden. Es bricht in der Haut ab.',
     script: [
-      { kind: 'attack', damage: 15, pick: 'lowest', ...splinter }, { kind: 'attack', damage: 18, pick: 'wounded', bonus: { when: 'wounded', amount: 4 }, ...splinter }, { kind: 'sweep', damage: 8, ...splinter },
+      { kind: 'attack', damage: 17, pick: 'lowest', ...splinter }, { kind: 'attack', damage: 20, pick: 'wounded', bonus: { when: 'wounded', amount: 4 }, ...splinter }, { kind: 'sweep', damage: 10, ...splinter },
       { kind: 'block', amount: 10 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 28, heavy: true, ...splinter }, { kind: 'rest' },
     ],
   },
@@ -160,12 +160,12 @@ export const enemies: EnemyDef[] = [
     scriptAlone: [{ kind: 'sweep', damage: 13 }, { kind: 'attack', damage: 22, pick: 'lowest', rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'sweep', damage: 25, heavy: true }, { kind: 'block', amount: 18 }],
   },
   {
-    id: 'eisenphoenix', name: 'Eisenphönix', maxHp: 86, startBlock: 8, tier: 'boss', look: 'arenachampion', line: 'Haus Varr hat ihn oft verschrottet. Er steht noch in jeder Liste.',
-    script: [{ kind: 'attack', damage: 18 }, { kind: 'block', amount: 12 }, { kind: 'sweep', damage: 10 }, { kind: 'attack', damage: 22 }, { kind: 'rest' }],
-    rebirth: { hp: 110, strength: 3, script: [{ kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'block', amount: 13 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 20, heavy: true }, { kind: 'rest' }] },
+    id: 'eisenphoenix', name: 'Eisenphönix', maxHp: 96, startBlock: 8, tier: 'boss', look: 'arenachampion', line: 'Haus Varr hat ihn oft verschrottet. Er steht noch in jeder Liste.',
+    script: [{ kind: 'attack', damage: 22 }, { kind: 'block', amount: 12 }, { kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 26 }, { kind: 'rest' }],
+    rebirth: { hp: 110, strength: 3, script: [{ kind: 'sweep', damage: 14 }, { kind: 'attack', damage: 28, pick: 'lowest' }, { kind: 'block', amount: 13 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 21, heavy: true }, { kind: 'rest' }] },
   },
   {
-    id: 'druckorakel', name: 'Druckorakel', maxHp: 174, startBlock: 8, tier: 'boss', look: 'direktor', line: 'Es kennt nur eine Antwort, und die gilt allen.',
+    id: 'druckorakel', name: 'Druckorakel', maxHp: 166, startBlock: 8, tier: 'boss', look: 'direktor', line: 'Es kennt nur eine Antwort, und die gilt allen.',
     script: [{ kind: 'sweep', damage: 9 }, { kind: 'sweep', damage: 11 }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 17, heavy: true }, { kind: 'rest' }, { kind: 'sweep', damage: 12 }],
   },
 

@@ -722,7 +722,7 @@ export class BattleView {
       if (this.s.hypnosis?.heroUid === u.uid && !p.after.hypnosis) lines.push('<b>wieder frei</b>');
       if (h1.brace && !h0.brace && p.after.phase === 'player') { if ((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter) lines.push(`Konter +${h1.brace.amount}`); }
       const later = p.after.flags[NEXT_BLOCK + u.uid];
-      if (later && later !== this.s.flags[NEXT_BLOCK + u.uid]) lines.push(`+${later} nächste Runde`);
+      if (later && later !== this.s.flags[NEXT_BLOCK + u.uid]) lines.push(`danach +${later}`);
       if (p.after.energy > this.s.energy) lines.push(`<b>+${p.after.energy - this.s.energy} Energie</b>`);
       if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
       this.setLoss(e, u, b.loss);

@@ -41,7 +41,7 @@ describe('Gezeitenbrüter', () => {
     let s = boss('brutmeister');
     const seen: string[] = [];
     for (let i = 0; i < 6; i++) { const it = s.enemies[0]!.intent!; seen.push(it.kind + ('damage' in it ? it.damage : 'amount' in it ? it.amount : '')); s = calm(leave(s, 2)); }
-    expect(seen).toEqual(['attack16', 'multiply', 'block10', 'multiply', 'sweep7', 'multiply']);
+    expect(seen).toEqual(['attack18', 'multiply', 'block10', 'multiply', 'sweep9', 'multiply']);
   });
 
   test('ohne Brut beim Planen kommt der gewöhnliche Zug', () => {
@@ -103,7 +103,7 @@ describe('Gezeitenbrüter', () => {
       const r = { ...R.newRun({ seed: 'brut', mode: 'expedition', difficulty: d }), bossEncounter: ['brutmeister'] };
       const s = R.enterNode({ ...r, pos: r.map.nodes.find((n) => n.next.includes('boss'))!.id }, 'boss').battle!;
       expect(brood(s).map((e) => [e.hp, e.maxHp, e.block, (e.intent as { damage: number }).damage])).toEqual([[1, 1, 0, 2], [1, 1, 0, 2]]);
-      if (d >= 1) expect(s.enemies[0]!.maxHp).toBeGreaterThan(82);
+      if (d >= 1) expect(s.enemies[0]!.maxHp).toBeGreaterThan(enemyById['brutmeister']!.maxHp);
     }
   });
 });
@@ -135,7 +135,7 @@ describe('Stimmweberin', () => {
     const s = boss('stimmweberin');
     s.heroes.slice(1).forEach((h) => { h.hp = 0; });
     const it = next(s).enemies[0]!.intent;
-    expect(it).toMatchObject({ kind: 'attack', damage: 18, targetId: 'kael' });
+    expect(it).toMatchObject({ kind: 'attack', damage: 20, targetId: 'kael' });
   });
 
   test('12 verlorene LP brechen sie, Block zählt dabei nicht, danach läuft das Muster normal weiter', () => {
@@ -248,7 +248,7 @@ describe('Stimmweberin', () => {
       expect(calm(calm(s)).hypnosis!.damage, `Grad ${d}`).toBe(plain + more);
       const lone = structuredClone(s);
       lone.heroes.slice(1).forEach((h) => { h.hp = 0; });
-      expect((next(lone).enemies[0]!.intent as { damage: number }).damage).toBe(18 + more);
+      expect((next(lone).enemies[0]!.intent as { damage: number }).damage).toBe(20 + more);
     }
   });
 });
@@ -261,7 +261,7 @@ describe('Glasstachel', () => {
     const d = enemyById['glasstachel']!;
     expect(d.script.map((m) => m.kind)).toEqual(['attack', 'attack', 'sweep', 'block', 'charge', 'attack', 'rest']);
     for (const m of d.script) if (m.kind === 'attack' || m.kind === 'sweep') expect(m).toMatchObject({ rider: 'wound', woundAdd: 2, woundCap: 4 });
-    expect(boss('glasstachel').enemies[0]!.intent).toMatchObject({ kind: 'attack', damage: 15, rider: 'wound', woundAdd: 2, woundCap: 4 });
+    expect(boss('glasstachel').enemies[0]!.intent).toMatchObject({ kind: 'attack', damage: 17, rider: 'wound', woundAdd: 2, woundCap: 4 });
   });
 
   test('echte Treffer legen 2 Runden dazu, nie mehr als 4', () => {
@@ -304,7 +304,7 @@ describe('Eisenphönix', () => {
     const s = frail(boss('eisenphoenix', { learned: ['veyr_vorahnung'], relics: ['echoglocke'] }), 1);
     Object.assign(s.enemies[0]!, { marked: true, foreseen: true, lostThisRound: 9 });
     const r = act(s, 'nyra_flurry', 'e0'), e = r.state.enemies[0]!;
-    expect(e).toMatchObject({ uid: 'e0', defId: 'eisenphoenix', hp: 95, maxHp: 95, strength: 3, block: 0, marked: false, lostThisRound: 0, reborn: true, intent: { kind: 'rest' } });
+    expect(e).toMatchObject({ uid: 'e0', defId: 'eisenphoenix', hp: 106, maxHp: 106, strength: 3, block: 0, marked: false, lostThisRound: 0, reborn: true, intent: { kind: 'rest' } });
     expect(e.foreseen).toBeFalsy();
     expect([r.state.phase, count(r.events, 'reborn'), count(r.events, 'defeated'), count(r.events, 'battleWon')]).toEqual(['player', 1, 0, 0]);
     expect([r.state.flags['echo'], r.state.flags['vorahnung']]).toEqual([0, 0]);
@@ -321,7 +321,7 @@ describe('Eisenphönix', () => {
   test('auch ein Fundstück oder Sturm löst es aus, und nur einmal', () => {
     const storm = frail(boss('eisenphoenix', { hazard: { kind: 'storm', every: 1, damage: 5 } }), 3);
     const r = endRound(storm);
-    expect([count(r.events, 'reborn'), r.state.phase, r.state.enemies[0]!.hp]).toEqual([1, 'player', 95]);
+    expect([count(r.events, 'reborn'), r.state.phase, r.state.enemies[0]!.hp]).toEqual([1, 'player', 106]);
     const relic = frail(boss('eisenphoenix', { relics: ['bruchstein'] }), 12);
     relic.enemies[0]!.block = 2;
     let n = act(relic, 'nyra_cut', 'e0').state;
@@ -336,7 +336,7 @@ describe('Eisenphönix', () => {
     s = healed(quiet.state);
     const seen: string[] = [];
     for (let i = 0; i < 7; i++) { const it = s.enemies[0]!.intent!; seen.push(it.kind + ('damage' in it ? it.damage : 'amount' in it ? it.amount : '')); s = calm(s); }
-    expect(seen).toEqual(['sweep15', 'attack27', 'block13', 'charge', 'sweep23', 'rest', 'sweep15']);
+    expect(seen).toEqual(['sweep17', 'attack31', 'block13', 'charge', 'sweep24', 'rest', 'sweep17']);
   });
 
   test('der zweite Fall ist endgültig und zählt genau einmal', () => {
@@ -352,7 +352,7 @@ describe('Eisenphönix', () => {
     const base = enemyById['eisenphoenix']!;
     expect(new Set([...plus(base.script, d.script), ...plus(base.rebirth!.script, d.rebirth!.script)])).toEqual(new Set([3 + 2]));
     const full = s.enemies[0]!.maxHp;
-    expect(full).toBe(Math.round(86 * 1.15 * 1.05 * 1.1));
+    expect(full).toBe(Math.round(base.maxHp * 1.15 * 1.05 * 1.1));
     expect(act(frail(s, 1), 'nyra_cut', 'e0').state.enemies[0]!.maxHp).toBe(Math.ceil((full * 110) / 100));
   });
 
@@ -385,7 +385,7 @@ describe('Drei Begegnungen je Welt', () => {
   const seeds = Array.from({ length: 300 }, (_, i) => `boss-${i}`);
 
   test('Werte, Fraktion und Bild jedes neuen Bosses', () => {
-    expect(ids.map((id) => [enemyById[id]!.maxHp, enemyById[id]!.startBlock, enemyById[id]!.tier])).toEqual([[82, 4, 'boss'], [132, 5, 'boss'], [145, 6, 'boss'], [86, 8, 'boss'], [174, 8, 'boss']]);
+    expect(ids.map((id) => [enemyById[id]!.maxHp, enemyById[id]!.startBlock, enemyById[id]!.tier])).toEqual([[100, 6, 'boss'], [156, 6, 'boss'], [152, 6, 'boss'], [96, 8, 'boss'], [166, 8, 'boss']]);
     expect([...ids, 'brutling'].map((id) => factionByEnemy[id])).toEqual(['kraeuterfrauen', 'mutanten', 'wildnis', 'varr', 'ozai', 'kraeuterfrauen']);
     for (const id of [...ids, 'brutling']) expect(assetUrl(`enemy/${id}/idle-01`), id).toBeTruthy();
     expect(enemies.filter((e) => e.id === 'brutling')).toHaveLength(1);

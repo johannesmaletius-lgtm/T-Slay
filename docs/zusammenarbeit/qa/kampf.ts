@@ -30,6 +30,8 @@ const rounds = Math.max(...heroes.flatMap((h) => h.skills.map((s) => alternative
 function fixture(team: string[], n: number, act: number, variant?: 'a' | 'b'): string {
   let r = R.newRun({ seed: `kampf-${n}`, mode: 'expedition', team });
   r = { ...r, act, map: R.expeditionMap(r.seed, act), learned: team.flatMap((id) => learnedFor(id, n)), relics: ['klingenoel', 'schulterplatte', 'sandanker'] };
+  // Der gewürfelte Boss gehört zu Mareen, hier zählt die Welt des Prüfstands.
+  r.bossEncounter = worlds[act]!.encounters.boss[0]!;
   if (variant) r.upgrades = Object.fromEntries(team.flatMap((id) => R.skillsOfHero(r, id).map((s) => [s.id, variant])));
   // Mit vollem Beutel bleibt weniger Platz.
   if (variant === 'b') r.items = items.slice(0, BAG_SIZE).map((x) => x.id);
