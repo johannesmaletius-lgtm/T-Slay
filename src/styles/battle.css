@@ -554,5 +554,5 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .brood { padding-bottom: 4px; gap: 2px; }
-  .brood .body { width: min(100%, 6.500cqw, 52px); max-height: 17cqh; }
+  .brood .body { width: min(100%, 6.5cqw, 52px); max-height: 17cqh; }
 }

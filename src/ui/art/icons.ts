@@ -124,8 +124,11 @@ const drawings: Record<string, string> = {
     c(32.5, 49.5, 4, ACC),
 
   summon: c(23, 17, 11) + p('M4 57C4 41 11 33 23 33S42 41 42 57Z') + p('M46 13H53V22H62V29H53V38H46V29H37V22H46Z', ACC),
+  // Ein halber Schild gibt ab, ein Pfeil trägt es weiter. Beim späteren Block zählt ein Zeiger die Runde.
+  transferBlock: p('M22 6L38 12V26H28V36H36C33 46 29 52 22 56C10 50 5 41 5 29V12Z') + p('M34 27H45V18L61 31L45 44V35H34Z', ACC),
+  nextBlock: p('M28 4L51 12V24A19 19 0 0 0 27 55C12 48 5 40 5 28V12Z') + ring(43, 43, 13, 6, ACC) + l('M43 35V44H50', 5, ACC),
   multiply: c(13, 32, 10) + l('M25 27L38 19M25 37L38 45', 5) + c(49, 15, 10, ACC) + c(49, 49, 10, ACC),
-  hypnosis: l('M32 32a4.500 4.500 0 0 1 9 0a9.500 9.500 0 0 1 -19 0a14.500 14.500 0 0 1 29 0a19.500 19.500 0 0 1 -39 0a24.500 24.500 0 0 1 49 0', 5) + c(32, 32, 4.5, ACC),
+  hypnosis: l('M32 32a4.5 4.5 0 0 1 9 0a9.5 9.5 0 0 1 -19 0a14.5 14.5 0 0 1 29 0a19.5 19.5 0 0 1 -39 0a24.5 24.5 0 0 1 49 0', 5) + c(32, 32, 4.5, ACC),
   phase: line24(d('M12 2.5 20 6v6c0 4.5-3 7.7-8 9.5C7 19.7 4 16.5 4 12V6z'), d('M7.5 9.5h9M7.5 14.5h9')),
   tracks: line24(d('M2.5 12s3.7-6 9.5-6 9.5 6 9.5 6-3.7 6-9.5 6-9.5-6-9.5-6z'), d('m12 9.5 2.5 2.5-2.5 2.5L9.500 12z')),
   tempo: line24(d('M2.5 19h19M4 14.500c1.700-1.600 3.400-1.600 5 0s3.400 1.600 5 0 3.400-1.600 6 0'), d('M5 8.500 7 6l2 2.500m2 0L13 5l2 3.500m2 0 2-2.500 2 2.500')),
@@ -251,6 +254,8 @@ function effectGlyph(fx: Effect): string {
     case 'damage': return fx.direct === false ? 'aetzschluessel' : fx.to === 'all-enemies' ? 'sweep' : fx.chain ? 'nyra_sandlaeuferin' : 'attack';
     case 'removeBlock': return 'kael_breach';
     case 'block': return 'block';
+    case 'transferBlock': return 'transferBlock';
+    case 'nextBlock': return 'nextBlock';
     case 'heal': return 'mend';
     case 'brace': return 'brace';
     case 'foresee': return 'omen';

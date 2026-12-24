@@ -295,6 +295,14 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     if (shaken.hp > 0) relicEvent(ev, 'schutzfuge');
     gainBlock(ev, shaken, 4);
   }
+  for (const h of s.heroes) {
+    const later = s.flags[NEXT_BLOCK + h.uid];
+    if (!later) continue;
+    delete s.flags[NEXT_BLOCK + h.uid];
+    if (h.hp <= 0) continue;
+    ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'nextBlock' });
+    gainBlock(ev, h, later);
+  }
   if (s.flags['eidring']) {
     s.flags['eidring'] = 0;
     relicEvent(ev, 'eidring');
@@ -454,6 +462,9 @@ function pickHero(s: BattleState & HasRng, how: TargetPick): HeroUnit {
 
 // ---------- Grundwirkungen ----------
 
+/** Vermerk für Block, der erst in der nächsten Runde kommt, je Held. */
+export const NEXT_BLOCK = 'nextBlock:';
+
 function gainBlock(ev: BattleEvent[], u: Unit, amount: number): void {
   if (u.hp <= 0 || amount <= 0) return;
   u.block += amount;
@@ -513,9 +524,9 @@ function compel(s: BattleState, ev: BattleEvent[]): void {
 
 type Cause = Extract<BattleEvent, { type: 'damage' }>['cause'];
 
-function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit | EnemyUnit, raw: number, cause: Cause, marked = false): number {
+function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit | EnemyUnit, raw: number, cause: Cause, marked = false, bypassBlock = false): number {
   if (u.hp <= 0) return 0;
-  const pierce = cause === 'wound' || cause === 'relic';
+  const pierce = bypassBlock || cause === 'wound' || cause === 'relic';
   const blocked = pierce ? 0 : Math.min(u.block, raw);
   const before = u.hp;
   u.block -= blocked;
@@ -696,7 +707,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           raw = Math.max(0, raw - less);
           ev.push({ type: 'reaction', actorId: e.uid, kind: r.kind, amount: less });
         }
-        const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked);
+        const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked, fx.pierceBlock);
         s.stats.damageByHero[actor.uid] = (s.stats.damageByHero[actor.uid] ?? 0) + lost;
         if (lost > 0 && !e.hitBy?.includes(actor.uid)) (e.hitBy ??= []).push(actor.uid);
         if (e.hp > 0 && e.block === 0 && (shields.get(e.uid) ?? 0) > 0 && has(s, 'bruchstein')) {
@@ -724,6 +735,21 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       }
       if (group) alive(s.heroes).forEach((h) => gainBlock(ev, h, fx.amount));
       else if (target) gainBlock(ev, target, fx.amount);
+      return;
+    }
+    case 'transferBlock': {
+      if (target?.side !== 'hero' || target.hp <= 0 || target.uid === actor.uid) return;
+      const amount = Math.min(actor.block, fx.amount);
+      if (amount === 0) return;
+      actor.block -= amount;
+      ev.push({ type: 'blockRemoved', targetId: actor.uid, amount, block: actor.block });
+      return gainBlock(ev, target, amount);
+    }
+    case 'nextBlock': {
+      if (target?.side !== 'hero' || target.hp <= 0) return;
+      const at = NEXT_BLOCK + target.uid;
+      s.flags[at] = Math.max(s.flags[at] ?? 0, fx.amount);
+      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: 'nextBlock', value: s.flags[at]! });
       return;
     }
     case 'heal': {

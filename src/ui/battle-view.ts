@@ -1,5 +1,5 @@
 import {
-  HYPNOSIS, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  HYPNOSIS, NEXT_BLOCK, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -596,6 +596,7 @@ export class BattleView {
       if (u.jam) list.push(['jam', '']);
       if (u.brace) list.push(['brace', '']);
       if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
+      if (this.s.flags[NEXT_BLOCK + u.uid]) list.push(['nextBlock', `+${this.s.flags[NEXT_BLOCK + u.uid]}`]);
       if (u.uid === 'veyr' && this.s.flags['vorahnung']) list.push(['omen st-due', '+1']);
     }
     e.status.innerHTML = list.map(([cls, v, title]) => {
@@ -720,6 +721,8 @@ export class BattleView {
       if (h0.jam && !h1.jam) lines.push('ohne Störung');
       if (this.s.hypnosis?.heroUid === u.uid && !p.after.hypnosis) lines.push('<b>wieder frei</b>');
       if (h1.brace && !h0.brace && p.after.phase === 'player') { if ((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter) lines.push(`Konter +${h1.brace.amount}`); }
+      const later = p.after.flags[NEXT_BLOCK + u.uid];
+      if (later && later !== this.s.flags[NEXT_BLOCK + u.uid]) lines.push(`+${later} nächste Runde`);
       if (p.after.energy > this.s.energy) lines.push(`<b>+${p.after.energy - this.s.energy} Energie</b>`);
       if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
       this.setLoss(e, u, b.loss);

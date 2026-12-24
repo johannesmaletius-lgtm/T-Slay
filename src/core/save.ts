@@ -9,6 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
+import { NEXT_BLOCK } from './battle';
 import { SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
@@ -31,6 +32,8 @@ const isMods = (v: unknown): boolean => dict(v, (x, k) => known(modById)(x) && O
 const isBag = (v: unknown): boolean => list(v, known(itemById)) && v.length <= BAG_SIZE;
 const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o['mods'], isMods) && isOpt(o['items'], isBag);
 const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
+/** Ein Vermerk für die nächste Runde gehört immer einem Helden aus diesem Kampf. */
+const isFlags = (v: unknown, heroes: unknown): boolean => isCounter(v) && Object.entries(v as Record<string, number>).every(([k, n]) => !k.startsWith(NEXT_BLOCK) || (int(n, 1) && (heroes as { uid: string }[]).some((h) => k === NEXT_BLOCK + h.uid)));
 const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.every((k) => int(v[k])) && ['energyByHero', 'usesBySkill', 'damageByHero'].every((k) => isCounter(v[k]));
 
 function isMap(m: unknown): boolean {
@@ -69,7 +72,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
     && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x)) && isOpt(b['sluiceRound'], (x) => int(x))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
-    && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isCounter(b['flags']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
+    && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isFlags(b['flags'], b['heroes']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
 }
 
 const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean' && isOpt(w['rerolls'], (x) => int(x)) && isOpt(w['extra'], (x) => int(x)) && isOpt(w['practiceSwap'], (v) => typeof v === 'boolean') && (!w['practiceSwap'] || (w['boss'] === false && !w['camp'] && w['extra'] === undefined && list(w['boons'], (x) => isObj(x) && x['kind'] === 'skill') && (w['boons'] as unknown[]).length <= 2)) && isOpt(w['item'], known(itemById))

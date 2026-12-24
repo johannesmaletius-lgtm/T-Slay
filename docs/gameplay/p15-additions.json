@@ -187,7 +187,11 @@
           "effects": [
             {
               "type": "block",
-              "amount": 7
+              "amount": 5
+            },
+            {
+              "type": "nextBlock",
+              "amount": 3
             },
             {
               "type": "block",
@@ -819,12 +823,16 @@
       "id": "ilyan_rueckenwand",
       "name": "Rückenwand",
       "cost": 1,
-      "cooldown": 2,
+      "cooldown": 1,
       "target": "living-ally",
       "effects": [
         {
+          "type": "transferBlock",
+          "amount": 6
+        },
+        {
           "type": "block",
-          "amount": 9
+          "amount": 4
         }
       ],
       "hero": "ilyan",
@@ -893,12 +901,13 @@
       "effects": [
         {
           "type": "removeBlock",
-          "amount": 4
+          "amount": 1
         },
         {
           "type": "damage",
-          "amount": 2,
-          "direct": false
+          "amount": 3,
+          "direct": false,
+          "pierceBlock": true
         }
       ],
       "hero": "rask",
@@ -2367,12 +2376,16 @@
       "skillId": "ilyan_rueckenwand",
       "variant": "a",
       "name": "Rückenwand · Meisterschaft",
-      "text": "+3 Block",
+      "text": "+2 Block verschiebbar",
       "patch": {
         "effects": [
           {
+            "type": "transferBlock",
+            "amount": 8
+          },
+          {
             "type": "block",
-            "amount": 12
+            "amount": 4
           }
         ]
       }
@@ -2382,9 +2395,18 @@
       "skillId": "ilyan_rueckenwand",
       "variant": "b",
       "name": "Rückenwand · Verfeinerung",
-      "text": "−1 Runde Pause",
+      "text": "+2 Block",
       "patch": {
-        "cooldown": 1
+        "effects": [
+          {
+            "type": "transferBlock",
+            "amount": 6
+          },
+          {
+            "type": "block",
+            "amount": 6
+          }
+        ]
       }
     },
     {
@@ -2632,17 +2654,18 @@
       "skillId": "rask_rostmeissel",
       "variant": "a",
       "name": "Rostmeißel · Meisterschaft",
-      "text": "+3 Block entfernt",
+      "text": "+2 Schaden",
       "patch": {
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 7
+            "amount": 1
           },
           {
             "type": "damage",
-            "amount": 2,
-            "direct": false
+            "amount": 5,
+            "direct": false,
+            "pierceBlock": true
           }
         ]
       }
@@ -2657,12 +2680,13 @@
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 4
+            "amount": 1
           },
           {
             "type": "damage",
-            "amount": 2,
-            "direct": false
+            "amount": 3,
+            "direct": false,
+            "pierceBlock": true
           },
           {
             "type": "block",
@@ -2986,7 +3010,11 @@
         "effects": [
           {
             "type": "block",
-            "amount": 10
+            "amount": 8
+          },
+          {
+            "type": "nextBlock",
+            "amount": 3
           },
           {
             "type": "block",

@@ -11,7 +11,11 @@ export type StatusId = 'marked' | 'wound' | 'jam';
 
 export type Effect =
   | { type: 'removeBlock'; amount: number }
-  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number }
+  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean }
+  /** Eigener Block wandert zum Ziel, höchstens so viel, wie da ist. Auf sich selbst geschieht nichts. */
+  | { type: 'transferBlock'; amount: number }
+  /** Das Ziel bekommt zu Beginn der nächsten Runde einmal Block. Mehrfach zählt nur der höchste Wert. */
+  | { type: 'nextBlock'; amount: number }
   | { type: 'block'; amount: number; to?: 'target' | 'self' | 'lowest-ally' }
   | { type: 'heal'; amount: number; afflicted?: number }
   /** Bricht ein Angriff den Block des Ziels, trifft der Handelnde danach einmal härter. */
