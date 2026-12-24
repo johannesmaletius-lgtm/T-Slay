@@ -1,0 +1,80 @@
+{
+  "version": "p21-noctum-art-v1",
+  "package": "p21-noctum",
+  "scope": "Original Noctum combat sprites for T-Slay, raw source natural colors; importer applies world palette.",
+  "totalSourceBytes": 4565592,
+  "assets": [
+    {
+      "id": "enemy/pressenpanzer/idle-01",
+      "path": "design-assets/p21-noctum/pressenpanzer.png",
+      "width": 649,
+      "height": 862,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 1095784,
+      "sha256": "ee6ee1175191e2ee7de2d262e975e3a7d42c03dcdc43fa969507c1e20dc97193",
+      "notes": "Original transparent game sprite, isolated from six-character illustration sheets; pixels and alpha preserved."
+    },
+    {
+      "id": "enemy/taktkommissar/idle-01",
+      "path": "design-assets/p21-noctum/taktkommissar.png",
+      "width": 514,
+      "height": 866,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 765557,
+      "sha256": "00a2d7ffc089ef4713f9813940c1c8176a5cc2606bc874643b62d9257c6400c0",
+      "notes": "Original transparent game sprite, isolated from six-character illustration sheets; pixels and alpha preserved."
+    },
+    {
+      "id": "enemy/kernmechanikerin/idle-01",
+      "path": "design-assets/p21-noctum/kernmechanikerin.png",
+      "width": 513,
+      "height": 867,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 751016,
+      "sha256": "ef1ec1004edb278e793917a270329540a4f08f69d5148db5a28fffc465684304",
+      "notes": "Original transparent game sprite, isolated from six-character illustration sheets; pixels and alpha preserved."
+    },
+    {
+      "id": "enemy/aetzwerfer/idle-01",
+      "path": "design-assets/p21-noctum/aetzwerfer.png",
+      "width": 447,
+      "height": 735,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 635359,
+      "sha256": "4dede2682ea57da289ef482697831e19db1b6c13003efe2eda9b5fe447f23639",
+      "notes": "Original transparent game sprite, isolated from six-character illustration sheets; pixels and alpha preserved."
+    },
+    {
+      "id": "enemy/nahtknacker/idle-01",
+      "path": "design-assets/p21-noctum/nahtknacker.png",
+      "width": 541,
+      "height": 732,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 781463,
+      "sha256": "295f2209d5ab0e93d1a06f6a959552688da04cfc202dad114eed2fa537c9d35f",
+      "notes": "Original transparent game sprite, isolated from six-character illustration sheets; pixels and alpha preserved."
+    },
+    {
+      "id": "enemy/leitungsdrohne/idle-01",
+      "path": "design-assets/p21-noctum/leitungsdrohne.png",
+      "width": 463,
+      "height": 632,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 536413,
+      "sha256": "0c3e83f5b52f3bd608d65f47b5d98102a1a808ee21574ed44a60b65ed6e00704",
+      "notes": "Original transparent game sprite, isolated from six-character illustration sheets; pixels and alpha preserved."
+    }
+  ]
+}

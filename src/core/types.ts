@@ -67,8 +67,10 @@ export type Rider = 'wound' | 'jam';
  * Zuschlag eines Angriffs auf Helden, festgelegt am Ende der Spielerphase:
  * `open` Ziel hat kaum Block, `wounded` Ziel ist verwundet, `tempo` je Kerbe durch eure Angriffe,
  * `loud` ihr habt eine Fähigkeit für mindestens 2 Energie eingesetzt.
+ * `partner` ein bestimmter anderer Gegnertyp steht noch lebend auf dem Feld (nicht stapelbar).
  */
-export interface Bonus { when: 'open' | 'wounded' | 'tempo' | 'loud'; amount: number }
+export type Bonus = { when: 'open' | 'wounded' | 'tempo' | 'loud'; amount: number }
+  | { when: 'partner'; amount: number; partnerId: string };
 
 /** Antwort auf Treffer durch Fähigkeiten, höchstens einmal je Runde. */
 export type Reaction =
@@ -87,8 +89,8 @@ export type Move =
   | { kind: 'buff'; amount: number; all?: boolean }
   /** Lädt den unmittelbar folgenden Zug im Skript; genug LP-Verlust in dieser Runde bricht ihn ab. */
   | { kind: 'charge'; threshold: number }
-  /** Heilt den am stärksten verletzten Verbündeten, nie sich selbst. Gelingt höchstens einmal im Kampf. */
-  | { kind: 'mend'; amount: number }
+  /** Heilt den am stärksten verletzten Verbündeten, mit `self` ausdrücklich sich selbst. Gelingt höchstens einmal im Kampf. */
+  | { kind: 'mend'; amount: number; self?: boolean }
   /**
    * Nimmt dem Helden mit dem höchsten Energieverbrauch die nächste Runde. Genug LP-Verlust in dieser Runde bricht es ab.
    * `more` kommt auf seinen erzwungenen Schlag, `instead` ist der Angriff, wenn nur noch ein Held steht.

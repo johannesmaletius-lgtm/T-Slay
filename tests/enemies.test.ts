@@ -188,7 +188,7 @@ describe('Taktbefehl', () => {
 
 describe('Die Gegner im Spiel', () => {
   test('jeder kleine Gegner hat eine eigene Regel oder ein eigenes Muster', () => {
-    const own = (d: EnemyDef) => !!(d.reacts || d.oath || d.bounty || d.shifts || d.script2 || d.scriptAlone || [...d.script].some((m) => m.kind === 'charge' || (m.kind === 'attack' && (m.bonus || m.order || m.pick === 'busiest'))));
+    const own = (d: EnemyDef) => !!(d.reacts || d.oath || d.summon || d.bounty || d.shifts || d.script2 || d.scriptAlone || [...d.script].some((m) => m.kind === 'charge' || (m.kind === 'attack' && (m.bonus || m.order || m.pick === 'busiest'))));
     expect(enemies.filter((d) => d.tier !== 'boss' && !['wachposten', 'nachruecker', 'brutling'].includes(d.id) && !own(d)).map((d) => d.id)).toEqual([]);
   });
   test('alle Begegnungen kennen ihre Gegner, höchstens drei stehen im Feld', () => {

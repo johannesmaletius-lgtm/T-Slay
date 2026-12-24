@@ -1,0 +1,86 @@
+{
+  "version": "p21-sahr-art-v1",
+  "package": "p21-sahr",
+  "scope": "Six original Sahr enemy character sprites, source RGBA PNGs with natural color for world-light import",
+  "totalSourceBytes": 4777337,
+  "assets": [
+    {
+      "id": "enemy/wundschakal/idle-01",
+      "path": "design-assets/p21-sahr/wundschakal.png",
+      "file": "wundschakal.png",
+      "width": 709,
+      "height": 427,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 529126,
+      "sha256": "24e8c3ad310a7d5141280dd3bda4047a6bbf2a7c1ed08e43190defbfc69645e0",
+      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+    },
+    {
+      "id": "enemy/schleierwacht/idle-01",
+      "path": "design-assets/p21-sahr/schleierwacht.png",
+      "file": "schleierwacht.png",
+      "width": 611,
+      "height": 724,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 873860,
+      "sha256": "a9e6b57e69d313061fae40cec1e932f13cf74e517b7ec65410d850718c049664",
+      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+    },
+    {
+      "id": "enemy/spiegelspaeher/idle-01",
+      "path": "design-assets/p21-sahr/spiegelspaeher.png",
+      "file": "spiegelspaeher.png",
+      "width": 610,
+      "height": 723,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 851966,
+      "sha256": "fb059648a297dc68053b18a3886def86bc6109f0f20924f8fc0354b4228eedeb",
+      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+    },
+    {
+      "id": "enemy/sandkamm/idle-01",
+      "path": "design-assets/p21-sahr/sandkamm.png",
+      "file": "sandkamm.png",
+      "width": 637,
+      "height": 723,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 904346,
+      "sha256": "1df4bf648d4ab7de0124ea126736b534a14139c7f0b599bdac07a4504ce35d78",
+      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+    },
+    {
+      "id": "enemy/durstvogt/idle-01",
+      "path": "design-assets/p21-sahr/durstvogt.png",
+      "file": "durstvogt.png",
+      "width": 667,
+      "height": 724,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 898962,
+      "sha256": "ddfbb632b3104e059a0659d6481f022aa4546395b774cd3891929bde1c262a64",
+      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+    },
+    {
+      "id": "enemy/spiegelrichterin/idle-01",
+      "path": "design-assets/p21-sahr/spiegelrichterin.png",
+      "file": "spiegelrichterin.png",
+      "width": 576,
+      "height": 724,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 719077,
+      "sha256": "ffb5f099e6aeb2db28688e29e7b04edefced14017fc9f32597a768154c758521",
+      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+    }
+  ]
+}

@@ -190,9 +190,53 @@
   70% { opacity: 1; }
   to { transform: translate(calc(-50% + var(--dx)), -46px); opacity: 0; }
 }
-.burst { position: absolute; left: 50%; top: 46%; width: 190px; height: 190px; margin: -95px; color: var(--bone); background: var(--dots); background-size: 10px 10px; clip-path: polygon(50% 0, 58% 34%, 86% 12%, 68% 42%, 100% 50%, 66% 58%, 88% 88%, 57% 68%, 50% 100%, 42% 67%, 12% 87%, 33% 57%, 0 50%, 33% 41%, 14% 13%, 43% 33%); animation: burst 0.4s ease-out both; }
-.burst::after { content: ''; position: absolute; inset: 30%; background: var(--acc); clip-path: inherit; }
-@keyframes burst { from { transform: scale(0.2) rotate(-14deg); } 45% { transform: scale(var(--p)) rotate(4deg); opacity: 1; } to { transform: scale(calc(var(--p) * 1.25)) rotate(9deg); opacity: 0; } }
+/* Zeitgleiche, kurze Comic-Impulse. Unterschiedliche Formen sind auch ohne Farbe lesbar. */
+.combat-fx {
+  position: absolute; display: block; pointer-events: none; isolation: isolate;
+  left: 50%; top: 46%; translate: -50% -50%; width: min(116%, 164px, 26cqw); aspect-ratio: 1;
+  opacity: 0; animation: fx-pop var(--fx-time, 320ms) cubic-bezier(.15,.7,.25,1) both;
+}
+.combat-fx::before, .combat-fx::after { content: ''; position: absolute; }
+@keyframes fx-pop {
+  0% { opacity: 0; transform: scale(.48); }
+  20% { opacity: .94; transform: scale(.95); }
+  60% { opacity: .78; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+.fx-hit::before, .fx-heavy::before {
+  inset: 5%; background: var(--ink);
+  clip-path: polygon(0 82%, 36% 43%, 18% 40%, 68% 12%, 64% 35%, 100% 11%, 69% 59%, 86% 60%, 26% 95%, 32% 71%);
+}
+.fx-hit::after, .fx-heavy::after {
+  inset: 12%; background: linear-gradient(132deg, var(--bone) 0 42%, var(--acc) 52% 64%, var(--bone) 74%);
+  clip-path: polygon(0 82%, 36% 43%, 18% 40%, 68% 12%, 64% 35%, 100% 11%, 69% 59%, 86% 60%, 26% 95%, 32% 71%);
+}
+.fx-heavy { background: var(--dots); color: var(--bone); clip-path: polygon(50% 0, 60% 28%, 86% 8%, 72% 38%, 100% 50%, 72% 62%, 91% 89%, 60% 73%, 50% 100%, 40% 72%, 10% 88%, 28% 60%, 0 50%, 28% 40%, 9% 9%, 40% 28%); }
+.fx-guard {
+  --shield-shape: polygon(50% 3%, 91% 21%, 86% 61%, 73% 80%, 50% 97%, 27% 80%, 14% 61%, 9% 21%);
+}
+.fx-guard::before { inset: 4%; clip-path: var(--shield-shape); background: var(--bone); }
+.fx-guard::after {
+  inset: 10%; clip-path: var(--shield-shape); color: var(--ash);
+  background: repeating-linear-gradient(-55deg, rgb(142 204 222 / .07) 0 3px, transparent 3px 8px), rgb(11 11 12 / .66);
+}
+.fx-heal { animation-name: fx-heal-rise; }
+.fx-heal::before {
+  inset: 7%; border: 2px dashed #b6d6ad; border-radius: 50%;
+  box-shadow: inset 0 0 16px rgb(182 214 173 / .28);
+}
+.fx-heal::after {
+  inset: 29%; background: #d3ebc9;
+  clip-path: polygon(37% 0,63% 0,63% 37%,100% 37%,100% 63%,63% 63%,63% 100%,37% 100%,37% 63%,0 63%,0 37%,37% 37%);
+}
+@keyframes fx-heal-rise {
+  0% { opacity: 0; transform: translateY(10%) scale(.58); }
+  24% { opacity: .96; transform: translateY(0) scale(.9); }
+  100% { opacity: 0; transform: translateY(-17%) scale(1.12); }
+}
+.fx-status::before { inset: 15%; border: 2px solid var(--acc); transform: rotate(45deg); }
+.fx-status::after { inset: 27%; border: 1px dashed var(--bone); transform: rotate(45deg); }
+.still .combat-fx { display: none; }
 
 .banner { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: clamp(56px, 13cqw, 190px); white-space: nowrap; opacity: 0; pointer-events: none; z-index: 6; }
 .banner.go { animation: banner 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

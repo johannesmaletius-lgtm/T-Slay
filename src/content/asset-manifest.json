@@ -43,6 +43,14 @@
   "w": 400,
   "h": 339
  },
+ "enemy/aetzwerfer/idle-01": {
+  "path": "enemy/aetzwerfer/idle-01.webp",
+  "colorPath": "enemy/aetzwerfer/idle-01-color.webp",
+  "dayPath": "enemy/aetzwerfer/idle-01-day.webp",
+  "inkPath": "enemy/aetzwerfer/idle-01-ink.webp",
+  "w": 254.5,
+  "h": 420
+ },
  "enemy/arenachampion/idle-01": {
   "path": "enemy/arenachampion/idle-01.webp",
   "colorPath": "enemy/arenachampion/idle-01-color.webp",
@@ -125,6 +133,22 @@
   "w": 304.8,
   "h": 395
  },
+ "enemy/durstvogt/idle-01": {
+  "path": "enemy/durstvogt/idle-01.webp",
+  "colorPath": "enemy/durstvogt/idle-01-color.webp",
+  "dayPath": "enemy/durstvogt/idle-01-day.webp",
+  "inkPath": "enemy/durstvogt/idle-01-ink.webp",
+  "w": 429.9,
+  "h": 475
+ },
+ "enemy/ebbejaeger/idle-01": {
+  "path": "enemy/ebbejaeger/idle-01.webp",
+  "colorPath": "enemy/ebbejaeger/idle-01-color.webp",
+  "dayPath": "enemy/ebbejaeger/idle-01-day.webp",
+  "inkPath": "enemy/ebbejaeger/idle-01-ink.webp",
+  "w": 277.6,
+  "h": 390
+ },
  "enemy/eisenphoenix/idle-01": {
   "path": "enemy/eisenphoenix/idle-01.webp",
   "colorPath": "enemy/eisenphoenix/idle-01-color.webp",
@@ -191,6 +215,14 @@
   "w": 318.5,
   "h": 435
  },
+ "enemy/hafensender/idle-01": {
+  "path": "enemy/hafensender/idle-01.webp",
+  "colorPath": "enemy/hafensender/idle-01-color.webp",
+  "dayPath": "enemy/hafensender/idle-01-day.webp",
+  "inkPath": "enemy/hafensender/idle-01-ink.webp",
+  "w": 198.8,
+  "h": 430
+ },
  "enemy/hofgardist/idle-01": {
   "path": "enemy/hofgardist/idle-01.webp",
   "colorPath": "enemy/hofgardist/idle-01-color.webp",
@@ -198,6 +230,30 @@
   "inkPath": "enemy/hofgardist/idle-01-ink.webp",
   "w": 322.8,
   "h": 415
+ },
+ "enemy/kaimarschall/idle-01": {
+  "path": "enemy/kaimarschall/idle-01.webp",
+  "colorPath": "enemy/kaimarschall/idle-01-color.webp",
+  "dayPath": "enemy/kaimarschall/idle-01-day.webp",
+  "inkPath": "enemy/kaimarschall/idle-01-ink.webp",
+  "w": 234.6,
+  "h": 465
+ },
+ "enemy/kernmechanikerin/idle-01": {
+  "path": "enemy/kernmechanikerin/idle-01.webp",
+  "colorPath": "enemy/kernmechanikerin/idle-01-color.webp",
+  "dayPath": "enemy/kernmechanikerin/idle-01-day.webp",
+  "inkPath": "enemy/kernmechanikerin/idle-01-ink.webp",
+  "w": 280.2,
+  "h": 475
+ },
+ "enemy/kettenwart/idle-01": {
+  "path": "enemy/kettenwart/idle-01.webp",
+  "colorPath": "enemy/kettenwart/idle-01-color.webp",
+  "dayPath": "enemy/kettenwart/idle-01-day.webp",
+  "inkPath": "enemy/kettenwart/idle-01-ink.webp",
+  "w": 200,
+  "h": 405
  },
  "enemy/klammer/idle-01": {
   "path": "enemy/klammer/idle-01.webp",
@@ -223,6 +279,14 @@
   "w": 402.7,
   "h": 300
  },
+ "enemy/leitungsdrohne/idle-01": {
+  "path": "enemy/leitungsdrohne/idle-01.webp",
+  "colorPath": "enemy/leitungsdrohne/idle-01-color.webp",
+  "dayPath": "enemy/leitungsdrohne/idle-01-day.webp",
+  "inkPath": "enemy/leitungsdrohne/idle-01-ink.webp",
+  "w": 219.3,
+  "h": 300
+ },
  "enemy/lichtschneider/idle-01": {
   "path": "enemy/lichtschneider/idle-01.webp",
   "colorPath": "enemy/lichtschneider/idle-01-color.webp",
@@ -238,6 +302,14 @@
   "inkPath": "enemy/musterleser/idle-01-ink.webp",
   "w": 238.3,
   "h": 435
+ },
+ "enemy/nahtknacker/idle-01": {
+  "path": "enemy/nahtknacker/idle-01.webp",
+  "colorPath": "enemy/nahtknacker/idle-01-color.webp",
+  "dayPath": "enemy/nahtknacker/idle-01-day.webp",
+  "inkPath": "enemy/nahtknacker/idle-01-ink.webp",
+  "w": 317.2,
+  "h": 430
  },
  "enemy/nebellaeufer/idle-01": {
   "path": "enemy/nebellaeufer/idle-01.webp",
@@ -262,6 +334,14 @@
   "inkPath": "enemy/pikenier/idle-01-ink.webp",
   "w": 320.8,
   "h": 405
+ },
+ "enemy/pressenpanzer/idle-01": {
+  "path": "enemy/pressenpanzer/idle-01.webp",
+  "colorPath": "enemy/pressenpanzer/idle-01-color.webp",
+  "dayPath": "enemy/pressenpanzer/idle-01-day.webp",
+  "inkPath": "enemy/pressenpanzer/idle-01-ink.webp",
+  "w": 383.4,
+  "h": 510
  },
  "enemy/relaiswaechter/idle-01": {
   "path": "enemy/relaiswaechter/idle-01.webp",
@@ -295,6 +375,22 @@
   "w": 236.4,
   "h": 310
  },
+ "enemy/sandkamm/idle-01": {
+  "path": "enemy/sandkamm/idle-01.webp",
+  "colorPath": "enemy/sandkamm/idle-01-color.webp",
+  "dayPath": "enemy/sandkamm/idle-01-day.webp",
+  "inkPath": "enemy/sandkamm/idle-01-ink.webp",
+  "w": 376.5,
+  "h": 430
+ },
+ "enemy/schanzmeister/idle-01": {
+  "path": "enemy/schanzmeister/idle-01.webp",
+  "colorPath": "enemy/schanzmeister/idle-01-color.webp",
+  "dayPath": "enemy/schanzmeister/idle-01-day.webp",
+  "inkPath": "enemy/schanzmeister/idle-01-ink.webp",
+  "w": 290.9,
+  "h": 485
+ },
  "enemy/schichtlaeufer/idle-01": {
   "path": "enemy/schichtlaeufer/idle-01.webp",
   "colorPath": "enemy/schichtlaeufer/idle-01-color.webp",
@@ -321,6 +417,14 @@
    "h": 76.6
   }
  },
+ "enemy/schleierwacht/idle-01": {
+  "path": "enemy/schleierwacht/idle-01.webp",
+  "colorPath": "enemy/schleierwacht/idle-01-color.webp",
+  "dayPath": "enemy/schleierwacht/idle-01-day.webp",
+  "inkPath": "enemy/schleierwacht/idle-01-ink.webp",
+  "w": 342.4,
+  "h": 415
+ },
  "enemy/siegelwache/idle-01": {
   "path": "enemy/siegelwache/idle-01.webp",
   "colorPath": "enemy/siegelwache/idle-01-color.webp",
@@ -336,6 +440,22 @@
   "inkPath": "enemy/signaltraeger/idle-01-ink.webp",
   "w": 260.2,
   "h": 430
+ },
+ "enemy/spiegelrichterin/idle-01": {
+  "path": "enemy/spiegelrichterin/idle-01.webp",
+  "colorPath": "enemy/spiegelrichterin/idle-01-color.webp",
+  "dayPath": "enemy/spiegelrichterin/idle-01-day.webp",
+  "inkPath": "enemy/spiegelrichterin/idle-01-ink.webp",
+  "w": 367.9,
+  "h": 475
+ },
+ "enemy/spiegelspaeher/idle-01": {
+  "path": "enemy/spiegelspaeher/idle-01.webp",
+  "colorPath": "enemy/spiegelspaeher/idle-01-color.webp",
+  "dayPath": "enemy/spiegelspaeher/idle-01-day.webp",
+  "inkPath": "enemy/spiegelspaeher/idle-01-ink.webp",
+  "w": 351.1,
+  "h": 425
  },
  "enemy/stanzdrohne/idle-01": {
   "path": "enemy/stanzdrohne/idle-01.webp",
@@ -360,6 +480,22 @@
   "inkPath": "enemy/stimmweberin/idle-01-ink.webp",
   "w": 308.8,
   "h": 525
+ },
+ "enemy/taktkommissar/idle-01": {
+  "path": "enemy/taktkommissar/idle-01.webp",
+  "colorPath": "enemy/taktkommissar/idle-01-color.webp",
+  "dayPath": "enemy/taktkommissar/idle-01-day.webp",
+  "inkPath": "enemy/taktkommissar/idle-01-ink.webp",
+  "w": 278.1,
+  "h": 470
+ },
+ "enemy/tangsalberin/idle-01": {
+  "path": "enemy/tangsalberin/idle-01.webp",
+  "colorPath": "enemy/tangsalberin/idle-01-color.webp",
+  "dayPath": "enemy/tangsalberin/idle-01-day.webp",
+  "inkPath": "enemy/tangsalberin/idle-01-ink.webp",
+  "w": 245.8,
+  "h": 450
  },
  "enemy/vollstreckerin/idle-01": {
   "path": "enemy/vollstreckerin/idle-01.webp",
@@ -402,6 +538,14 @@
    "w": 100.8,
    "h": 91.9
   }
+ },
+ "enemy/wundschakal/idle-01": {
+  "path": "enemy/wundschakal/idle-01.webp",
+  "colorPath": "enemy/wundschakal/idle-01-color.webp",
+  "dayPath": "enemy/wundschakal/idle-01-day.webp",
+  "inkPath": "enemy/wundschakal/idle-01-ink.webp",
+  "w": 458.3,
+  "h": 270
  },
  "enemy/wurzelmutter/idle-01": {
   "path": "enemy/wurzelmutter/idle-01.webp",

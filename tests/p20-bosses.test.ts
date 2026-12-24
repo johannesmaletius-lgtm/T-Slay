@@ -238,9 +238,9 @@ describe('Stimmweberin', () => {
     expect(after.events.some((e) => e.type === 'damage' && e.sourceId === 'kael')).toBe(false);
   });
 
-  test('Welt und Härtegrad zählen genau einmal: Expedition +1, ab Grad 3 +3', () => {
-    const plain = held().hypnosis!.damage;
-    for (const [d, more] of [[0, 1], [3, 3], [5, 3]] as const) {
+  test('Welt und Härtegrad zählen genau einmal: Expedition +1, ab Grad 3 der Schritt des Härtegrads dazu', () => {
+    const plain = held().hypnosis!.damage, step = R.difficultySteps.expedition.damage;
+    for (const [d, more] of [[0, 1], [3, 1 + step], [5, 1 + step]] as const) {
       const r = { ...R.newRun({ seed: 'web', mode: 'expedition', difficulty: d }), act: 1, bossEncounter: ['stimmweberin'] };
       r.map = R.expeditionMap(r.seed, 1);
       const s = R.enterNode({ ...r, pos: r.map.nodes.find((n) => n.next.includes('boss'))!.id }, 'boss').battle!;
@@ -350,7 +350,7 @@ describe('Eisenphönix', () => {
     const s = R.enterNode({ ...r, pos: r.map.nodes.find((n) => n.next.includes('boss'))!.id }, 'boss').battle!, d = s.defs['e0']!;
     const plus = (from: Move[], to: Move[]) => to.flatMap((m, i) => ('damage' in m ? [m.damage - (from[i] as { damage: number }).damage] : []));
     const base = enemyById['eisenphoenix']!;
-    expect(new Set([...plus(base.script, d.script), ...plus(base.rebirth!.script, d.rebirth!.script)])).toEqual(new Set([3 + 2]));
+    expect(new Set([...plus(base.script, d.script), ...plus(base.rebirth!.script, d.rebirth!.script)])).toEqual(new Set([3 + R.difficultySteps.expedition.damage]));
     const full = s.enemies[0]!.maxHp;
     expect(full).toBe(Math.round(base.maxHp * 1.15 * 1.05 * 1.1));
     expect(act(frail(s, 1), 'nyra_cut', 'e0').state.enemies[0]!.maxHp).toBe(Math.ceil((full * 110) / 100));

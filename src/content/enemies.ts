@@ -1,4 +1,7 @@
 import type { EnemyDef } from '../core/types';
+import { mareenNewEnemies } from './roster-mareen';
+import { sahrNewEnemies } from './roster-sahr';
+import { noctumNewEnemies } from './roster-noctum';
 
 const wachposten: EnemyDef = {
   id: 'wachposten', name: 'Wachposten', maxHp: 14, tier: 'normal', look: 'hofgardist', line: 'Kommt, wenn er gerufen wird. Geht, wenn niemand mehr ruft.',
@@ -241,5 +244,6 @@ export const enemies: EnemyDef[] = [
     summon: { at: [0.7, 0.4], unit: bluetenmotte },
   },
   bluetenmotte,
+  ...mareenNewEnemies, ...sahrNewEnemies, ...noctumNewEnemies,
 ];
 export const enemyById: Record<string, EnemyDef> = Object.fromEntries(enemies.map((e) => [e.id, e]));

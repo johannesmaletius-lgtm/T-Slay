@@ -159,7 +159,7 @@ export function moveText(m: Move): string {
     case 'block': return `Block ${m.amount}`;
     case 'guard': return `Schützt Verbündeten ${m.amount}`;
     case 'buff': return `${m.all ? 'Alle' : 'Selbst'} +${m.amount} Schaden`;
-    case 'mend': return `Heilt Verbündeten ${m.amount}`;
+    case 'mend': return m.self ? `Heilt sich selbst bis zu ${m.amount} LP (einmal)` : `Heilt Verbündeten ${m.amount}`;
     case 'charge': return `Lädt auf, Abbruch ab ${m.threshold} LP`;
     case 'hypnosis': return `Lenkt einen Helden, Abbruch ab ${m.threshold} LP`;
     case 'flee': return 'Zieht ab';
@@ -181,7 +181,7 @@ export function intentSentence(s: BattleState, it: Intent): string {
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;
     case 'buff': return `gibt ${it.all ? 'allen Gegnern' : 'sich selbst'} dauerhaft +${it.amount} Schaden`;
     case 'mend': return `heilt ${name(it.targetId)} um bis zu ${it.amount} LP`;
-    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt eine Heilung um ${it.next.amount} LP an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
+    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt ${it.next.self ? 'Selbstheilung' : 'eine Heilung'} um ${it.next.amount} LP an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
     case 'flee': return 'zieht sich zurück. Danach ist er weg, ohne Schaden zu machen';
     case 'summon': return `ruft Verstärkung: ${it.name} mit ${it.hp} LP. In dieser Runde greift er nicht an`;
     case 'multiply': return it.count ? `verdoppelt die Brut: ${it.count} ${it.count === 1 ? 'kommt' : 'kommen'} dazu` : 'findet keine Brut mehr. Es passiert nichts';
@@ -229,7 +229,7 @@ const both = (hp = 0, strength = 0) => [hp ? `+${hp} LP` : '', strength ? `+${st
 
 export interface Trait { name: string; text: string }
 
-const bonusTrait: Record<Bonus['when'], (n: number) => Trait> = {
+const bonusTrait: Record<Exclude<Bonus['when'], 'partner'>, (n: number) => Trait> = {
   open: (n) => ({ name: 'Sperrspitze', text: `+${n} Schaden, wenn das Ziel am Rundenende weniger als ${OPEN_BLOCK} Block hat.` }),
   wounded: (n) => ({ name: 'Blut im Nebel', text: `+${n} Schaden, wenn das Ziel am Rundenende noch verwundet ist.` }),
   tempo: (n) => ({ name: 'Staubresonanz', text: `Jeder eurer Angriffe gibt dem Schlag +${n} Schaden, höchstens +${n * MAX_TEMPO}. Reiner Schutz nimmt ${n} zurück.` }),
@@ -243,6 +243,7 @@ export function bonusNote(b: Bonus, now: number): string {
     case 'wounded': return now ? `+${now} auf die Wunde` : `+${b.amount} nur bei Wunde`;
     case 'tempo': return now ? `+${now} durch Beben` : `+${b.amount} je Angriff`;
     case 'loud': return now ? `+${now} Licht` : `+${b.amount} ab ${LOUD_COST} Energie`;
+    case 'partner': return now ? `+${now} im Verbund` : 'Partner fehlt';
   }
 }
 
@@ -265,14 +266,14 @@ export function traits(d: EnemyDef): Trait[] {
   if (d.flank) out.push({ name: 'Flanke', text: `Greift immer von ${flankText[d.flank]} an. Schaut ihr nach ${flankText[d.flank]}, trifft jeden ${FACING_GUARD} Schaden weniger.` });
   if (d.reacts) out.push(reactionTrait(d.reacts));
   const bonus = attacks.find((m) => m.bonus)?.bonus;
-  if (bonus) out.push(bonusTrait[bonus.when](bonus.amount));
+  if (bonus) out.push(bonus.when === 'partner' ? { name: 'Verbund', text: `+${bonus.amount} Schaden, solange ${enemyById[bonus.partnerId]?.name ?? 'der Partner'} noch lebt. Nicht stapelbar.` } : bonusTrait[bonus.when](bonus.amount));
   const tracked = attacks.find((m) => m.pick === 'busiest');
   if (tracked) out.push({ name: 'Messwerk', text: `${tracked.heavy ? 'Der schwere Schlag' : `Der Angriff mit ${tracked.damage}`} trifft den Helden, der in der Runde am meisten Energie eingesetzt hat.` });
   if (attacks.some((m) => m.order)) out.push({ name: 'Taktbefehl', text: 'Verbietet einmal eure meistgenutzte Fähigkeit. Setzt ihr sie trotzdem ein, braucht sie 1 Runde länger.' });
   const call = d.script.find((m, i) => m.kind === 'charge' && d.script[i + 1]?.kind === 'buff');
   if (call?.kind === 'charge') out.push({ name: 'Rufcode', text: `Kündigt eine Verstärkung für alle an. ${call.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
   const seed = d.script.find((m, i) => m.kind === 'charge' && d.script[i + 1]?.kind === 'mend'), mend = d.script.find((m) => m.kind === 'mend');
-  if (seed?.kind === 'charge' && mend?.kind === 'mend') out.push({ name: 'Samenkorn', text: `Kündigt eine Heilung an: bis zu ${mend.amount} LP für den am stärksten verletzten Verbündeten, einmal im Kampf. ${seed.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
+  if (seed?.kind === 'charge' && mend?.kind === 'mend') out.push({ name: mend.self ? 'Selbstheilung' : 'Samenkorn', text: `Kündigt eine Heilung an: bis zu ${mend.amount} LP ${mend.self ? 'für sich selbst' : 'für den am stärksten verletzten Verbündeten'}, einmal im Kampf. ${seed.threshold} LP-Verlust in dieser Runde brechen sie ab.` });
   if (d.bounty) out.push({ name: 'Wasserpfand', text: `Zieht nach zwei Angriffen ab. Besiegt ihr ihn vorher, gibt es ${d.bounty} Wasser extra.` });
   if (d.sluice) out.push({ name: 'Schleuse', text: `Lädt er die Flut, könnt ihr einmal für ${d.sluice.cost} Energie Wasser ableiten: Welle −${d.sluice.less} für jeden. Oder ihr brecht sie mit Schaden.` });
   if (d.shifts) out.push({ name: 'Wechselschicht', text: 'Mehrere arbeiten versetzt: Einer schlägt, einer stört, einer ruht.' });

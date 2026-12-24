@@ -31,6 +31,7 @@ import { openSwapComparison, swapComparison, swapHelp, swapLoss, swapMini } from
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
 import { blessingPrice, bookEntry, describeSkill, glossary, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusText, tell } from './text';
 import type { Meta } from './meta';
+import { runRecap } from './run-recap';
 
 export type Go = (next: RunState) => void;
 
@@ -313,7 +314,7 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
   const more = boonOpen || !!w.item || !!w.mods;
   const leave = () => go(step === 'relic' && more ? { ...r, reward: { ...w, relicTaken: true } } : step === 'item' && (boonOpen || w.mods) ? R.skipItem(r) : step === 'mods' && boonOpen ? R.takeMod(r) : R.leaveReward(r));
   const cost = R.rerollCost(r), canRoll = step === 'boons' && w.boons.some((b) => b.kind === 'upgrade');
-  return shell('reward', r, w.title, w.water ? `+${w.water} Wasser` : '', body, [
+  return shell('reward', r, R.rewardTitle(r), w.water ? `+${w.water} Wasser` : '', body, [
     ...(canRoll ? [btn(`Neu auslegen, −${cost} Wasser`, () => { sfx.select(); go(R.reroll(r)); }, 'quiet', r.water < cost)] : []),
     btn(label, leave, step === 'done' ? 'main' : 'quiet')]);
 }
@@ -450,16 +451,27 @@ export function newcomerScreen(id: string, done: () => void): HTMLElement {
 
 export function endScreen(r: RunState, unlocked: number | null, hero: string | null, again: () => void, home: () => void): HTMLElement {
   const won = r.screen === 'won', st = r.stats;
-  const total = Object.values(st.energyByHero).reduce((a, b) => a + b, 0) || 1;
-  const fav = Object.entries(st.usesBySkill).sort((a, b) => b[1] - a[1])[0];
   const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
+  const recap = runRecap(r);
+  const fmt = (n: number) => n.toLocaleString('de-DE');
   return h('section.end-screen', { class: won ? 'won' : 'lost' },
     h('h1.huge', won ? 'Es fließt.' : 'Versiegt.'),
     h('p.story', won ? tell(worlds[2]!.outro, r.team) : `In ${worlds[r.act]!.name} endet die Spur. Das Quellbuch bleibt im Staub liegen, bis es jemand aufhebt.`),
-    hero ? h('p.rule', `${heroById[hero]!.displayName} ist frei und steht vor dem nächsten Aufbruch zur Wahl.`) : null,
-    unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null,
-    h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Fundstücke', String(r.relics.length)), fav ? row('Lieblingsgriff', `${resolveSkill(fav[0], r.upgrades)!.name}, ${fav[1]}×`) : null),
-    h('div.share', ...[...r.team].reverse().map((id) => { const n = Math.round((100 * (st.energyByHero[id] ?? 0)) / total); return h('div', portraitEl(id), h('b', `${n} %`), h('div.bar', h('i.fill', { style: `width:${n}%` }))); }), h('small', 'Anteil an der Energie')),
+    hero || unlocked ? h('div.end-unlocks',
+      hero ? h('p.rule', `${heroById[hero]!.displayName} ist frei und steht vor dem nächsten Aufbruch zur Wahl.`) : null,
+      unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null) : null,
+    h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Fundstücke', String(r.relics.length))),
+    h('section.run-recap', { 'aria-labelledby': 'recap-title' },
+      h('h2', { id: 'recap-title' }, 'Euer Run im Rückblick'),
+      h('div.recap-grid', ...recap.map(({id, damage, energyPercent, leader, favorite}) =>
+        h('article.recap-hero', { 'data-recap-hero': id },
+          h('div.recap-head', portraitEl(id), h('div', h('h3', heroById[id]!.displayName),
+            h('p.recap-damage', { class: leader ? 'leader' : '', title: leader ? 'Meiste LP durch Techniken im Team (Gleichstand möglich)' : 'Tatsächlicher LP-Schaden durch Techniken' }, h('b', fmt(damage)), ' LP Schaden'),
+            h('span.recap-energy', energyPercent === null ? 'Kein Energieeinsatz' : `${energyPercent} % Energie`))),
+          h('div.recap-technique', h('small', 'Am häufigsten genutzt'),
+            favorite ? h('div.recap-favorite', h('i', { html: icon(favorite.id), 'aria-hidden': true }), h('div', h('b', `${favorite.name} · ${fmt(favorite.uses)}×`), favorite.tied ? h('small', `${favorite.tied} weitere gleich oft`) : null)) :
+              h('b', 'Keine Einsätze'))))),
+      h('p.tiny.recap-note', 'LP-Schaden zählt nur Techniken, nicht Heilung oder Schutz. Häufig genutzte Techniken sind einen Blick bei der nächsten Verbesserung wert.')),
     h('div.actions', btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
 }
 

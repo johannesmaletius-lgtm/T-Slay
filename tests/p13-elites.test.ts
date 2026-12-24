@@ -29,7 +29,7 @@ const from = (a: number, section: number) => worlds[a]!.expedition.sections.slic
 describe('Drei neue Eliten', () => {
   test('je Welt eine, aus Fraktionen, die noch keine hatten', () => {
     expect(elites.map((id) => [enemyById[id]?.tier, factionId(id)])).toEqual([['elite', 'drakaren'], ['elite', 'mutanten'], ['elite', 'kraeuterfrauen']]);
-    expect(worlds.map((w) => w.expedition.elite)).toEqual(elites.map((id) => [[id]]));
+    for (const [a,w] of worlds.entries()) expect(w.expedition.elite).toContainEqual([elites[a]!]);
   });
   test('jede erklärt ihre eine Regel', () => {
     expect(names('flutlotsin')).toEqual(['Staubresonanz']);
@@ -45,7 +45,7 @@ describe('Drei neue Eliten', () => {
       const early = new Set<string>(), later = new Set<string>();
       for (let i = 0; i < 60; i++) { early.add(ids(fight(`e${i}`, a, 2)).join()); later.add(ids(fight(`e${i}`, a, from(a, 1 + (i % 2)))).join()); }
       expect([...early].sort(), w.name).toEqual(w.encounters.elite.map((x) => x.join()).sort());
-      expect([...later].sort(), w.name).toEqual([...w.encounters.elite, [elites[a]!]].map((x) => x.join()).sort());
+      expect([...later].sort(), w.name).toEqual([...w.encounters.elite, ...w.expedition.elite].map((x) => x.join()).sort());
     }
   });
   test('ab Härtegrad 7 beginnen auch sie mit 2 Block mehr', () => {

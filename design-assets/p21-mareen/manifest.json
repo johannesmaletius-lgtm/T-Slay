@@ -1,0 +1,86 @@
+{
+  "version": "p21-mareen-art-v1",
+  "package": "p21-mareen",
+  "scope": "Six original full-color Mareen enemy sprites with transparency, no existing art changed.",
+  "totalSourceBytes": 5552761,
+  "assets": [
+    {
+      "id": "enemy/kettenwart/idle-01",
+      "path": "design-assets/p21-mareen/kettenwart.png",
+      "file": "kettenwart.png",
+      "width": 461,
+      "height": 921,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 934813,
+      "sha256": "e6a6c9d0c2c3201212f1a213426ca1d2b35078d1cfad3a0f999014befae7eb0d",
+      "notes": "Original natural-color graphic-novel character sprite, extracted from three separate alpha-connected figures on a transparent sheet; no recoloring."
+    },
+    {
+      "id": "enemy/ebbejaeger/idle-01",
+      "path": "design-assets/p21-mareen/ebbejaeger.png",
+      "file": "ebbejaeger.png",
+      "width": 545,
+      "height": 753,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 750117,
+      "sha256": "4cd45d5538559daf0e82b39d0163024d41c5815646e4cf8f8078fd22f9e4374c",
+      "notes": "Original natural-color graphic-novel character sprite, extracted from three separate alpha-connected figures on a transparent sheet; no recoloring."
+    },
+    {
+      "id": "enemy/hafensender/idle-01",
+      "path": "design-assets/p21-mareen/hafensender.png",
+      "file": "hafensender.png",
+      "width": 465,
+      "height": 987,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 809028,
+      "sha256": "b5220c2c2bc6e476b95e48a6cccd4d2c4730d75b70aa26e7c305c8ab9027c7de",
+      "notes": "Original natural-color graphic-novel character sprite, extracted from three separate alpha-connected figures on a transparent sheet; no recoloring."
+    },
+    {
+      "id": "enemy/schanzmeister/idle-01",
+      "path": "design-assets/p21-mareen/schanzmeister.png",
+      "file": "schanzmeister.png",
+      "width": 553,
+      "height": 907,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 1063411,
+      "sha256": "dd94d648d95e1f734dcc318e0259594f6c00f0c1aa0c7eab702e2cc6be2ad5de",
+      "notes": "Original natural-color graphic-novel character sprite, extracted from three separate alpha-connected figures on a transparent sheet; no recoloring."
+    },
+    {
+      "id": "enemy/kaimarschall/idle-01",
+      "path": "design-assets/p21-mareen/kaimarschall.png",
+      "file": "kaimarschall.png",
+      "width": 522,
+      "height": 1001,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 1000038,
+      "sha256": "3c5c87e99418b533fb7f225bf64b00a514f9a5b7ce0a34980be660c0a0496a2e",
+      "notes": "Original natural-color graphic-novel character sprite, extracted from three separate alpha-connected figures on a transparent sheet; no recoloring."
+    },
+    {
+      "id": "enemy/tangsalberin/idle-01",
+      "path": "design-assets/p21-mareen/tangsalberin.png",
+      "file": "tangsalberin.png",
+      "width": 508,
+      "height": 916,
+      "pivotX": 0.5,
+      "pivotY": 1,
+      "alpha": true,
+      "bytes": 995354,
+      "sha256": "abb51ea413fb446ce4997f234f6a0204c607f926d76ae63151e3f417e6aa4888",
+      "notes": "Original natural-color graphic-novel character sprite, extracted from three separate alpha-connected figures on a transparent sheet; no recoloring."
+    }
+  ]
+}

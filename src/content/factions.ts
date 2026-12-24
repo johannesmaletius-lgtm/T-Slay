@@ -1,4 +1,6 @@
 import p15 from '../../docs/gameplay/p15-additions.json';
+import { mareenNewFactions } from './roster-mareen';
+import { sahrNewFactions } from './roster-sahr';
 
 /** Fraktionsidentität – absichtlich nur Metadaten, keine passive Kampfregel. */
 export const factions = {
@@ -23,6 +25,8 @@ export const factionByEnemy: Readonly<Record<string, FactionId>> = {
   duenenlaeufer: 'drakaren', salzsammler: 'varr', sandglasmotte: 'wildnis', musterleser: 'mutanten',
   druckmeister: 'varr', vollstreckerin: 'ozai', relaiswaechter: 'wildnis',
   flutlotsin: 'drakaren', vordenker: 'mutanten', wurzelmutter: 'kraeuterfrauen', bluetenmotte: 'kraeuterfrauen',
+  ...mareenNewFactions, ...sahrNewFactions,
+  aetzwerfer: 'varr', nahtknacker: 'varr', leitungsdrohne: 'wildnis', pressenpanzer: 'varr', taktkommissar: 'ozai', kernmechanikerin: 'kraeuterfrauen',
 };
 /** Auch Helden kommen von irgendwo. Das Wappen gibt ihnen nichts. */
 export const factionByHero: Readonly<Record<string, FactionId>> = p15.factions as Record<string, FactionId>;

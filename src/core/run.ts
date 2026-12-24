@@ -26,8 +26,8 @@ export interface Push { hp: number; damage: number }
  */
 export const expeditionFoes: { foe: Push; boss: Push }[] = [
   { foe: { hp: 1.05, damage: 1 }, boss: { hp: 1, damage: 0 } },
-  { foe: { hp: 1.1, damage: 2 }, boss: { hp: 1.1, damage: 1 } },
-  { foe: { hp: 1.2, damage: 4 }, boss: { hp: 1.15, damage: 3 } },
+  { foe: { hp: 1.13, damage: 3 }, boss: { hp: 1.1, damage: 1 } },
+  { foe: { hp: 1.24, damage: 5 }, boss: { hp: 1.15, damage: 3 } },
 ];
 /** Beute in der Expedition. Sie hat fast doppelt so viele Kämpfe, deshalb ist jeder einzelne sparsamer. */
 export const expeditionLoot = {
@@ -124,7 +124,7 @@ export interface DifficultySteps { hp: number; rest: number; damage: number; pri
 /** Was die Härtegrade 1 bis 5 der Reihe nach ändern. Der lange Weg verstärkt jeden Schritt, deshalb sind sie dort kleiner. */
 export const difficultySteps: Record<RunMode, DifficultySteps> = {
   kurz: { hp: 1.1, rest: 0.25, damage: 1, price: 1.25, boss: 1.2 },
-  expedition: { hp: 1.05, rest: 0.3, damage: 2, price: 1.25, boss: 1.1 },
+  expedition: { hp: 1.05, rest: 0.3, damage: 3, price: 1.25, boss: 1.1 },
 };
 /** Die Meistergrade 6 bis 10, nur in der Expedition. Jeder ist eine eigene Regel, keiner erhöht LP oder Schaden. */
 export const maxDifficulty: Record<RunMode, number> = { kurz: 5, expedition: 10 };
@@ -187,6 +187,8 @@ export function newRun(opts: { seed: string; id?: string; difficulty?: number; t
 }
 
 export const world = (r: RunState) => worlds[r.act]!;
+/** Bei Bossbeute zählt der heutige Name der Welt, nicht der aus einem alten Spielstand. */
+export const rewardTitle = (r: RunState): string => (r.reward?.boss ? `${world(r).name} liegt hinter euch` : r.reward?.title ?? '');
 
 /** Wer am Ende dieser Welt wartet. */
 export const bossOf = (r: RunState): string[] => r.bossEncounter ?? world(r).encounters.boss[0]!;

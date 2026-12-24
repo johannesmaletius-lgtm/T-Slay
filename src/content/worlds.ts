@@ -1,6 +1,7 @@
 import type { ExpeditionPlan } from '../core/map';
 import type { HazardDef } from '../core/types';
 import { enemyById } from './enemies';
+import { mareenNormalGroups, mareenNamedElites } from './roster-mareen';
 
 export type Tier = 'easy' | 'normal' | 'elite' | 'boss';
 
@@ -31,15 +32,15 @@ export const worlds: WorldDef[] = [
     thanks: { by: 'collas', text: 'Die Küste atmet wieder. Was ihr heute getan habt, wird dort noch lange erzählt werden.' },
     rule: null, hazard: null, layers: 6, expedition: {
       sections: [3, 2, 2], fights: [6, 8],
-      mid: [['hafenbastion', 'pikenier'], ['nebelschleuser', 'nebellaeufer'], ['siegelwache', 'hofgardist']],
-      late: [['hafenbastion', 'nebelschleuser', 'pikenier'], ['siegelwache', 'pikenier', 'nebellaeufer'], ['hafenbastion', 'signaltraeger', 'nebellaeufer'], ['samenhueterin', 'pikenier', 'pikenier']],
-      hard: [['hafenbastion', 'siegelwache', 'pikenier'], ['musterleser', 'hafenbastion', 'pikenier'], ['siegelwache', 'hofgardist', 'nebellaeufer']],
-      elite: [['flutlotsin']],
+      mid: [['hafenbastion', 'pikenier'], ['nebelschleuser', 'nebellaeufer'], ['siegelwache', 'hofgardist'], ...mareenNormalGroups.mid],
+      late: [['hafenbastion', 'nebelschleuser', 'pikenier'], ['siegelwache', 'pikenier', 'nebellaeufer'], ['hafenbastion', 'signaltraeger', 'nebellaeufer'], ['samenhueterin', 'pikenier', 'pikenier'], ...mareenNormalGroups.late],
+      hard: [['hafenbastion', 'siegelwache', 'pikenier'], ['musterleser', 'hafenbastion', 'pikenier'], ['siegelwache', 'hofgardist', 'nebellaeufer'], ...mareenNormalGroups.hard],
+      elite: mareenNamedElites.later,
     },
     encounters: {
       easy: [['hofgardist', 'nebellaeufer'], ['pikenier', 'signaltraeger'], ['nebellaeufer', 'pikenier']],
-      normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier']],
-      elite: [['klippenwaechter'], ['hofgardist', 'hofgardist', 'pikenier']],
+      normal: [['hofgardist', 'pikenier'], ['nebellaeufer', 'nebellaeufer', 'signaltraeger'], ['hofgardist', 'signaltraeger', 'nebellaeufer'], ['pikenier', 'pikenier'], ...mareenNormalGroups.normal],
+      elite: mareenNamedElites.early,
       boss: [['schildkommandant'], ['gezeitenrichter'], ['brutmeister']],
     },
   },
@@ -51,15 +52,15 @@ export const worlds: WorldDef[] = [
     rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7, expedition: {
       sections: [4, 3, 2], fights: [7, 9],
-      mid: [['salzsammler', 'wasserdieb'], ['duenenlaeufer', 'konvoidrohne'], ['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne']],
-      late: [['duenenlaeufer', 'sandglasmotte', 'wasserdieb'], ['salzsammler', 'glasskorpion'], ['sandglasmotte', 'staubreiter', 'nachruecker'], ['salzsammler', 'duenenlaeufer', 'konvoidrohne'], ['musterleser', 'staubreiter', 'wasserdieb']],
-      hard: [['salzsammler', 'sandglasmotte', 'wasserdieb'], ['musterleser', 'salzsammler', 'staubreiter'], ['duenenlaeufer', 'glasskorpion', 'wasserdieb']],
-      elite: [['vordenker']],
+      mid: [['salzsammler', 'wasserdieb'], ['duenenlaeufer', 'konvoidrohne'], ['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['glasskorpion','wundschakal'], ['schleierwacht','spiegelspaeher']],
+      late: [['duenenlaeufer', 'sandglasmotte', 'wasserdieb'], ['salzsammler', 'glasskorpion'], ['sandglasmotte', 'staubreiter', 'nachruecker'], ['salzsammler', 'duenenlaeufer', 'konvoidrohne'], ['musterleser', 'staubreiter', 'wasserdieb'], ['salzsammler','wundschakal','nachruecker'], ['schleierwacht','spiegelspaeher','duenenlaeufer']],
+      hard: [['salzsammler', 'sandglasmotte', 'wasserdieb'], ['musterleser', 'salzsammler', 'staubreiter'], ['duenenlaeufer', 'glasskorpion', 'wasserdieb'], ['glasskorpion','wundschakal','salzsammler'], ['schleierwacht','spiegelspaeher','musterleser'], ['sandglasmotte','salzsammler','nachruecker']],
+      elite: [['vordenker'], ['sandkamm'], ['durstvogt']],
     },
     encounters: {
       easy: [['staubreiter', 'wasserdieb'], ['glasskorpion', 'konvoidrohne']],
-      normal: [['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb']],
-      elite: [['erntekoloss'], ['glasskorpion', 'glasskorpion', 'konvoidrohne']],
+      normal: [['glasskorpion', 'staubreiter'], ['staubreiter', 'wasserdieb', 'konvoidrohne'], ['staubreiter', 'staubreiter'], ['glasskorpion', 'wasserdieb'], ['glasskorpion','wundschakal'], ['schleierwacht','spiegelspaeher']],
+      elite: [['erntekoloss'], ['spiegelrichterin']],
       boss: [['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue'], ['stimmweberin'], ['glasstachel']],
     },
   },
@@ -72,15 +73,15 @@ export const worlds: WorldDef[] = [
     hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7, expedition: {
       sections: [4, 4, 3], fights: [8, 10],
       early: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher']],
-      mid: [['druckmeister', 'schichtlaeufer', 'schichtlaeufer'], ['relaiswaechter', 'lichtschneider'], ['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer']],
-      late: [['vollstreckerin', 'relaiswaechter', 'schichtlaeufer'], ['druckmeister', 'stanzdrohne'], ['vollstreckerin', 'schichtlaeufer', 'schichtlaeufer'], ['druckmeister', 'relaiswaechter', 'schichtlaeufer'], ['musterleser', 'samenhueterin', 'schichtlaeufer'], ['lichtschneider', 'lichtschneider']],
-      hard: [['vollstreckerin', 'druckmeister', 'schichtlaeufer'], ['musterleser', 'druckmeister', 'stanzdrohne'], ['druckmeister', 'relaiswaechter', 'stanzdrohne'], ['musterleser', 'lichtschneider', 'schichtlaeufer']],
-      elite: [['wurzelmutter']],
+      mid: [['druckmeister', 'schichtlaeufer', 'schichtlaeufer'], ['relaiswaechter', 'lichtschneider'], ['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['aetzwerfer','nahtknacker','schichtlaeufer']],
+      late: [['vollstreckerin', 'relaiswaechter', 'schichtlaeufer'], ['druckmeister', 'stanzdrohne'], ['vollstreckerin', 'schichtlaeufer', 'schichtlaeufer'], ['druckmeister', 'relaiswaechter', 'schichtlaeufer'], ['musterleser', 'samenhueterin', 'schichtlaeufer'], ['lichtschneider', 'lichtschneider'], ['leitungsdrohne','nahtknacker','aetzwerfer'], ['aetzwerfer','schichtlaeufer','leitungsdrohne']],
+      hard: [['vollstreckerin', 'druckmeister', 'schichtlaeufer'], ['musterleser', 'druckmeister', 'stanzdrohne'], ['druckmeister', 'relaiswaechter', 'stanzdrohne'], ['musterleser', 'lichtschneider', 'schichtlaeufer'], ['leitungsdrohne','nahtknacker','schichtlaeufer'], ['musterleser','samenhueterin','lichtschneider']],
+      elite: [['wurzelmutter'], ['taktkommissar'], ['kernmechanikerin']],
     },
     encounters: {
       easy: [['schichtlaeufer', 'schichtlaeufer', 'schichtlaeufer'], ['lichtschneider', 'schichtlaeufer']],
-      normal: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher'], ['lichtschneider', 'lichtschneider']],
-      elite: [['arenachampion'], ['stanzdrohne', 'lichtschneider', 'aufseher']],
+      normal: [['stanzdrohne', 'lichtschneider'], ['aufseher', 'schichtlaeufer', 'schichtlaeufer'], ['stanzdrohne', 'aufseher'], ['lichtschneider', 'lichtschneider'], ['aetzwerfer','nahtknacker'], ['leitungsdrohne','nahtknacker']],
+      elite: [['arenachampion'], ['pressenpanzer']],
       boss: [['klammer', 'direktor'], ['eisenphoenix'], ['druckorakel']],
     },
   },

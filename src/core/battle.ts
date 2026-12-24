@@ -150,12 +150,13 @@ export function bonusOf(s: BattleState, e: EnemyUnit): number {
   const it = e.intent;
   const target = it?.kind === 'attack' && it.bonus ? s.heroes.find((h) => h.uid === it.targetId) : undefined;
   if (it?.kind !== 'attack' || !it.bonus || !target) return 0;
-  const { when, amount } = it.bonus;
+  const bonus = it.bonus, { when, amount } = bonus;
   switch (when) {
     case 'open': return target.block < OPEN_BLOCK ? amount : 0;
     case 'wounded': return target.wound > 0 ? amount : 0;
     case 'tempo': return amount * (s.turn?.tempo ?? 0);
     case 'loud': return s.turn?.loud ? amount : 0;
+    case 'partner': return alive(s.enemies).some(o => o.uid !== e.uid && o.defId === bonus.partnerId) ? amount : 0;
   }
 }
 
@@ -397,7 +398,7 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       return { kind: 'charge', threshold: m.threshold, next: script[e.step % script.length]! };
     }
     case 'mend':
-      return mendIntent(s, e, m.amount);
+      return mendIntent(s, e, m.amount, m.self);
     case 'buff':
       return { kind: 'buff', amount: m.amount, ...(m.all && { all: true }) };
     case 'block':
@@ -410,7 +411,9 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
 }
 
 /** Zielt auf den am stärksten verletzten Verbündeten. Ist niemand verletzt, wartet er. */
-function mendIntent(s: BattleState, e: EnemyUnit, amount: number): Intent {
+function mendIntent(s: BattleState, e: EnemyUnit, amount: number, self = false): Intent {
+  if (e.mended) return { kind: 'rest' };
+  if (self) return e.hp < e.maxHp ? { kind: 'mend', amount, targetId: e.uid } : { kind: 'rest' };
   const missing = (u: EnemyUnit) => u.maxHp - u.hp;
   const target = alive(s.enemies).filter((o) => o.uid !== e.uid && missing(o) > 0).sort((a, b) => missing(b) - missing(a) || a.slot - b.slot)[0];
   return target ? { kind: 'mend', amount, targetId: target.uid } : { kind: 'rest' };

@@ -113,7 +113,7 @@ export class BattleView {
     }
     this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
     this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info,.sluice')) this.cancel(); });
-    this.el.addEventListener('pointerdown', () => { if (this.busy) this.skip = true; });
+    this.el.addEventListener('pointerdown', () => { if (this.busy) this.skipMotion(); });
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
     this.observer = new ResizeObserver(() => this.drawThreads());
     this.observer.observe(this.stage);
@@ -249,7 +249,7 @@ export class BattleView {
     if (document.querySelector('.modal') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase();
     if (this.busy) {
-      this.skip = true;
+      this.skipMotion();
       if (/^([1-5qwebs]|arrowleft|arrowright)$/.test(k)) this.queue.push(() => { this.skill = null; this.onKey(e); });
       return;
     }
@@ -539,9 +539,11 @@ export class BattleView {
   /** Was an der Absicht noch von euren Zügen abhängt. */
   private intentNote(u: EnemyUnit, it: Intent): string {
     if (it.kind !== 'attack') return '';
-    if (it.order) return `verbietet ${skillInfo(this.s, it.order).def.name}`;
-    if (it.tracks) return 'folgt der Energie';
-    return it.bonus && !it.targetId.startsWith('e') ? bonusNote(it.bonus, bonusOf(this.s, u)) : '';
+    const notes: string[] = [];
+    if (it.order) notes.push(`verbietet ${skillInfo(this.s, it.order).def.name}`);
+    if (it.tracks) notes.push('folgt der Energie');
+    if (it.bonus && !it.targetId.startsWith('e')) notes.push(bonusNote(it.bonus, bonusOf(this.s, u)));
+    return notes.join(' · ');
   }
 
   private noteSentence(u: EnemyUnit, it: Intent): string {
@@ -640,7 +642,7 @@ export class BattleView {
     const guarded = hits && !own && !!flank && this.s.facing === flank;
     e.tag.classList.toggle('faced', guarded);
     const marker = guarded ? `<i class="compact-guard">${icon('block')}</i>` : '';
-    const variable = note ? `<i class="compact-guard">${icon(it.kind === 'attack' && it.order ? 'order' : it.kind === 'attack' && it.tracks ? 'tracks' : 'tempo')}</i>` : '';
+    const variable = note ? `<i class="compact-guard">${icon(it.kind === 'attack' && it.order ? 'order' : it.kind === 'attack' && it.bonus?.when === 'partner' ? 'oath' : it.kind === 'attack' && it.tracks ? 'tracks' : 'tempo')}</i>` : '';
     e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}${marker}${variable}</span>${sub ? '<small class="intent-target"></small>' : ''}${note ? '<small class="note"></small>' : ''}`;
     const extra = e.tag.querySelector('.note');
     if (extra) extra.textContent = note;
@@ -869,6 +871,11 @@ export class BattleView {
 
   // ---------- Bewegung ----------
 
+  private skipMotion(): void {
+    this.skip = true;
+    this.el.querySelectorAll('.combat-fx').forEach(fx => fx.remove());
+  }
+
   private wait(ms: number): Promise<void> {
     const f = this.dead || this.skip ? 0 : ms / this.o.speed();
     return f <= 0 ? Promise.resolve() : new Promise((r) => window.setTimeout(r, f));
@@ -883,18 +890,23 @@ export class BattleView {
     const u = this.units.get(uid);
     if (!u || this.skip) return;
     const f = h('span.float', { class: cls }, text);
-    f.style.setProperty('--dx', `${(u.floats.children.length % 3) * 22 - 14}px`);
+    f.style.setProperty('--dx', `${(u.floats.querySelectorAll('.float').length % 3) * 22 - 14}px`);
     u.floats.append(f);
     window.setTimeout(() => f.remove(), 1000);
   }
 
-  private burst(uid: string, power: number): void {
-    if (!this.o.motion() || this.skip) return;
+  /** Sichtbarer Ereignisimpuls, ohne die Aktionsfolge zu verzögern. Pro Figur nur ein Effekt. */
+  private combatFx(uid: string, kind: 'hit' | 'heavy' | 'guard' | 'heal' | 'status'): void {
+    if (!this.o.motion() || this.skip || this.dead) return;
     const u = this.units.get(uid);
     if (!u) return;
-    const b = h('i.burst', { style: `--p:${Math.min(1.6, 0.6 + power / 16)}` });
-    u.floats.append(b);
-    window.setTimeout(() => b.remove(), 420);
+    u.floats.querySelector('.combat-fx')?.remove();
+    const ms = (kind === 'heal' ? 440 : kind === 'heavy' ? 380 : 320) / this.o.speed();
+    const fx = h('i.combat-fx', { class: 'fx-' + kind, 'aria-hidden': 'true', style: `--fx-time:${ms}ms` });
+    // Vor den Zahlen: Der Zahlenwert bleibt auch im Effekt gut lesbar.
+    u.floats.prepend(fx);
+    fx.addEventListener('animationend', () => fx.remove(), { once: true });
+    window.setTimeout(() => fx.remove(), ms + 100);
   }
 
   private async showBanner(text: string): Promise<void> {
@@ -971,7 +983,7 @@ export class BattleView {
           this.setBlock(u, ev.block);
           if (ev.amount > 0) {
             this.float(ev.targetId, `−${ev.amount}`, ev.amount >= 14 ? 'big' : '');
-            this.burst(ev.targetId, ev.amount);
+            this.combatFx(ev.targetId, ev.amount >= 14 ? 'heavy' : 'hit');
             this.anim(u.fig, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translateX(${ev.targetId.startsWith('e') ? 12 : -12}px)`, filter: 'brightness(2.4)' }, { transform: 'translateX(-4px)' }, { transform: 'none', filter: 'brightness(1)' }], 300);
             if (ev.amount >= 14) {
               sfx.heavy();
@@ -979,6 +991,7 @@ export class BattleView {
             } else sfx.hit(0.6 + ev.amount / 20);
           } else {
             this.float(ev.targetId, ev.raw === 0 ? '0' : 'geblockt', 'soft');
+            if (ev.blocked > 0) this.combatFx(ev.targetId, 'guard');
             sfx.block();
           }
           const grouped = (sweeping || ev.cause === 'storm') && next?.type !== 'enemyActed';
@@ -993,17 +1006,18 @@ export class BattleView {
           if (!u) break;
           this.setBlock(u, ev.block);
           this.float(ev.targetId, `+${ev.amount}`, 'shield');
+          if (ev.amount > 0) this.combatFx(ev.targetId, 'guard');
           this.anim(u.block, [{ transform: 'scale(1.7)' }, { transform: 'none' }], 260);
           sfx.block();
           await this.wait(next?.type === 'block' ? 50 : 200);
           break;
         }
         case 'healed':
-          if (u) { this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.float(ev.targetId, `+${ev.amount} LP`, 'soft'); sfx.heal(); }
+          if (u) { this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.float(ev.targetId, `+${ev.amount} LP`, 'soft'); if (ev.amount > 0) this.combatFx(ev.targetId, 'heal'); sfx.heal(); }
           await this.wait(260);
           break;
         case 'statusApplied':
-          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (ev.statusId === 'marked') sfx.mark(); }
+          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); }
           await this.wait(next?.type === 'statusApplied' ? 60 : 200);
           break;
         case 'intentChanged': {
@@ -1013,7 +1027,7 @@ export class BattleView {
           this.setIntent(a, { ...e, hp: ev.reason === 'defeated' ? 0 : Math.max(1, e.hp) }, ev.intent);
           if (ev.reason === 'defeated' || ev.reason === 'planned') break;
           this.anim(a.tag, [{ transform: 'scale(1.25) rotate(-3deg)' }, { transform: 'none' }], 320);
-          if (ev.reason === 'broken') { this.float(ev.actorId, 'Abgebrochen', 'big'); sfx.heavy(); } else sfx.bend();
+          if (ev.reason === 'broken') { this.float(ev.actorId, 'Abgebrochen', 'big'); this.combatFx(ev.actorId, 'status'); sfx.heavy(); } else sfx.bend();
           await this.wait(280);
           break;
         }

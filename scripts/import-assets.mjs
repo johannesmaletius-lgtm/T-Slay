@@ -21,6 +21,9 @@ const HEIGHT = {
   druckmeister: 425, vollstreckerin: 425, relaiswaechter: 300, musterleser: 435, samenhueterin: 420,
   flutlotsin: 460, vordenker: 500, wurzelmutter: 505, bluetenmotte: 260,
   brutmeister: 560, brutling: 175, stimmweberin: 525, glasstachel: 500, eisenphoenix: 545, druckorakel: 560,
+  kettenwart: 405, ebbejaeger: 390, hafensender: 430, schanzmeister: 485, kaimarschall: 465, tangsalberin: 450,
+  wundschakal: 270, schleierwacht: 415, spiegelspaeher: 425, sandkamm: 430, durstvogt: 475, spiegelrichterin: 475,
+  aetzwerfer: 420, nahtknacker: 430, leitungsdrohne: 300, pressenpanzer: 510, taktkommissar: 470, kernmechanikerin: 475,
 };
 /** Flächen, die zum Akzent werden: Farbton von/bis, Mindestsättigung, Mindesthelligkeit, optional nur ein Bildbereich. */
 const YELLOW = { from: 42, to: 56, sat: 0.6, val: 0.6 };
