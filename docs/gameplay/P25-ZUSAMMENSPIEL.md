@@ -32,3 +32,21 @@ Regeln und Entwurfswerte von James, Einbau und Prüfung von Claude. Acht neue Te
 | Hafensender | wiederholt den letzten Angriff eines Verbündeten, höchstens 20 |
 | Leitungsdrohne, Der Direktor, Eisenphönix | laden sichtbar auf (+3, höchstens 6), ein späterer Treffer entlädt |
 | Kaimarschall, Schildkommandant | geben Verbündeten einmal eigene LP |
+
+## Abweichungen vom Entwurf
+| Was | Entwurf | jetzt | Grund |
+|---|---|---|---|
+| Sandvogtin | Nachahmen | normaler Angriff mit 22 | Sie kämpft immer allein, es gab nie etwas nachzuahmen |
+| Expedition ab Grad 3 | Angriffe +3 | Angriffe +2 | Grad 5 war mit 1 % kaum zu gewinnen |
+
+## Siegquoten
+Kluger Bot, Expedition. Startteam je 150 Läufe, alle Teams je 140. Auf Grad 5 nach der Änderung 400 Läufe, davon 200 mit frischen Startwerten.
+
+| Team | Grad | mit P23 | mit P24 und P25 | Ziel |
+|---|---|---|---|---|
+| Startteam | 0 | 41 % | 39 % | rund 40 % |
+| Startteam | 2 | 23 % | 24 % | 25 bis 30 % |
+| Startteam | 5 | 1 % | 1 %, mit +2 Schaden 3 % | 5 bis 10 % |
+| alle 70 Teams | 0 | 31 % | 30 % | |
+
+Grad 5 bleibt unter dem Ziel. Auch nur +1 Schaden bringt 4 bis 5 %, halber Bosszuschlag bringt nichts. Grad 6 bis 10 sind nicht gemessen. Die Bots lernen die neuen Techniken selten, über ihre Stärke sagen die Zahlen wenig.

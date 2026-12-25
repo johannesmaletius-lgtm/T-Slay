@@ -124,7 +124,7 @@ export interface DifficultySteps { hp: number; rest: number; damage: number; pri
 /** Was die Härtegrade 1 bis 5 der Reihe nach ändern. Der lange Weg verstärkt jeden Schritt, deshalb sind sie dort kleiner. */
 export const difficultySteps: Record<RunMode, DifficultySteps> = {
   kurz: { hp: 1.1, rest: 0.25, damage: 1, price: 1.25, boss: 1.2 },
-  expedition: { hp: 1.05, rest: 0.3, damage: 3, price: 1.25, boss: 1.1 },
+  expedition: { hp: 1.05, rest: 0.3, damage: 2, price: 1.25, boss: 1.1 },
 };
 /** Die Meistergrade 6 bis 10, nur in der Expedition. Jeder ist eine eigene Regel, keiner erhöht LP oder Schaden. */
 export const maxDifficulty: Record<RunMode, number> = { kurz: 5, expedition: 10 };
