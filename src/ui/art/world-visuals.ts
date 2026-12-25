@@ -7,18 +7,18 @@ type StationKind = 'rest' | 'shop';
 export const worldVisuals = {
   maren: {
     terrain: 'Regennasse Küstenfestungen',
-    rest: { title: 'Lagerfeuer am Hafen', subtitle: 'Der Wind bleibt draußen.' },
-    shop: { title: 'Hafenmarkt', subtitle: 'Zwischen Netzen, Kisten und Wasserfässern.', meal: 'Warmer Hafeneintopf' },
+    rest: { title: 'Lagerfeuer am Hafen', subtitle: 'Im Windschutz des Hafens könnt ihr eure nasse Kleidung trocknen und die Ausrüstung richten.' },
+    shop: { title: 'Hafenmarkt', subtitle: 'Am Kai bieten Fischer und Reisende zwischen Netzen und Fässern ihre Waren an.', meal: 'Warmer Hafeneintopf' },
   },
   sahr: {
     terrain: 'Dünen und Wasserkarawanen',
-    rest: { title: 'Lagerfeuer im Fels', subtitle: 'Die Steine halten noch die Wärme des Tages.' },
-    shop: { title: 'Wüstenbasar', subtitle: 'Unter den Markisen wird um jeden Tropfen gefeilscht.', meal: 'Karawanenmahl' },
+    rest: { title: 'Lagerfeuer im Fels', subtitle: 'Unter einem Felsvorsprung findet ihr Schutz vor dem Wind; im Stein steckt noch die Wärme des Tages.' },
+    shop: { title: 'Wüstenbasar', subtitle: 'Unter den Markisen verkaufen die Karawanen nur das, was sie für ihren nächsten Marsch entbehren können.', meal: 'Karawanenmahl' },
   },
   noctum: {
     terrain: 'Werkhöfe und Industrieschluchten',
-    rest: { title: 'Lagerfeuer im Werkhof', subtitle: 'Eine warme Nische zwischen stillgelegten Leitungen.' },
-    shop: { title: 'Werksmarkt', subtitle: 'Wasser und Werkzeug wechseln hier die Besitzer.', meal: 'Warme Schichtration' },
+    rest: { title: 'Lagerfeuer im Werkhof', subtitle: 'In einem stillgelegten Werkhof findet ihr einen ruhigen Platz, an dem die Rohrleitungen noch etwas Wärme abgeben.' },
+    shop: { title: 'Werksmarkt', subtitle: 'Die Arbeiter tauschen Ersatzteile und Wasser, das sie nach ihrer Schicht übrig haben.', meal: 'Warme Schichtration' },
   },
 } as const satisfies Record<WorldId, { terrain: string; rest: {title:string;subtitle:string}; shop: {title:string;subtitle:string;meal:string} }>;
 

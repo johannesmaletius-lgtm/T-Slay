@@ -62,9 +62,9 @@ describe('Dank nach dem Weltboss', () => {
   });
   test('jede Welt hat ihren eigenen Dank', () => {
     expect(worlds.map((_, act) => says(act, null)[1])).toEqual([
-      'Die Küste atmet wieder. Was ihr heute getan habt, wird dort noch lange erzählt werden.',
-      'Die Quellen gehören wieder den Reisenden. Geht weiter. Noch ist nicht jede Tür geöffnet.',
-      'Drei Welten, ein Weg. Ihr habt mehr bewahrt als das Wasser. Die Reise ist vollendet.',
+      'Ich habe die Menschen an den Wasserstationen gesehen. Ihr habt ihnen heute mehr gegeben als einen Sieg: Mit diesen Aufzeichnungen können sie endlich nachweisen, was ihnen vorenthalten wurde. Folgt der Spur nach Sahr.',
+      'Die Karawanen können an die Brunnen zurückkehren, doch die Siedlungen werden Zeit brauchen, bis ihre Vorräte wieder reichen. Ihr habt den Abfluss an dieser Station gestoppt. Findet auf Noctum heraus, wer diese Lieferungen angeordnet hat.',
+      'Die Menschen auf Mareen, Sahr und Noctum haben nun die Möglichkeit, selbst über ihre Quellen zu entscheiden. Ihr habt ihnen die Beweise und den Zugang zurückgegeben. Was sie daraus machen, liegt in ihrer Hand.',
     ]);
   });
 });

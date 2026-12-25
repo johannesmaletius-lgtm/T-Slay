@@ -1,0 +1,17 @@
+/** Hintergrundgeschichten gehören ins Handbuch, nicht aufs Kampffeld. Sie ändern keine Werte. */
+export const heroLore: Readonly<Record<string, string>> = {
+  kael: 'Kael hat für Haus Collas die Zugänge der Küstenfestungen bewacht. Als er den Befehl erhielt, Menschen von einer Wasserstation zu vertreiben, widersetzte er sich seinem Vorgesetzten und verließ den Dienst. Er weiß, wie man die Wachen liest und schützt heute lieber seine Reisegefährten, als für eine Festung zu kämpfen.',
+  nyra: 'Nyra wuchs zwischen den Wasserkarawanen der Drakaren auf Sahr auf und lernte schon früh, die Dünen zu lesen. Als die Händler begannen, ihre Gemeinschaft mit immer höheren Abgaben unter Druck zu setzen, ging sie eigene Wege. Sie traut Versprechen erst dann, wenn ihr jemand durch seine Taten bewiesen hat, dass sie etwas wert sind.',
+  veyr: 'Veyr stammt aus einem Randbezirk von Noctum. Nach einem Unfall verlor er sein gewöhnliches Sehvermögen; mithilfe eines angepassten Sensors lernte er, Bewegungen und Muster aus seiner Umgebung zu deuten. Seine Fähigkeit, die Konsequenzen einer Entscheidung vorauszusehen, hilft der Gruppe, auch unter Druck ruhig zu handeln.',
+  sera: 'Sera reist seit ihrer Kindheit mit den Wassergemeinschaften über Sahr. Als wichtige Brunnen versiegten, verlor sie Menschen, die ihr nahestanden, und begann die Lieferwege nachzuvollziehen. Sie hat sich auf die Versorgung und Behandlung ihrer Reisegefährten spezialisiert und will erreichen, dass die Siedlungen wieder selbst über ihr Wasser verfügen.',
+  ilyan: 'Ilyan hat auf Mareen die Schutzanlagen der Küstenfestungen repariert. Durch diese Arbeit lernte er, wie die einzelnen Schichten der Schilde zusammenwirken und wo eine beschädigte Formation Verstärkung braucht. Seit er die Reisegruppe kennengelernt hat, setzt er sein Wissen dafür ein, Menschen zu schützen, statt die Türen der Festung geschlossen zu halten.',
+  rask: 'Rask arbeitete für Haus Varr an der Ausrüstung der Trupps, die die Wassertransporte sicherten. Er sah mit der Zeit, dass die Anlagen, die er mit aufgebaut hatte, den Siedlungen ihre Lebensgrundlage nahmen. Seither nutzt er sein Wissen über die Materialien der Werkstätten, um die Verteidigung derer zu überwinden, die die Leitungen kontrollieren.',
+  talia: 'Talia gehört zu den Kräuterfrauen von Noctum, die zwischen alten Rohrleitungen kleine Gärten angelegt haben. Dort sammelte sie Erfahrungen in der Pflege von Pflanzen und der Versorgung der Arbeiter, die sich die Behandlungen der Werkverwaltung nicht leisten konnten. Sie möchte dieses Wissen mit auf die Reise nehmen und den verwüsteten Siedlungen helfen, sich zu erholen.',
+  zahir: 'Zahir war ein Offizier von Haus Ozai und hat lange geglaubt, dass eine strenge Ordnung notwendig sei, um die Werke und Siedlungen zu versorgen. Als er sah, wie sie gegen die Menschen eingesetzt wurde, brach er seinen Eid und verließ den Dienst. Heute nutzt er seine Erfahrung mit Befehlen und Formationen, um der Reisegruppe einen Vorteil zu verschaffen.',
+};
+
+export const defeatStory = [
+  'Eure Reise endet auf Mareen, bevor ihr das Quellbuch aus der Festung bringen konntet. Bei einem neuen Aufbruch könnt ihr versuchen, einen anderen Weg zu finden.',
+  'Eure Reise endet in der Wüste von Sahr, bevor ihr alle Lieferwege aufdecken konntet. Die Spur nach Noctum bleibt offen.',
+  'Eure Kräfte haben auf Noctum nicht gereicht, um die Kontrolle der Werke zu brechen. Bei der nächsten Reise könnt ihr einen anderen Weg versuchen.',
+] as const;

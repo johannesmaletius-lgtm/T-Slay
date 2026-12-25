@@ -17,10 +17,10 @@ export interface ContractDef {
 }
 
 export const contracts: ContractDef[] = [
-  { id: 'ozai', name: 'Auren', title: 'Hüter der Morgenflamme', guide: 'auren', line: 'Ich gebe euch den Funken für den ersten Zug. Doch selbst eine Flamme muss von etwas zehren.', gain: 'Jeder Kampf beginnt mit +1 Energie in Runde 1.', price: 'Ruhen heilt 5 Prozentpunkte weniger.' },
-  { id: 'drakaren', name: 'Nahara', title: 'Hüterin der Quellen', guide: 'nahara', line: 'Für jeden schweren Sieg öffne ich eine Quelle. Verschwendet mein Wasser nicht auf den leichten Wegen.', gain: 'Elitesieg: +15 Wasser.', price: 'Normaler Sieg: −5 Wasser. Bosse unverändert.' },
-  { id: 'collas', name: 'Tavren', title: 'Hüter der Schwelle', guide: 'tavren', line: 'Tretet hinter meinen Schild. Schutz ist wertvoll, und auch auf den Märkten kennt man seinen Preis.', gain: 'Alle Helden starten mit 4 Block.', price: 'Marktpreise +10 %.' },
-  { id: 'varr', name: 'Vesha', title: 'Hüterin des Wandels', guide: 'vesha', line: 'Wer eine schwere Prüfung übersteht, mag sich zweimal wandeln. Doch die Feinde wandeln sich mit euch.', gain: 'Nach Elitesiegen 2 Verbesserungen statt 1.', price: 'Gegner haben +8 % maximale LP.' },
+  { id: 'ozai', name: 'Auren', title: 'Hüter der Morgenflamme', guide: 'auren', line: 'Ich gebe euch Kraft für den ersten Zug. Denkt daran, dass ihr euch danach am Lager weniger gut erholen werdet.', gain: 'Jeder Kampf beginnt mit +1 Energie in Runde 1.', price: 'Ruhen heilt 5 Prozentpunkte weniger.' },
+  { id: 'drakaren', name: 'Nahara', title: 'Hüterin der Quellen', guide: 'nahara', line: 'Nach schweren Kämpfen gebe ich euch Wasser aus meinen Quellen. Bei leichten Siegen fällt eure Beute dafür kleiner aus.', gain: 'Elitesieg: +15 Wasser.', price: 'Normaler Sieg: −5 Wasser. Bosse unverändert.' },
+  { id: 'collas', name: 'Tavren', title: 'Hüter der Schwelle', guide: 'tavren', line: 'Ich schütze euch zu Beginn jedes Kampfes. Dafür müsst ihr bei den Händlern etwas höhere Preise bezahlen.', gain: 'Alle Helden starten mit 4 Block.', price: 'Marktpreise +10 %.' },
+  { id: 'varr', name: 'Vesha', title: 'Hüterin des Wandels', guide: 'vesha', line: 'Nach jedem Elitesieg könnt ihr mehr lernen als sonst. Doch auch eure Gegner werden zäher, wenn ich euch begleite.', gain: 'Nach Elitesiegen 2 Verbesserungen statt 1.', price: 'Gegner haben +8 % maximale LP.' },
 ];
 export const contractById: Record<string, ContractDef> = Object.fromEntries(contracts.map((c) => [c.id, c]));
 

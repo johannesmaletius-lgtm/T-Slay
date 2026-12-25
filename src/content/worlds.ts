@@ -26,10 +26,10 @@ export interface WorldDef {
 
 export const worlds: WorldDef[] = [
   {
-    id: 'maren', name: 'Mareen', subtitle: 'Küste. Regen seit neun Wochen.',
-    intro: 'Das Meer ist salzig, das Trinkwasser gehört Haus Ozai. In der Küstenfestung liegt das Quellbuch, die Liste aller verschwiegenen Brunnen. [kael,nyra,veyr,sera?Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.|Den Wachplan habt ihr, den Weg nach draußen auch. Heute Nacht nehmt ihr das Buch mit.]',
-    outro: 'Hinter euch schließt sich das Tor. Im Hafen wartet ein Schiff, das in keiner Liste steht. Auf der ersten Seite des Quellbuchs steht: Sahr.',
-    thanks: { by: 'collas', text: 'Die Küste atmet wieder. Was ihr heute getan habt, wird dort noch lange erzählt werden.' },
+    id: 'maren', name: 'Mareen', subtitle: 'Die überflutete Küste, an der Trinkwasser ein Privileg ist.',
+    intro: 'Seit Wochen regnet es auf Mareen. Trotzdem stehen die Menschen morgens vor den Wasserstationen Schlange. Haus Ozai kontrolliert die Anlagen, die das Meerwasser aufbereiten, und verkauft jede Ration zu einem Preis, den sich viele Familien längst nicht mehr leisten können.\n\nIn der Küstenfestung wird das Quellbuch verwahrt. Es verzeichnet die Brunnen, die entnommenen Mengen und verschlüsselte Lieferkennzeichen. [kael,nyra,veyr,sera?Kael kennt die Wachen, Nyra die Schmuggelwege. Veyr kann die Siegel lesen und Sera weiß, wonach sie im Buch suchen müssen.|Ihr habt euch einen Zugang zur Festung verschafft und wisst, wonach ihr im Buch suchen müsst.] Wenn ihr es den Menschen bringen könnt, haben sie endlich Beweise. Heute Nacht brecht ihr auf.',
+    outro: 'Als ihr zum Hafen zurückkehrt, liegt das Quellbuch sicher in eurem Gepäck. Die Einträge zeigen, dass große Mengen Trinkwasser von anderen Welten abgezweigt werden. Der erste Lieferweg führt nach Sahr. Ein Frachter nimmt euch abseits der offiziellen Fahrpläne mit. Zum ersten Mal habt ihr eine Spur, der ihr folgen könnt.',
+    thanks: { by: 'collas', text: 'Ich habe die Menschen an den Wasserstationen gesehen. Ihr habt ihnen heute mehr gegeben als einen Sieg: Mit diesen Aufzeichnungen können sie endlich nachweisen, was ihnen vorenthalten wurde. Folgt der Spur nach Sahr.' },
     rule: null, hazard: null, layers: 6, expedition: {
       sections: [3, 2, 2], fights: [6, 8],
       mid: [['hafenbastion', 'pikenier'], ['nebelschleuser', 'nebellaeufer'], ['siegelwache', 'hofgardist'], ...mareenNormalGroups.mid],
@@ -45,10 +45,10 @@ export const worlds: WorldDef[] = [
     },
   },
   {
-    id: 'sahr', name: 'Sahr', subtitle: 'Wüste. Der erste Brunnen ist trocken.',
-    intro: 'Der Brunnen auf Seite eins ist leer gepumpt. [sera?Sera erkennt|Ihr erkennt] die Zeichen einer alten Karawane der Drakaren. Die Spuren der Konvois führen ins offene Land, und am Horizont steht eine Wand aus Staub.',
-    outro: 'Als der Staub sich legt, seht ihr die Leitung. Sie endet an einer Verladestation. [veyr?Veyr vergleicht|Ihr vergleicht] das Zeichen mit dem Quellbuch: Noctum.',
-    thanks: { by: 'drakaren', text: 'Die Quellen gehören wieder den Reisenden. Geht weiter. Noch ist nicht jede Tür geöffnet.' },
+    id: 'sahr', name: 'Sahr', subtitle: 'Die Wüstenwelt, auf der jeder Brunnen eine Siedlung ernährt.',
+    intro: 'Auf Sahr beginnt der Tag lange vor Sonnenaufgang. Die Karawanen nutzen die kühlen Stunden, um ihre Wasservorräte von Siedlung zu Siedlung zu bringen. Der Brunnen aus dem Quellbuch hätte eine ihrer wichtigsten Raststätten sein sollen. Doch sein Schacht ist leer, und frische Spuren schwerer Transporter führen von ihm weg.\n\n[sera?Sera erkennt an den Markierungen der Drakaren, dass die Reisenden ihren üblichen Weg verlassen mussten.|An den Markierungen der Drakaren erkennt ihr, dass die Reisenden ihren üblichen Weg verlassen mussten.] Neben dem Schacht entdeckt ihr neu verlegte Rohre, die unter dem Sand verschwinden. Ihr folgt den Spuren in die Dünen, während sich am Horizont ein Sandsturm zusammenzieht.',
+    outro: 'Nach dem Kampf findet ihr hinter den Dünen eine Verladestation. Die Leitungen aus den Brunnen münden dort in Tanks, die für den Transport ins All bereitstehen. [veyr?Veyr gleicht das Zeichen auf den Tanks mit den Einträgen im Quellbuch ab.|Ihr vergleicht das Zeichen auf den Tanks mit den Einträgen im Quellbuch.] Ihr kennt jetzt das Ziel der Lieferungen: die Werkwelt Noctum.',
+    thanks: { by: 'drakaren', text: 'Die Karawanen können an die Brunnen zurückkehren, doch die Siedlungen werden Zeit brauchen, bis ihre Vorräte wieder reichen. Ihr habt den Abfluss an dieser Station gestoppt. Findet auf Noctum heraus, wer diese Lieferungen angeordnet hat.' },
     rule: 'Sandsturm: Alle drei Runden verliert jeder 5 LP, auch die Gegner. Block hilft.',
     hazard: { kind: 'storm', every: 3, damage: 5 }, layers: 7, expedition: {
       sections: [4, 3, 2], fights: [7, 9],
@@ -65,10 +65,10 @@ export const worlds: WorldDef[] = [
     },
   },
   {
-    id: 'noctum', name: 'Noctum', subtitle: 'Werkwelt. Hier endet das Wasser.',
-    intro: 'Die Leitungen enden hier. Das Werk trinkt drei Welten leer und schläft nie. Oben sitzt einer, der die Hähne kennt. Ihr kennt jetzt auch seine Liste.',
-    outro: '[sera?Sera gibt|Ihr gebt] das Quellbuch denen, die hier arbeiten. [nyra?Nyra sieht die ersten offenen Tore.|Die ersten Tore stehen offen.] Der Takt setzt aus. Zum ersten Mal hört man es: Wasser, das in die andere Richtung läuft.',
-    thanks: { by: 'ozai', text: 'Drei Welten, ein Weg. Ihr habt mehr bewahrt als das Wasser. Die Reise ist vollendet.' },
+    id: 'noctum', name: 'Noctum', subtitle: 'Die Werkwelt unter schwarzem Himmel, in der alle Leitungen zusammenlaufen.',
+    intro: 'Schon vom Landeplatz aus seht ihr die Rohrleitungen, die sich zwischen den Werkhallen von Noctum verlieren. Haus Varr verbraucht riesige Mengen Wasser für seine Industrie; Haus Ozai sichert die Versorgung und kontrolliert die Ausfuhr. Die Arbeiter verbringen ganze Schichten im künstlichen Licht und müssen trotzdem auf ihre eigene Trinkwasserration warten.\n\nDas Quellbuch weist nach, dass selbst die verarmten Siedlungen auf Sahr für diesen Betrieb zahlen. Ihr wollt den Verantwortlichen die Kontrolle über die Verteilung nehmen und die Aufzeichnungen den Menschen im Werk übergeben. Dazu müsst ihr bis in die zentrale Anlage vordringen.',
+    outro: '[sera?Sera übergibt das Quellbuch den Arbeitern im Werk.|Ihr übergebt das Quellbuch den Arbeitern im Werk.] Mit den Einträgen können sie die gesperrten Lieferwege wieder freigeben. [nyra?Nyra sieht, wie sie die ersten Tore öffnen.|Ihr seht, wie sie die ersten Tore öffnen.] Vieles wird Zeit brauchen, doch in den Leitungen fließt das Wasser wieder zu den Menschen, denen es genommen wurde.',
+    thanks: { by: 'ozai', text: 'Die Menschen auf Mareen, Sahr und Noctum haben nun die Möglichkeit, selbst über ihre Quellen zu entscheiden. Ihr habt ihnen die Beweise und den Zugang zurückgegeben. Was sie daraus machen, liegt in ihrer Hand.' },
     rule: 'Takt: In ungeraden Runden erhalten Gegner 3 Block, in geraden machen sie 2 Schaden mehr.',
     hazard: { kind: 'shift', block: 3, damage: 2 }, layers: 7, expedition: {
       sections: [4, 4, 3], fights: [8, 10],

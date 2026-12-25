@@ -32,6 +32,7 @@ import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
 import { blessingPrice, bookEntry, describeSkill, glossary, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusText, tell } from './text';
 import type { Meta } from './meta';
 import { runRecap } from './run-recap';
+import { defeatStory } from '../content/story';
 
 export type Go = (next: RunState) => void;
 
@@ -162,7 +163,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
   show();
   const pickDiff = o.meta.unlocked > 0 ? h('div.diff', grades, label) : null;
   const modes: [R.RunMode, string, string][] = [['expedition', 'Expedition', '39 Orte'], ['kurz', 'Kurz', '23 Orte']];
-  const modeText: Record<R.RunMode, string> = { expedition: 'Gegner werden mit jeder Welt stärker.', kurz: 'Weniger Orte, leichtere Gegner.' };
+  const modeText: Record<R.RunMode, string> = { expedition: 'Auf der langen Reise wachsen die Herausforderungen mit jeder Welt. Ihr habt mehr Gelegenheiten, eure Gruppe zu entwickeln.', kurz: 'Für eine kürzere Reise durch dieselben drei Welten. Ihr besucht weniger Orte und begegnet leichteren Gegnern.' };
   const modeLabel = h('span.diff-text', modeText[mode]);
   const pickMode = h('div.diff.modes', { role: 'group', 'aria-label': 'Länge des Runs' }, ...modes.map(([id, name, text]) => h('button', { type: 'button', class: id === mode ? 'on' : '', 'data-mode': id, 'aria-pressed': id === mode, onclick: () => {
     mode = id;
@@ -173,7 +174,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
   } }, name, h('small', text))), modeLabel);
   return h('section.title-screen',
     h('h1.logo', { 'aria-label': 'T-Slay' }, 'T‑Slay'),
-    h('p.lead', 'Vier Leute, vier Energie, drei Welten. Bringt das Wasser zurück.'),
+    h('p.lead', 'Führt vier Helden durch drei Welten und bringt das Wasser zu den Menschen zurück.'),
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
@@ -203,7 +204,8 @@ export function interludeScreen(r: RunState, first: boolean, done: () => void): 
   return h('section.interlude', artEl(`biome/${w.id}/map-header`),
     h('p.tiny', `Welt ${r.act + 1} von ${worlds.length}. ${worldVisuals[w.id].terrain}`),
     h('h1.huge', w.name), h('p.sub', w.subtitle),
-    h('div.story', before ? h('p', tell(before.outro, r.team)) : null, h('p', tell(w.intro, r.team)), w.rule ? h('p.rule', w.rule) : null, h('p.boss-line', h('b', `Am Ende wartet: ${bossTitle(R.bossOf(r))}.`))),
+    h('div.story', { tabindex: 0, 'aria-label': 'Geschichte der Welt' }, before ? h('p', tell(before.outro, r.team)) : null, ...tell(w.intro, r.team).split('\n\n').map((paragraph) => h('p', paragraph))),
+    h('div.world-story-meta', w.rule ? h('p.rule', w.rule) : null, h('p.boss-line', h('b', `Am Ende wartet: ${bossTitle(R.bossOf(r))}.`))),
     btn('Weiter', done, 'main'));
 }
 
@@ -273,7 +275,7 @@ function aims(r: RunState): HTMLElement {
 
 // ---------- Segnung ----------
 
-const blessingHelp = (c: ContractDef, r: RunState, direct = false) => help(`${c.name}, ${c.title}`, `${c.gain}\n\nPreis: ${blessingPrice(c, r)}\n\nDie Segnung ist freiwillig und gilt eine Welt lang.`, direct);
+const blessingHelp = (c: ContractDef, r: RunState, direct = false) => help(`${c.name}, ${c.title}`, `${c.line}\n\n${c.gain}\n\nPreis: ${blessingPrice(c, r)}\n\nDie Segnung ist freiwillig und gilt eine Welt lang.`, direct);
 
 /** Zwei Hüter bieten ihre Segnung an. Die Figur trägt die Karte, darunter stehen Vorteil und Preis. */
 export function contractScreen(r: RunState, go: Go): HTMLElement {
@@ -455,8 +457,8 @@ export function endScreen(r: RunState, unlocked: number | null, hero: string | n
   const recap = runRecap(r);
   const fmt = (n: number) => n.toLocaleString('de-DE');
   return h('section.end-screen', { class: won ? 'won' : 'lost' },
-    h('h1.huge', won ? 'Es fließt.' : 'Versiegt.'),
-    h('p.story', won ? tell(worlds[2]!.outro, r.team) : `In ${worlds[r.act]!.name} endet die Spur. Das Quellbuch bleibt im Staub liegen, bis es jemand aufhebt.`),
+    h('h1.huge', won ? 'Befreit' : 'Niederlage'),
+    h('p.story', won ? tell(worlds[2]!.outro, r.team) : defeatStory[r.act]!),
     hero || unlocked ? h('div.end-unlocks',
       hero ? h('p.rule', `${heroById[hero]!.displayName} ist frei und steht vor dem nächsten Aufbruch zur Wahl.`) : null,
       unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null) : null,

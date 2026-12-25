@@ -105,3 +105,8 @@
   .lesson { gap: 12px; }
   .lesson .face-tab { width: 48px; }
 }
+
+/* Natürliche Hintergrundgeschichte nur auf Wunsch im Handbuch. */
+.hero-background { margin-block: 12px 4px; max-width: 62ch; font-size: 14px; line-height: 1.55; }
+.hero-background summary { cursor: pointer; color: var(--acc); font-weight: 700; }
+.hero-background p { margin-top: 8px; color: var(--bone); }

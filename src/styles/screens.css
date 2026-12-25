@@ -520,3 +520,42 @@
   .swap-dialog-foot .cta { min-height: 42px; padding-inline: 14px; }
   .swap-dialog-foot .swap-loss { font-size: 12px; padding: 4px 8px; }
 }
+
+/* Longer story passages remain on the story screens; battle HUD stays compact. */
+.interlude .story { max-width: min(60ch, 100%); line-height: 1.5; }
+.event.has-art .content { max-width: min(640px, 48vw); }
+.event .story { max-width: 62ch; }
+@media (max-width: 760px), (orientation: portrait) {
+  .event.has-art .content { max-width: none; }
+  .event.has-art .head { padding-top: 21vh; }
+  .interlude .story { max-width: 60ch; }
+  .interlude.has-art .art { height: min(48vh, 60%); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .event.has-art .head { padding-top: 0; }
+  .interlude .story { font-size: 14px; line-height: 1.35; }
+}
+
+@media (max-width: 760px), (orientation: portrait), (max-height: 520px) {
+  .interlude { min-height: 0; height: 100%; justify-content: flex-start; gap: 12px; }
+  .interlude > .story { min-height: 0; flex: 1 1 auto; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; display: block; padding: 8px 8px 8px 0; background: linear-gradient(90deg, rgb(11 11 12 / .88), rgb(11 11 12 / .68)); }
+  .interlude .story p + p { margin-top: 12px; }
+  .interlude > .cta { flex: 0 0 auto; }
+  .interlude.has-art .art, .interlude:has(.art) .art { opacity: .75; }
+}
+
+/* Keep continuation visible even when the previous world adds a long transition. */
+.interlude { min-height: 0; height: 100%; }
+.interlude > .story { min-height: 0; flex: 0 1 auto; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.interlude > .cta { flex: 0 0 auto; }
+.interlude .huge, .interlude > .sub, .interlude > .tiny { flex: 0 0 auto; }
+@media (max-width: 760px), (orientation: portrait), (max-height: 520px) { .interlude > .story { flex: 1 1 auto; } }
+
+.interlude .world-story-meta { display: grid; flex: 0 0 auto; gap: 5px; max-width: 62ch; font-size: 13px; line-height: 1.35; text-shadow: 0 0 8px var(--ink); }
+@media (max-width: 760px), (orientation: portrait), (max-height: 520px) {
+  .interlude .world-story-meta p { font-size: 12px; }
+  .interlude { gap: 8px; }
+}
+
+.interlude > .story { scrollbar-color: var(--ash) rgb(11 11 12 / .55); }
+@media (orientation: landscape) and (max-height: 520px) { .end-screen { gap: 4px; padding-block: 8px; } }

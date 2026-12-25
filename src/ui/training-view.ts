@@ -23,8 +23,8 @@ export interface TrainingOptions {
   onDone(): void;
 }
 
-const GREETING = 'Ich bin Rovan. Früher ging ich alleine. Das war mein größter Fehler. Ihr seid zu viert. Lernt, wie ihr euch gegenseitig den Rücken freihaltet.';
-const FAREWELL = 'Mehr braucht ihr nicht. Alles andere erklärt euch das Fragezeichen, jederzeit und ohne Folgen.';
+const GREETING = 'Mein Name ist Rovan. Ich habe viele Reisende auf dem Weg durch die drei Welten begleitet und weiß, wie schnell aus einer kleinen Unachtsamkeit ein verlorener Kampf wird. Ihr habt den Vorteil, dass ihr zu viert unterwegs seid. Ich zeige euch, wie ihr eure Fähigkeiten kombiniert und rechtzeitig auf die Gegner reagiert.';
+const FAREWELL = 'Damit kennt ihr die wichtigsten Dinge für eure Reise. Wenn ihr unterwegs eine Fähigkeit oder ein Symbol nicht versteht, benutzt das Fragezeichen. Ihr könnt euch jederzeit alles in Ruhe ansehen, ohne dabei Energie oder euren Zug zu verlieren.';
 
 const btn = (label: string, cls: string, onclick: () => void) => h('button', { type: 'button', class: cls, onclick }, label);
 

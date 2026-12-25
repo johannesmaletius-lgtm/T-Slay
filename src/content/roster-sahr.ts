@@ -4,7 +4,7 @@ import type { FactionId } from './factions';
 /** Wildtier, das auch einzeln im normalen Wüsten-Pool vorkommt. */
 const wundschakal: EnemyDef = {
   id: 'wundschakal', name: 'Wundschakal', tier: 'normal', maxHp: 26, look: 'glasskorpion',
-  line: 'Riecht die offenen Wunden. Mit dem Salzsammler jagt er besonders gerne.',
+  line: 'Die Schakale folgen den Karawanen durch Sahr und warten darauf, dass verletzte Tiere zurückbleiben. Ihr Geruchssinn hilft ihnen auch in einem dichten Sandsturm.',
   script: [
     { kind: 'attack', damage: 12, pick: 'wounded', bonus: { when: 'wounded', amount: 4 } },
     { kind: 'attack', damage: 10, rider: 'wound' },
@@ -17,7 +17,7 @@ export const sahrNewEnemies: EnemyDef[] = [
   wundschakal,
   {
     id: 'schleierwacht', name: 'Schleierwacht', tier: 'normal', maxHp: 31, startBlock: 3, look: 'duenenlaeufer',
-    line: 'Hält den Stoffschirm über andere. Der Spiegelspäher nutzt seinen Schatten.',
+    line: 'Die Schleierwacht begleitet Reisende der Drakaren durch die heißesten Gebiete. Der breite Stoffschirm ihrer Ausrüstung bietet den Menschen neben ihr Schutz.',
     script: [
       { kind: 'guard', amount: 7 },
       { kind: 'attack', damage: 13, rider: 'jam' },
@@ -28,7 +28,7 @@ export const sahrNewEnemies: EnemyDef[] = [
   },
   {
     id: 'spiegelspaeher', name: 'Spiegelspäher', tier: 'normal', maxHp: 30, startBlock: 2, look: 'musterleser',
-    line: 'Aus dem Schatten der Schleierwacht trifft er besser. Ohne sie schwindet der Vorteil.',
+    line: 'Der Spiegelspäher beobachtet die Dünen mithilfe seiner kleinen optischen Ausrüstung. Er arbeitet meist zusammen mit einer Schleierwacht, deren Schutz ihm freie Sicht verschafft.',
     script: [
       { kind: 'attack', damage: 12, pick: 'lowest', bonus: { when: 'partner', partnerId: 'schleierwacht', amount: 3 } },
       { kind: 'attack', damage: 16, pick: 'busiest', bonus: { when: 'partner', partnerId: 'schleierwacht', amount: 3 } },
@@ -37,7 +37,7 @@ export const sahrNewEnemies: EnemyDef[] = [
   },
   {
     id: 'sandkamm', name: 'Sandkamm', tier: 'elite', maxHp: 92, startBlock: 5, look: 'sandglasmotte',
-    line: 'Der Wüstenwurm lockt einen Schakal hervor. Zusammen jagen sie verwundete Gegner.',
+    line: 'Der Sandkamm lebt zwischen den Dünen und hinterlässt tiefe Furchen im Sand. Andere Wüstentiere folgen manchmal seiner Spur und suchen dort nach Beute.',
     // One bounded, ordinary (26 LP) reinforcement; no boss brood or recursive summoning.
     summon: { at: [0.6], unit: wundschakal },
     script: [
@@ -50,7 +50,7 @@ export const sahrNewEnemies: EnemyDef[] = [
   },
   {
     id: 'durstvogt', name: 'Durstvogt', tier: 'elite', maxHp: 96, startBlock: 6, look: 'salzsammler',
-    line: 'Bestraft einen verschwenderischen Auftritt. Je länger er bleibt, desto stärker wird er.',
+    line: 'Der Durstvogt überwacht für seine Fraktion die Abgabe der Wasserrationen. Er duldet selten, dass Reisende ihre Vorräte oder ihre Kräfte ohne seine Zustimmung einsetzen.',
     script: [
       { kind: 'attack', damage: 17, pick: 'lowest', rider: 'jam' },
       { kind: 'attack', damage: 18, bonus: { when: 'loud', amount: 5 } },
@@ -61,7 +61,7 @@ export const sahrNewEnemies: EnemyDef[] = [
   },
   {
     id: 'spiegelrichterin', name: 'Spiegelrichterin', tier: 'elite', maxHp: 98, startBlock: 6, look: 'vordenker',
-    line: 'Wechselt eure Angreifer. Wer sich wiederholt, schlägt gegen das Spiegelblech.',
+    line: 'Die Spiegelrichterin kennt die Ausbildung der Mutanten und trägt eine verspiegelte Schutzrüstung. Sie ist es gewohnt, ihre Gegner eine Weile zu beobachten, bevor sie selbst angreift.',
     reacts: { kind: 'parry', less: 4 },
     script: [
       { kind: 'block', amount: 10 },

@@ -109,9 +109,12 @@ describe('Nichts setzt mehr das Startteam voraus', () => {
       expect(tell(t, startTeam)).not.toMatch(/[[\]|]/);
     }
   });
-  test('mit dem Startteam bleibt sie wörtlich gleich', () => {
-    expect(tell(worlds[0]!.intro, startTeam)).toContain('Kael kannte den Wachplan, Nyra den Weg nach draußen, Veyr die Siegel. Sera hat die Zahlen gelesen. Heute Nacht nehmen sie das Buch mit.');
-    expect(tell(worlds[2]!.outro, startTeam)).toMatch(/^Sera gibt das Quellbuch denen, die hier arbeiten\. Nyra sieht/);
+  test('die Geschichte unterscheidet weiterhin Startteam und andere Aufstellungen', () => {
+    const intro = tell(worlds[0]!.intro, startTeam), outro = tell(worlds[2]!.outro, startTeam);
+    expect(intro).toContain('Kael kennt die Wachen, Nyra die Schmuggelwege.');
+    expect(intro).toContain('Veyr kann die Siegel lesen und Sera weiß');
+    expect(outro).toMatch(/^Sera übergibt das Quellbuch den Arbeitern im Werk\./);
+    expect(outro).toContain('Nyra sieht, wie sie die ersten Tore öffnen.');
     expect(texts.filter((t) => tell(t, startTeam) !== tell(t, ['ilyan', 'rask', 'talia', 'zahir']))).toHaveLength(11);
   });
   test('„jeder Held macht Schaden“ kommt nur, wenn das jeder kann', () => {

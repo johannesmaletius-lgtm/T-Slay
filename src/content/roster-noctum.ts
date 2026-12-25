@@ -4,12 +4,12 @@ import type { EnemyDef } from '../core/types';
 export const noctumNewEnemies: EnemyDef[] = [
   {
     id: 'aetzwerfer', name: 'Ätzwerfer', maxHp: 34, tier: 'normal', look: 'schichtlaeufer',
-    line: 'Die Spitze ätzt. Schützt den Getroffenen vor dem ersten Stich.',
+    line: 'Der Ätzwerfer von Haus Varr arbeitet an den korrodierten Leitungen der Werkwelt. Die Rückstände seiner Arbeitsgeräte sind in den Werkhallen gefürchtet.',
     script: [{ kind: 'attack', damage: 13, pick: 'lowest', rider: 'wound' }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 15, pick: 'busiest' }],
   },
   {
     id: 'nahtknacker', name: 'Nahtknacker', maxHp: 39, tier: 'normal', look: 'lichtschneider',
-    line: 'Die Leitungsdrohne macht seine Schläge härter. Verwundete sucht er selbst.',
+    line: 'Nahtknacker wurden eingesetzt, um die verschlossenen Zugänge der alten Anlagen zu öffnen. Sie arbeiten oft mit Leitungsdrohnen zusammen, die sie bei ihrer Aufgabe unterstützen.',
     script: [
       { kind: 'attack', damage: 16, pick: 'lowest', bonus: { when: 'partner', partnerId: 'leitungsdrohne', amount: 4 } },
       { kind: 'attack', damage: 15, pick: 'wounded', bonus: { when: 'wounded', amount: 4 } },
@@ -18,13 +18,13 @@ export const noctumNewEnemies: EnemyDef[] = [
   },
   {
     id: 'leitungsdrohne', name: 'Leitungsdrohne', maxHp: 30, startBlock: 2, tier: 'normal', look: 'relaiswaechter',
-    line: 'Hält die Leitung und schützt den Schwächsten unter den Ihren.',
+    line: 'Die Leitungsdrohnen patrouillieren selbstständig zwischen den Anschlüssen von Noctum. Sie halten die Zugänge frei und schützen andere Maschinen, wenn diese beschädigt sind.',
     script: [{ kind: 'guard', amount: 8 }, { kind: 'attack', damage: 12, pick: 'busiest' }, { kind: 'guard', amount: 8 }, { kind: 'attack', damage: 14 }],
     scriptAlone: [{ kind: 'attack', damage: 12 }, { kind: 'block', amount: 7 }, { kind: 'attack', damage: 13 }],
   },
   {
     id: 'pressenpanzer', name: 'Pressenpanzer', maxHp: 135, startBlock: 12, tier: 'elite', look: 'stanzdrohne',
-    line: 'Der erste wuchtige Treffer jeder Runde wird abgefangen. Unter der halben LP-Grenze wechselt er in den Angriffsmodus.',
+    line: 'Der Pressenpanzer schützt die ältesten Metallpressen von Haus Varr. Seine schweren Platten sind von unzähligen Schichten und kaum noch erkennbaren Reparaturen gezeichnet.',
     reacts: { kind: 'plate', from: 8, less: 4 },
     script: [{ kind: 'block', amount: 15 }, { kind: 'attack', damage: 23, pick: 'front' }, { kind: 'block', amount: 11 },
       { kind: 'attack', damage: 28, pick: 'lowest', bonus: { when: 'open', amount: 4 } }],
@@ -33,7 +33,7 @@ export const noctumNewEnemies: EnemyDef[] = [
   },
   {
     id: 'taktkommissar', name: 'Taktkommissar', maxHp: 136, startBlock: 4, tier: 'elite', look: 'vollstreckerin',
-    line: 'Er protokolliert eure Einsätze. Ein Befehl verlängert bei Einsatz die Abklingzeit der gewählten Fähigkeit; danach wächst sein Druck.',
+    line: 'Der Taktkommissar kontrolliert die Abläufe in den Werkhöfen und protokolliert die Arbeit der Trupps. Seine Befehle bestimmen, wer wann handeln darf.',
     script: [
       { kind: 'attack', damage: 24, pick: 'busiest' },
       { kind: 'attack', damage: 20, pick: 'lowest', order: true, bonus: { when: 'loud', amount: 4 } },
@@ -42,7 +42,7 @@ export const noctumNewEnemies: EnemyDef[] = [
   },
   {
     id: 'kernmechanikerin', name: 'Kernmechanikerin', maxHp: 128, startBlock: 6, tier: 'elite', look: 'musterleser',
-    line: 'Eine angekündigte Eigenreparatur. Unterbrecht sie vor dem nächsten Zug; die Reparatur gelingt höchstens einmal.',
+    line: 'Die Kernmechanikerin der Kräuterfrauen versorgt Menschen und Pflanzen in den Nischen der Werkhallen. Sie hat gelernt, die alten Hilfsgeräte selbst instand zu halten und trägt ihre Werkzeuge und Heilvorräte stets bei sich.',
     script: [
       { kind: 'attack', damage: 16, pick: 'lowest', rider: 'wound' },
       { kind: 'charge', threshold: 16 }, { kind: 'mend', amount: 22, self: true },
