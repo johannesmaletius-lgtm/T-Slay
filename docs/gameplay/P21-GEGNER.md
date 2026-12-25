@@ -11,7 +11,7 @@ Die Daten stehen in `src/content/roster-mareen.ts`, `roster-sahr.ts` und `roster
 | Welt | Verbund | Zuschlag |
 |---|---|---|
 | Mareen | Hafensender mit Kettenwart | +4 |
-| Sahr | Spiegelspäher mit Schleierwacht | +3 |
+| Sahr | Fährtensucher mit Schleierwacht | +3 |
 | Noctum | Nahtknacker mit Leitungsdrohne | +4 |
 
 ## Neue normale Gegner
@@ -22,7 +22,7 @@ Die Daten stehen in `src/content/roster-mareen.ts`, `roster-sahr.ts` und `roster
 | Mareen | Hafensender | Verbund, verstärkt alle |
 | Sahr | Wundschakal | jagt Verwundete, verwundet selbst |
 | Sahr | Schleierwacht | schützt, stört |
-| Sahr | Spiegelspäher | Verbund, folgt der Energie |
+| Sahr | Fährtensucher | Verbund, folgt der Energie |
 | Noctum | Ätzwerfer | verwundet, folgt der Energie |
 | Noctum | Leitungsdrohne | schützt, folgt der Energie |
 | Noctum | Nahtknacker | Verbund, jagt Verwundete |
@@ -41,7 +41,7 @@ Neu sind die fett gesetzten.
 | Sahr | Vordenker | folgt der Energie |
 | Sahr | **Sandkamm** | ruft bei 60 % LP einmal einen Wundschakal, jagt Verwundete |
 | Sahr | **Durstvogt** | stört, bestraft teure Fähigkeiten, wird stärker |
-| Sahr | **Spiegelrichterin** | pariert wiederholte Angreifer, ein Taktbefehl |
+| Sahr | **Sandvogtin** | pariert wiederholte Angreifer, ein Taktbefehl |
 | Noctum | Arenachampion | Parade, einzelne harte Schläge |
 | Noctum | Wurzelmutter | ruft heilende Motten |
 | Noctum | **Pressenpanzer** | dämpft den ersten großen Treffer jeder Runde, wechselt bei 50 % LP |
@@ -64,6 +64,6 @@ Kluger Bot, Startteam, je 300 Expeditionen:
 
 Im kurzen Run, je 200 Läufe: Grad 0 von 89 auf 95 %, Grad 5 von 53 auf 56 %.
 
-Keine der neun neuen Eliten hat einen Lauf beendet. Am teuersten sind Spiegelrichterin (35 LP) und Schanzmeister (30 LP), am billigsten ist der Durstvogt (9 LP).
+Keine der neun neuen Eliten hat einen Lauf beendet. Am teuersten sind Sandvogtin (35 LP) und Schanzmeister (30 LP), am billigsten ist der Durstvogt (9 LP).
 
 Nachrechnen: `npm run sim -- 300 klug 0 expedition`.

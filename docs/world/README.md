@@ -5,6 +5,7 @@ Stand 23.12.2026. **Entwurfsphase.** Der Nutzer hat den Graphic-Novel-Look aus [
 - [01-DUNE-LORE.md](01-DUNE-LORE.md): Planeten, Fraktionen, Zeitlinie, offizielle/primäre Quellen.
 - [02-KAMPAGNENKONZEPT.md](02-KAMPAGNENKONZEPT.md): Route durch verschiedene Welten, spielerische Identität und Vorschläge für Figuren und Bosse.
 - [03-ART-DIRECTION-SCI-FI.md](03-ART-DIRECTION-SCI-FI.md): konkrete Farbpaletten, Architektur, Figuren, Gameplay-UI und Motion.
+- [04-ERZAEHLSTIL.md](04-ERZAEHLSTIL.md): wie im Spiel erzählt wird, gilt für alle neuen Texte.
 
 Das gemeinsame Energie-/Fähigkeitensystem aus der vorherigen Recherche bleibt Ausgangspunkt. Keine Originalfiguren, Logos, Filmstills oder Originalmusik in das Projekt importieren. Dune-Namen und bekannte Orte dienen hier der Lore-Recherche und der Beschreibung der Wünsche; die Frage Fanprojekt/lizenzierte Adaption/eigenes inspiriertes IP ist vor einer Veröffentlichung zu klären. Für ein öffentliches eigenständiges Spiel ist eine eigene Welt mit eigener Terminologie und Gestaltung die sichere Entwicklungsrichtung.
 

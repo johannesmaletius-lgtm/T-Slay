@@ -1,5 +1,5 @@
 import {
-  HYPNOSIS, NEXT_BLOCK, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  HYPNOSIS, NEXT_BLOCK, CORRODE, RENEW, RALLY, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -581,6 +581,7 @@ export class BattleView {
     const list: [cls: string, value: string | number, title?: string][] = [];
     if (u.side === 'enemy') {
       if (u.marked) list.push(['marked', '']);
+      if (this.s.flags[CORRODE + u.uid]) list.push(['corrode', this.s.flags[CORRODE + u.uid]!]);
       if (u.strength > 0) list.push(['strength', `+${u.strength}`]);
       const def = this.s.defs[u.uid]!;
       // Bei Bossen fällt der Eid erst auf, wenn er greift.
@@ -599,6 +600,8 @@ export class BattleView {
       if (u.jam) list.push(['jam', '']);
       if (u.brace) list.push(['brace', '']);
       if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
+      if (this.s.flags[RALLY + u.uid]) list.push(['rally', `+${this.s.flags[RALLY + u.uid]}`]);
+      if (this.s.flags[RENEW + u.uid]) list.push(['renew', `+${this.s.flags[RENEW + u.uid]}`]);
       if (this.s.flags[NEXT_BLOCK + u.uid]) list.push(['nextBlock', `+${this.s.flags[NEXT_BLOCK + u.uid]}`]);
       if (u.uid === 'veyr' && this.s.flags['vorahnung']) list.push(['omen st-due', '+1']);
     }
@@ -698,7 +701,7 @@ export class BattleView {
         else if (a.kind === 'hypnosis' && b.kind === 'rest' && b.broken) lines.push('Hypnose bricht ab');
         else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
           if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
-          if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || effects.some((x) => x.type === 'redirectIntent' || x.type === 'reflectIntent'))) {
+          if (a.kind === 'attack' && b.kind === 'attack' && (a.targetId !== b.targetId || effects.some((x) => x.type === 'redirectIntent'))) {
             const t = unitById(p.after, b.targetId)!;
             const f = forecast(p.after)[t.uid]!;
             lines.push(`trifft <b>${b.targetId === u.uid ? 'sich selbst' : t.name}</b>${t.side === 'hero' ? `, −${f.loss} LP` : ''}`);
@@ -707,6 +710,8 @@ export class BattleView {
       }
       const marks = p.events!.some((x) => x.type === 'statusApplied' && x.statusId === 'marked' && x.targetId === u.uid);
       if (marks && after.hp > 0) lines.push('markiert');
+      const acid = p.after.flags[CORRODE + u.uid];
+      if (acid && acid !== this.s.flags[CORRODE + u.uid]) lines.push(`Ätzung ${acid}`);
       if (p.after.flags['vorahnung'] && !this.s.flags['vorahnung']) lines.push('nächste Runde +1 Energie');
       if ((this.s.facing || alive(this.s.enemies).some((x) => x.intent?.kind === 'attack' && (x.intent.bonus || x.intent.tracks))) && p.after.phase === 'player') {
         const sum = (f: Record<string, Forecast>) => this.s.heroes.reduce((a, x) => a + f[x.uid]!.loss, 0);
@@ -718,6 +723,7 @@ export class BattleView {
     } else {
       const a = now[u.uid]!, b = p.after.phase === 'player' ? forecast(p.after)[u.uid]! : a;
       if (after.block > u.block) lines.push(`<b>+${after.block - u.block} Block</b>`);
+      else if (after.block < u.block) lines.push(`<b>−${u.block - after.block} Block</b>`);
       if (after.hp > u.hp) lines.push(`<b>+${after.hp - u.hp} LP</b>`);
       const h0 = u as HeroUnit, h1 = after as HeroUnit;
       if (h0.wound && !h1.wound) lines.push('ohne Wunde');
@@ -725,7 +731,9 @@ export class BattleView {
       if (this.s.hypnosis?.heroUid === u.uid && !p.after.hypnosis) lines.push('<b>wieder frei</b>');
       if (h1.brace && !h0.brace && p.after.phase === 'player') { if ((unitById(endRound(p.after).state, h1.brace.by) as HeroUnit).counter) lines.push(`Konter +${h1.brace.amount}`); }
       const later = p.after.flags[NEXT_BLOCK + u.uid];
-      if (later && later !== this.s.flags[NEXT_BLOCK + u.uid]) lines.push(`danach +${later}`);
+      if (later && later !== this.s.flags[NEXT_BLOCK + u.uid]) lines.push(`danach +${later} Block`);
+      if (p.after.flags[RENEW + u.uid] && p.after.flags[RENEW + u.uid] !== this.s.flags[RENEW + u.uid]) lines.push(`danach +${p.after.flags[RENEW + u.uid]} LP`);
+      if (p.after.flags[RALLY + u.uid] && p.after.flags[RALLY + u.uid] !== this.s.flags[RALLY + u.uid]) lines.push(`nächster Treffer +${p.after.flags[RALLY + u.uid]}`);
       if (p.after.energy > this.s.energy) lines.push(`<b>+${p.after.energy - this.s.energy} Energie</b>`);
       if (a.loss !== b.loss) lines.push(b.loss === 0 ? 'dann gedeckt' : `dann −${b.loss} LP`);
       this.setLoss(e, u, b.loss);
@@ -1021,7 +1029,7 @@ export class BattleView {
           await this.wait(260);
           break;
         case 'statusApplied':
-          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); else if (ev.statusId === 'hypnosis') sfx.voice(); else if (ev.statusId === 'wound') sfx.acid(); }
+          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound', 'corrode', 'renew', 'rally'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); else if (ev.statusId === 'hypnosis') sfx.voice(); else if (ev.statusId === 'wound' || ev.statusId === 'corrode') sfx.acid(); }
           await this.wait(next?.type === 'statusApplied' ? 60 : 200);
           break;
         case 'intentChanged': {

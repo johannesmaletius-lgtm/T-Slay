@@ -12,10 +12,10 @@ import type { NodeType } from '../core/map';
 function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
   switch (fx.type) {
     case 'removeBlock': return `Entfernt ${fx.amount} Block.`;
-    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}`;
+    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}${fx.shieldSpend ? ` Verbraucht bis zu ${fx.shieldSpend} eigenen Block als Zusatzschaden.` : ''}${fx.execute ? ` +${fx.execute} bei höchstens einem Drittel LP.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
     case 'transferBlock': return `Verschiebt bis zu ${fx.amount} eigenen Block auf einen anderen Helden.`;
-    case 'nextBlock': return `Nächste Runde noch einmal ${fx.amount} Block.`;
+    case 'nextBlock': return `Nächste Runde noch einmal ${fx.amount} Block${group ? ' für alle' : ''}.`;
     case 'heal': return `Heilt ${fx.amount} LP${fx.afflicted ? `, bei Wunde oder Störung ${fx.amount + fx.afflicted}` : ''}.`;
     case 'brace': return `Bricht ein Angriff ihn, trifft ${who} danach einmal mit +${fx.amount}.`;
     case 'foresee': return 'Fällt es oder bricht seine Aufladung: nächste Runde +1 Energie.';
@@ -24,7 +24,9 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'cleanse': return fx.count > 1 ? 'Entfernt Wunde und Störung.' : 'Entfernt Wunde oder Störung.';
     case 'reduceIntentDamage': return `Angriff −${fx.amount}, Fläche −${fx.sweepAmount ?? SWEEP_DISRUPT}.${fx.stripRider ? ' Ohne Zusatzeffekt.' : ''}`;
     case 'redirectIntent': return `Lenkt einen Angriff auf den Helden mit dem meisten Block. Er erhält ${fx.blockBonus} dazu.`;
-    case 'reflectIntent': return 'Lenkt einen Angriff auf einen anderen Gegner. Allein trifft er sich selbst.';
+    case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).`;
+    case 'renew': return `Nächste Runde +${fx.amount} LP (stärkste Heilung zählt).`;
+    case 'rally': return `Nächster direkter Treffer des Helden +${fx.amount} in dieser Runde (stärkster Befehl zählt).`;
     case 'reduceCooldown': return `Abklingzeiten des Ziels −${fx.amount}.`;
   }
 }
@@ -64,7 +66,9 @@ function effectShort(fx: Effect, group: boolean): string {
     case 'brace': return `Konter mit +${fx.amount}`;
     case 'foresee': return '+1 Energie bei Fall oder Abbruch';
     case 'redirectIntent': return 'Umlenken auf den stärksten Block';
-    case 'reflectIntent': return 'Umlenken auf einen Gegner';
+    case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen' : ''}`;
+    case 'renew': return `+${fx.amount} LP nächste Runde`;
+    case 'rally': return `Nächster direkter Treffer +${fx.amount}`;
     default: return effectText(fx, group).replace(/\.$/, '');
   }
 }
@@ -76,19 +80,21 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
   const one = (icon: string, ...text: (string | false | undefined)[]): Brief => ({ icon, text: text.filter(Boolean).join(' · ') });
   switch (fx.type) {
     case 'damage': return [
-      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`),
+      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`, !!fx.shieldSpend && `bis +${fx.shieldSpend} aus Block`, !!fx.execute && `+${fx.execute} bei ≤⅓ LP`),
       ...(fx.killEnergy ? [one('energy', `+${fx.killEnergy} bei Fall`)] : []),
     ];
     case 'removeBlock': return [one('block', `−${fx.amount}`)];
     case 'block': return [one('block', `+${fx.amount}${fx.to === 'self' ? ' selbst' : fx.to === 'lowest-ally' ? ' Schwächster' : group ? ' alle' : ''}`)];
     case 'transferBlock': return [one('transferBlock', `${fx.amount} weiter`)];
-    case 'nextBlock': return [one('nextBlock', `+${fx.amount} danach`)];
+    case 'nextBlock': return [one('nextBlock', `+${fx.amount} danach${group ? ' alle' : ''}`)];
     case 'heal': return [one('mend', `+${fx.amount}${fx.afflicted ? `/${fx.amount + fx.afflicted}` : ''}`)];
     case 'status': return [one('marked', fx.to === 'all-enemies' ? 'alle' : 'Marke')];
     case 'cleanse': return [one('sera_clean', fx.count > 1 ? 'reinigt beides' : 'reinigt')];
     case 'reduceIntentDamage': return [one('veyr_disrupt', `−${fx.amount}/−${fx.sweepAmount ?? SWEEP_DISRUPT}`, fx.stripRider && 'ohne Status')];
     case 'redirectIntent': return [one('veyr_redirect', 'umlenken'), one('block', `+${fx.blockBonus}`)];
-    case 'reflectIntent': return [one('veyr_redirect', 'auf Gegner')];
+    case 'corrode': return [one('corrode', `+${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}`)];
+    case 'renew': return [one('renew', `+${fx.amount} danach`)];
+    case 'rally': return [one('rally', `+${fx.amount} Treffer`)];
     case 'brace': return [one('brace', `Konter +${fx.amount}`)];
     case 'foresee': return [one('omen', '+1 bei Fall/Abbruch')];
     case 'energy': return [one('energy', `+${fx.amount}`)];
@@ -129,6 +135,11 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
       } else flag(x.keepMark, y.keepMark, 'Die Marke bleibt');
       num(x.killEnergy ?? 0, y.killEnergy ?? 0, 'Energie, wenn das Ziel fällt');
       num(x.chain ?? 0, y.chain ?? 0, 'Schaden bei verletztem Ziel');
+      num(x.execute ?? 0, y.execute ?? 0, 'Schaden bei höchstens einem Drittel LP');
+      num(x.shieldSpend ?? 0, y.shieldSpend ?? 0, 'Schaden aus eigenem Block');
+      if ((x.shieldSpend ?? 0) !== (y.shieldSpend ?? 0)) add(
+        (y.shieldSpend ?? 0) > (x.shieldSpend ?? 0) ? 'Verbraucht mehr eigenen Block' : 'Verbraucht weniger eigenen Block',
+        (y.shieldSpend ?? 0) < (x.shieldSpend ?? 0));
     } else if (x.type === 'block' && y.type === 'block') num(x.amount, y.amount, y.to === 'self' ? 'eigener Block' : y.to === 'lowest-ally' ? 'Block für den Schwächsten' : group ? 'Block für alle' : 'Block');
     else if (x.type === 'heal' && y.type === 'heal') {
       num(x.amount, y.amount, 'Heilung');
@@ -138,9 +149,10 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
       num(x.sweepAmount ?? SWEEP_DISRUPT, y.sweepAmount ?? SWEEP_DISRUPT, 'gegen Flächen');
       flag(x.stripRider, y.stripRider, 'Ohne Wunde und Störung');
     } else if (x.type === 'status' && y.type === 'status') flag(wide(x), wide(y), 'Markiert alle Gegner');
+    else if (x.type === 'corrode' && y.type === 'corrode') { num(x.amount, y.amount, 'Ätzung'); flag(wide(x), wide(y), 'Ätzung an allen Gegnern'); }
     else if (x.type === 'cleanse' && y.type === 'cleanse') flag(x.count > 1, y.count > 1, 'Entfernt beide Zustände');
     else if (x.type === 'redirectIntent' && y.type === 'redirectIntent') num(x.blockBonus, y.blockBonus, 'Block beim Umlenken');
-    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie', reduceCooldown: 'kürzere Pausen' }[y.type as string] ?? '');
+    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie', reduceCooldown: 'kürzere Pausen', corrode: 'Ätzung', renew: 'LP nächste Runde', rally: 'Schaden des nächsten Treffers' }[y.type as string] ?? '');
   }
   for (const x of open) add(`Entfällt: ${effectShort(x, a.target === 'all-living-allies')}`, false);
   if (a.cost !== b.cost) add(`${b.cost < a.cost ? '−' : '+'}${Math.abs(b.cost - a.cost)} Energie`, b.cost < a.cost);
@@ -209,6 +221,9 @@ export const statusInfo: Record<string, { name: string; text: string; secret?: t
   counter: { name: 'Konter', text: 'Der nächste Treffer dieses Helden macht so viel mehr Schaden. Endet mit der Runde.' },
   omen: { name: 'Vorahnung', text: 'Nächste Runde gibt es 1 Energie mehr.' },
   nextBlock: { name: 'Zweite Schicht', text: 'Zu Beginn der nächsten Runde kommt so viel Block dazu.' },
+  corrode: { name: 'Ätzung', text: 'Am Ende der Spielerphase so viel LP-Verlust durch Block hindurch. Danach sinkt die Ätzung um 1, maximal 5.' },
+  renew: { name: 'Keimung', text: 'Heilt zu Beginn der nächsten Runde. Nur der höchste Wert zählt, gefallene Helden stehen nicht auf.' },
+  rally: { name: 'Befehl', text: 'Der nächste direkte Treffer erhält so viel Zusatzschaden. Nicht stapelbar, verfällt am Rundenende.' },
   hypnosis: { name: 'Unter Einfluss', text: 'Handelt in dieser Runde nicht selbst. Reinigen befreit den Helden.', secret: true },
 };
 export const glossary = () => Object.entries(statusInfo).filter(([, x]) => !x.secret);

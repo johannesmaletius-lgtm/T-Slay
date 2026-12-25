@@ -1,8 +1,8 @@
 {
-  "version": "p21-sahr-art-v1",
+  "version": "p23-sahr-art-v2",
   "package": "p21-sahr",
   "scope": "Six original Sahr enemy character sprites, source RGBA PNGs with natural color for world-light import",
-  "totalSourceBytes": 4777337,
+  "totalSourceBytes": 4753801,
   "assets": [
     {
       "id": "enemy/wundschakal/idle-01",
@@ -34,14 +34,14 @@
       "id": "enemy/spiegelspaeher/idle-01",
       "path": "design-assets/p21-sahr/spiegelspaeher.png",
       "file": "spiegelspaeher.png",
-      "width": 610,
-      "height": 723,
+      "width": 504,
+      "height": 780,
       "pivotX": 0.5,
       "pivotY": 1,
       "alpha": true,
-      "bytes": 851966,
-      "sha256": "fb059648a297dc68053b18a3886def86bc6109f0f20924f8fc0354b4228eedeb",
-      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+      "bytes": 709117,
+      "sha256": "47b8187281edc6f5dc031c23762c83e8a0aa0b80e232f1fcbaed7a159d08bd93",
+      "notes": "P23 original replacement. Stable runtime ID only; opaque matte equipment, no mirror. Faction badge retouched to one solid triangle."
     },
     {
       "id": "enemy/sandkamm/idle-01",
@@ -73,14 +73,14 @@
       "id": "enemy/spiegelrichterin/idle-01",
       "path": "design-assets/p21-sahr/spiegelrichterin.png",
       "file": "spiegelrichterin.png",
-      "width": 576,
-      "height": 724,
+      "width": 570,
+      "height": 780,
       "pivotX": 0.5,
       "pivotY": 1,
       "alpha": true,
-      "bytes": 719077,
-      "sha256": "ffb5f099e6aeb2db28688e29e7b04edefced14017fc9f32597a768154c758521",
-      "notes": "Original graphic-novel character sprite; transparent atlas extraction; natural color retained for runtime world palette."
+      "bytes": 838390,
+      "sha256": "f4322332ef20b70895e672136280631d4f62f15d3f807f9e99cb06194b6f5804",
+      "notes": "P23 original replacement. Stable runtime ID only; opaque matte equipment, no mirror. Faction badge retouched to one solid triangle."
     }
   ]
 }

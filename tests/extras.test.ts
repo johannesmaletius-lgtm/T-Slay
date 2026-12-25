@@ -50,16 +50,18 @@ describe('Verbesserungen', () => {
     const s = intent(up('veyr_disrupt', 'a'), 0, { kind: 'attack', targetId: 'sera', damage: 12, rider: 'wound' });
     expect(act(s, 'veyr_disrupt', 'e0').enemies[0]!.intent).toEqual({ kind: 'attack', targetId: 'sera', damage: 3 });
   });
-  test('Spiegelbahn: Angriff trifft den anderen Gegner', () => {
-    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy()]), 0, { kind: 'attack', targetId: 'sera', damage: 12 });
-    const n = endRound(act(s, 'veyr_redirect', 'e0')).state;
-    expect([hero(n, 'sera').hp, n.enemies[1]!.hp]).toEqual([30, 28]);
+  test('Zeitfenster schwächt und markiert, aber der Gegner behält sein Ziel', () => {
+    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy()]), 0, { kind: 'attack', targetId: 'sera', damage: 20 });
+    const after = act(s, 'veyr_redirect', 'e0');
+    expect(after.enemies[0]).toMatchObject({ marked: true, intent: { kind: 'attack', targetId: 'sera', damage: 2 } });
+    const n = endRound(after).state;
+    expect([hero(n, 'sera').hp, n.enemies[1]!.hp]).toEqual([28, 40]);
   });
-  test('Spiegelbahn allein: Gegner trifft sich selbst', () => {
+  test('Zeitfenster lässt auch alleinstehende Feinde nicht auf sich selbst einschlagen', () => {
     const s = intent(up('veyr_redirect', 'b'), 0, { kind: 'attack', targetId: 'sera', damage: 12 });
-    expect(endRound(act(s, 'veyr_redirect', 'e0')).state.enemies[0]!.hp).toBe(28);
+    expect(endRound(act(s, 'veyr_redirect', 'e0')).state.enemies[0]!.hp).toBe(40);
   });
-  test('Spiegelbahn: stirbt das neue Ziel, zeigt der Angriff sofort wieder auf den Helden', () => {
+  test('Zeitfenster behält sein Ziel, wenn ein anderer Gegner fällt', () => {
     const s = intent(up('veyr_redirect', 'b', [dummy(), dummy({ maxHp: 4 })]), 0, { kind: 'attack', targetId: 'veyr', damage: 12 });
     const n = act(act(s, 'veyr_redirect', 'e0'), 'sera_pulse', 'e1');
     expect(n.enemies[0]!.intent).toMatchObject({ targetId: 'veyr' });
@@ -153,10 +155,10 @@ describe('Befunde aus James’ technischem Review', () => {
     const s = act(battle([dummy({ startBlock: 4 }), dummy(), dummy({ startBlock: 9 })], both), 'veyr_fragment', 'e0');
     expect(s.enemies.map((e) => e.hp)).toEqual([36, 36, 40]);
   });
-  test('Gegnerblock hält bis zum eigenen Zug: Reflexion trifft noch auf alten Block', () => {
-    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy()]), 0, { kind: 'attack', targetId: 'sera', damage: 12 });
+  test('Gegnerblock hält bis zum eigenen Zug: hypothetischer Altzustand trifft alten Block', () => {
+    const s = intent(battle([dummy(), dummy()]), 0, { kind: 'attack', targetId: 'e1', damage: 12 });
     s.enemies[1]!.block = 8;
-    const n = endRound(act(s, 'veyr_redirect', 'e0')).state;
+    const n = endRound(s).state;
     expect([n.enemies[1]!.hp, n.enemies[1]!.block]).toEqual([36, 0]);
   });
   test('frischer Schutz eines Verbündeten überlebt den Zug des Geschützten, alter Block nicht', () => {
@@ -165,11 +167,11 @@ describe('Befunde aus James’ technischem Review', () => {
     expect(endRound(s).state.enemies[1]!.block).toBe(6);
   });
   test('Treffer in der Gegnerphase verbrauchen zuerst den alten Block', () => {
-    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy(), dummy()]), 1, { kind: 'attack', targetId: 'sera', damage: 7 });
+    const s = intent(battle([dummy(), dummy(), dummy()]), 1, { kind: 'attack', targetId: 'e2', damage: 7 });
     intent(s, 0, { kind: 'guard', targetId: 'e2', amount: 6 });
     s.enemies[2]!.block = 5;
     s.enemies[2]!.hp = 30;
-    const n = endRound(act(s, 'veyr_redirect', 'e1')).state;
+    const n = endRound(s).state;
     expect([n.enemies[2]!.hp, n.enemies[2]!.block]).toEqual([30, 4]);
   });
 });

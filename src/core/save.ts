@@ -9,7 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { NEXT_BLOCK } from './battle';
+import { NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RENEW } from './battle';
 import { SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
@@ -33,7 +33,10 @@ const isBag = (v: unknown): boolean => list(v, known(itemById)) && v.length <= B
 const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o['mods'], isMods) && isOpt(o['items'], isBag);
 const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
 /** Ein Vermerk für die nächste Runde gehört immer einem Helden aus diesem Kampf. */
-const isFlags = (v: unknown, heroes: unknown): boolean => isCounter(v) && Object.entries(v as Record<string, number>).every(([k, n]) => !k.startsWith(NEXT_BLOCK) || (int(n, 1) && (heroes as { uid: string }[]).some((h) => k === NEXT_BLOCK + h.uid)));
+const isFlags = (v: unknown, heroes: unknown, enemies: unknown): boolean => isCounter(v) && Object.entries(v as Record<string, number>).every(([k, n]) => {
+  const prefix = [NEXT_BLOCK, RENEW, RALLY, CORRODE].find((x) => k.startsWith(x));
+  return !prefix || (int(n, 1, prefix === CORRODE ? CORRODE_CAP : 99) && ((prefix === CORRODE ? enemies : heroes) as { uid: string }[]).some((h) => k === prefix + h.uid));
+});
 const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.every((k) => int(v[k])) && ['energyByHero', 'usesBySkill', 'damageByHero'].every((k) => isCounter(v[k]));
 
 function isMap(m: unknown): boolean {
@@ -77,7 +80,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
     && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x)) && isOpt(b['sluiceRound'], (x) => int(x))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'
-    && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isFlags(b['flags'], b['heroes']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
+    && isUpgradeMap(b['upgrades']) && list(b['relics'], isRelic) && isFlags(b['flags'], b['heroes'], b['enemies']) && Array.isArray(b['acted']) && isStats(b['stats'], ['hpLost']);
 }
 
 const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean' && isOpt(w['rerolls'], (x) => int(x)) && isOpt(w['extra'], (x) => int(x)) && isOpt(w['practiceSwap'], (v) => typeof v === 'boolean') && (!w['practiceSwap'] || (w['boss'] === false && !w['camp'] && w['extra'] === undefined && list(w['boons'], (x) => isObj(x) && x['kind'] === 'skill') && (w['boons'] as unknown[]).length <= 2)) && isOpt(w['item'], known(itemById))
@@ -111,12 +114,27 @@ function isRun(r: unknown): r is RunState {
   }
 }
 
-/** Gibt nur vollständige Spielstände der aktuellen Version zurück. Alles andere wird abgelehnt, nie repariert. */
+/** Gibt nur vollständige Spielstände der aktuellen Version zurück. Nur bekannte P23-Anzeigenamen und alte Reflexionsziele werden migriert. */
 export function loadRun(text: string | null): RunState | null {
   if (!text) return null;
   try {
     const r: unknown = JSON.parse(text);
-    return isRun(r) ? r : null;
+    if (!isRun(r)) return null;
+    if (r.battle) {
+      // Runtime aliases intentionally keep the old IDs; no progress or equipped upgrades are lost.
+      for (const enemy of r.battle.enemies) {
+        if (['spiegelspaeher', 'spiegelrichterin', 'schleierwacht'].includes(enemy.defId)) {
+          const current = enemyById[enemy.defId]!;
+          enemy.name = current.name;
+          Object.assign(r.battle.defs[enemy.uid]!, { name: current.name, line: current.line });
+        }
+        if (enemy.intent?.kind === 'attack' && enemy.intent.targetId.startsWith('e')) {
+          const target = r.battle.heroes.find((h) => h.uid === (enemy.intent as { origTargetId?: string }).origTargetId && h.hp > 0) ?? r.battle.heroes.find((h) => h.hp > 0);
+          if (target) { enemy.intent.targetId = target.uid; delete enemy.intent.origTargetId; }
+        }
+      }
+    }
+    return r;
   } catch {
     return null;
   }

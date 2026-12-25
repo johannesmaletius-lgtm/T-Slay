@@ -11,7 +11,7 @@ export type StatusId = 'marked' | 'wound' | 'jam';
 
 export type Effect =
   | { type: 'removeBlock'; amount: number }
-  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean }
+  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean; shieldSpend?: number; execute?: number }
   /** Eigener Block wandert zum Ziel, höchstens so viel, wie da ist. Auf sich selbst geschieht nichts. */
   | { type: 'transferBlock'; amount: number }
   /** Das Ziel bekommt zu Beginn der nächsten Runde einmal Block. Mehrfach zählt nur der höchste Wert. */
@@ -27,7 +27,9 @@ export type Effect =
   | { type: 'cleanse'; count: number }
   | { type: 'reduceIntentDamage'; amount: number; sweepAmount?: number; stripRider?: boolean }
   | { type: 'redirectIntent'; targetRule: string; blockBonus: number }
-  | { type: 'reflectIntent' }
+  | { type: 'corrode'; amount: number; to?: 'all-enemies' }
+  | { type: 'renew'; amount: number }
+  | { type: 'rally'; amount: number }
   | { type: 'reduceCooldown'; amount: number };
 
 export interface SkillDef {

@@ -25,7 +25,8 @@
             {
               "type": "damage",
               "amount": 5,
-              "direct": true
+              "direct": true,
+              "shieldSpend": 2
             }
           ]
         },
@@ -107,7 +108,8 @@
             {
               "type": "damage",
               "amount": 11,
-              "direct": true
+              "direct": true,
+              "execute": 3
             }
           ]
         }
@@ -144,6 +146,9 @@
             {
               "type": "reduceIntentDamage",
               "amount": 5
+            },
+            {
+              "type": "foresee"
             }
           ]
         },
@@ -181,6 +186,11 @@
               "type": "damage",
               "amount": 4,
               "direct": true
+            },
+            {
+              "type": "block",
+              "amount": 3,
+              "to": "lowest-ally"
             }
           ]
         },

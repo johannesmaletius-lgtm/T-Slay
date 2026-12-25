@@ -30,7 +30,7 @@ const YELLOW = { from: 42, to: 56, sat: 0.6, val: 0.6 };
 /** Die Figuren aus P10 und P14 tragen mattes Gold, sonst gingen ihre Fraktionszeichen verloren. */
 const GOLD = { from: 27, to: 58, sat: 0.35, val: 0.42 };
 const ACCENT = {
-  ...Object.fromEntries(['hafenbastion', 'nebelschleuser', 'siegelwache', 'duenenlaeufer', 'salzsammler', 'sandglasmotte', 'druckmeister', 'vollstreckerin', 'relaiswaechter', 'musterleser', 'samenhueterin', 'flutlotsin', 'vordenker', 'wurzelmutter', 'bluetenmotte'].map((id) => [id, GOLD])),
+  ...Object.fromEntries(['hafenbastion', 'nebelschleuser', 'siegelwache', 'duenenlaeufer', 'salzsammler', 'sandglasmotte', 'druckmeister', 'vollstreckerin', 'relaiswaechter', 'musterleser', 'samenhueterin', 'flutlotsin', 'vordenker', 'wurzelmutter', 'bluetenmotte', 'spiegelspaeher', 'spiegelrichterin'].map((id) => [id, GOLD])),
   rovan: { from: 28.4, to: 40, sat: 0.5, val: 0.58 },
   // Hüter: Strahlenkranz, Wasser, Torbogen und Kristalle leuchten, Gesichter bleiben Tinte und Knochen.
   auren: { from: 28.4, to: 44, sat: 0.6, val: 0.6 },
@@ -206,7 +206,8 @@ if (fail.length) { console.error(fail.join('\n')); process.exit(1); }
 
 // ---------- Ausgabe ----------
 
-await rm(OUT, { recursive: true, force: true });
+// Die Klänge unter audio/ kommen nicht aus design-assets und bleiben liegen.
+for (const dir of await readdir(OUT).catch(() => [])) if (dir !== 'audio') await rm(join(OUT, dir), { recursive: true, force: true });
 const out = {}, r1 = (n) => Math.round(n * 10) / 10;
 const jobs = Object.values(all).map(async (a) => {
   const [kind, name, part] = a.id.split('/');

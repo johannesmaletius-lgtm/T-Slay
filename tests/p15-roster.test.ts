@@ -76,15 +76,15 @@ describe('Acht Helden, achtzig Techniken', () => {
 describe('Texte zu den neuen Techniken', () => {
   test('beim Konter steht, wer zurückschlägt', () => {
     expect(describeSkill(skillById['kael_standhalten']!)).toBe('6 Block. Bricht ein Angriff ihn, trifft Kael danach einmal mit +4.');
-    expect(describeSkill(skillById['ilyan_schutzgewebe']!)).toBe('6 Block. Bricht ein Angriff ihn, trifft Ilyan danach einmal mit +3.');
+    expect(describeSkill(skillById['ilyan_schutzgewebe']!)).toBe('Verschiebt bis zu 4 eigenen Block auf einen anderen Helden. 5 Block.');
   });
   test('indirekter Schaden sagt, was mit der Marke passiert', () => {
-    expect(describeSkill(skillById['rask_schlacke']!)).toBe('5 Schaden an allen Gegnern. Indirekt: Eine Marke wirkt nicht und bleibt.');
+    expect(describeSkill(skillById['rask_schlacke']!)).toBe('3 Schaden an allen Gegnern. Indirekt: Eine Marke wirkt nicht und bleibt. +1 Ätzung an allen Gegnern. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).');
     // Und genau das tut er auch.
     const s = fight(['rask', 'nyra', 'zahir', 'talia']);
     s.enemies.forEach((e) => { e.marked = true; e.block = 0; });
     const r = play(s, 'rask_schlacke', 'e0');
-    expect(r.state.enemies.map((e) => [e.maxHp - e.hp, e.marked])).toEqual([[5, true], [5, true]]);
+    expect(r.state.enemies.map((e) => [e.maxHp - e.hp, e.marked])).toEqual([[3, true], [3, true]]);
   });
   test('eigener Block und Block für den Schwächsten werden unterschieden', () => {
     const c = (id: string, v: 'a' | 'b') => skillChanges(skillById[id]!, resolveSkill(id, { [id]: v })!).map((x) => x.text);
@@ -105,8 +105,8 @@ describe('Balance der vier Neuen', () => {
   });
   test('Rasks indirekter Schaden wiegt auf, dass keine Marke ihn verstärkt', () => {
     const s = fight(['rask', 'nyra', 'zahir', 'talia']); s.enemies[0]!.block = 3;
-    expect(play(s, 'rask_aetzkeil', 'e0').state.enemies[0]).toMatchObject({ hp: 994, block: 0 });
-    expect(play(play(s, 'rask_aetzkeil', 'e0').state, 'rask_aetzspur', 'e0').state.enemies[0]).toMatchObject({ hp: 990, marked: true });
+    expect(play(s, 'rask_aetzkeil', 'e0').state.enemies[0]).toMatchObject({ hp: 996, block: 0 });
+    expect(play(play(s, 'rask_aetzkeil', 'e0').state, 'rask_aetzspur', 'e0').state.enemies[0]).toMatchObject({ hp: 993, marked: true });
   });
   test('keine Alternative ist in allem schlechter als die Technik, die sie ersetzt', () => {
     const flat = (id: string) => Object.fromEntries(skillById[id]!.effects.flatMap((e) => Object.entries(e).filter(([, v]) => typeof v === 'number').map(([k, v]) => [`${e.type}/${'to' in e ? e.to : ''}/${k}`, v as number])));
@@ -139,7 +139,7 @@ describe('Zusammenspiel über Fraktionen hinweg', () => {
     let s = fight(['sera', 'talia', 'kael', 'nyra']);
     Object.assign(hero(s, 'nyra'), { hp: 18, wound: 2, jam: true });
     s = play(s, 'talia_heilkranz', 'nyra').state;
-    expect(hero(s, 'nyra')).toMatchObject({ hp: 27, wound: 0, jam: true });
+    expect(hero(s, 'nyra')).toMatchObject({ hp: 25, wound: 0, jam: true });
     expect(hero(play(s, 'sera_clean', 'nyra').state, 'nyra').jam).toBe(false);
   });
   test('Vorahnung gehört nur Veyr, das zeigt der Kampf auch nur bei Veyr an', () => {

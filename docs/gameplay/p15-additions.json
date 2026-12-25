@@ -65,18 +65,18 @@
           "target": "living-ally",
           "effects": [
             {
-              "type": "block",
-              "amount": 6
+              "type": "transferBlock",
+              "amount": 4
             },
             {
-              "type": "brace",
-              "amount": 3
+              "type": "block",
+              "amount": 5
             }
           ]
         },
         {
           "id": "ilyan_geflecht",
-          "name": "Geflecht",
+          "name": "Schichtgewebe",
           "cost": 2,
           "cooldown": 2,
           "target": "all-living-allies",
@@ -86,9 +86,8 @@
               "amount": 3
             },
             {
-              "type": "block",
-              "amount": 2,
-              "to": "self"
+              "type": "nextBlock",
+              "amount": 2
             }
           ]
         }
@@ -115,8 +114,12 @@
             },
             {
               "type": "damage",
-              "amount": 6,
+              "amount": 4,
               "direct": false
+            },
+            {
+              "type": "corrode",
+              "amount": 2
             }
           ]
         },
@@ -129,13 +132,17 @@
           "effects": [
             {
               "type": "damage",
-              "amount": 4,
+              "amount": 3,
               "direct": false
             },
             {
               "type": "status",
               "statusId": "marked",
               "stacks": 1
+            },
+            {
+              "type": "corrode",
+              "amount": 2
             }
           ]
         },
@@ -148,8 +155,13 @@
           "effects": [
             {
               "type": "damage",
-              "amount": 5,
+              "amount": 3,
               "direct": false,
+              "to": "all-enemies"
+            },
+            {
+              "type": "corrode",
+              "amount": 1,
               "to": "all-enemies"
             }
           ]
@@ -209,8 +221,12 @@
           "effects": [
             {
               "type": "heal",
-              "amount": 7,
+              "amount": 5,
               "afflicted": 2
+            },
+            {
+              "type": "renew",
+              "amount": 5
             },
             {
               "type": "cleanse",
@@ -246,16 +262,18 @@
         },
         {
           "id": "zahir_gegenbefehl",
-          "name": "Gegenbefehl",
+          "name": "Kampfbefehl",
           "cost": 1,
           "cooldown": 1,
-          "target": "enemy-with-direct-attack-intent",
+          "target": "living-ally",
           "effects": [
             {
-              "type": "reduceIntentDamage",
-              "amount": 5,
-              "sweepAmount": 3,
-              "stripRider": true
+              "type": "rally",
+              "amount": 6
+            },
+            {
+              "type": "block",
+              "amount": 3
             }
           ]
         },
@@ -282,19 +300,20 @@
   "newAlternatives": [
     {
       "id": "kael_schildraeumer",
-      "name": "Schildräumer",
+      "name": "Schildramme",
       "cost": 1,
       "cooldown": 1,
       "target": "living-enemy",
       "effects": [
         {
           "type": "removeBlock",
-          "amount": 8
+          "amount": 5
         },
         {
           "type": "damage",
           "amount": 3,
-          "direct": true
+          "direct": true,
+          "shieldSpend": 4
         }
       ],
       "hero": "kael",
@@ -421,19 +440,16 @@
     },
     {
       "id": "nyra_tiefschnitt",
-      "name": "Tiefschnitt",
+      "name": "Hetzschnitt",
       "cost": 1,
       "cooldown": 0,
       "target": "living-enemy",
       "effects": [
         {
-          "type": "removeBlock",
-          "amount": 4
-        },
-        {
           "type": "damage",
-          "amount": 4,
-          "direct": true
+          "amount": 5,
+          "direct": true,
+          "execute": 4
         }
       ],
       "hero": "nyra",
@@ -659,7 +675,7 @@
     },
     {
       "id": "sera_quellspiegel",
-      "name": "Quellspiegel",
+      "name": "Druckreserve",
       "cost": 2,
       "cooldown": 2,
       "target": "living-enemy",
@@ -1000,14 +1016,13 @@
       "effects": [
         {
           "type": "damage",
-          "amount": 3,
+          "amount": 2,
           "direct": false,
           "to": "all-enemies"
         },
         {
-          "type": "status",
-          "statusId": "marked",
-          "stacks": 1,
+          "type": "corrode",
+          "amount": 3,
           "to": "all-enemies"
         }
       ],
@@ -1135,7 +1150,7 @@
     },
     {
       "id": "talia_balsam",
-      "name": "Balsam",
+      "name": "Keimbalsam",
       "cost": 1,
       "cooldown": 0,
       "target": "living-ally",
@@ -1144,6 +1159,10 @@
           "type": "heal",
           "amount": 3,
           "afflicted": 1
+        },
+        {
+          "type": "renew",
+          "amount": 3
         }
       ],
       "maxUsesPerBattle": 1,
@@ -1158,12 +1177,12 @@
       "target": "living-ally",
       "effects": [
         {
-          "type": "heal",
-          "amount": 5
+          "type": "block",
+          "amount": 4
         },
         {
-          "type": "block",
-          "amount": 3
+          "type": "renew",
+          "amount": 8
         }
       ],
       "maxUsesPerBattle": 1,
@@ -1251,12 +1270,11 @@
       "name": "Keilruf",
       "cost": 1,
       "cooldown": 0,
-      "target": "enemy-with-direct-attack-intent",
+      "target": "living-ally",
       "effects": [
         {
-          "type": "reduceIntentDamage",
-          "amount": 3,
-          "sweepAmount": 1
+          "type": "rally",
+          "amount": 4
         }
       ],
       "hero": "zahir",
@@ -1280,13 +1298,18 @@
     },
     {
       "id": "zahir_spiegelurteil",
-      "name": "Spiegelurteil",
+      "name": "Schlachtruf",
       "cost": 2,
-      "cooldown": 3,
-      "target": "enemy-with-single-target-attack-intent",
+      "cooldown": 2,
+      "target": "living-ally",
       "effects": [
         {
-          "type": "reflectIntent"
+          "type": "rally",
+          "amount": 7
+        },
+        {
+          "type": "reduceCooldown",
+          "amount": 1
         }
       ],
       "maxUsesPerBattle": 1,
@@ -1299,18 +1322,19 @@
       "id": "kael_schildraeumer_a",
       "skillId": "kael_schildraeumer",
       "variant": "a",
-      "name": "Schildräumer · Meisterschaft",
-      "text": "+2 Block entfernt",
+      "name": "Schildramme · Meisterschaft",
+      "text": "Entfernt 7 Block, setzt bis zu 4 eigenen Block als Zusatzschaden ein",
       "patch": {
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 10
+            "amount": 7
           },
           {
             "type": "damage",
             "amount": 3,
-            "direct": true
+            "direct": true,
+            "shieldSpend": 4
           }
         ]
       }
@@ -1319,18 +1343,19 @@
       "id": "kael_schildraeumer_b",
       "skillId": "kael_schildraeumer",
       "variant": "b",
-      "name": "Schildräumer · Verfeinerung",
-      "text": "+2 Schaden",
+      "name": "Schildramme · Verfeinerung",
+      "text": "5 Schaden, setzt bis zu 4 eigenen Block als Zusatzschaden ein",
       "patch": {
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 8
+            "amount": 5
           },
           {
             "type": "damage",
             "amount": 5,
-            "direct": true
+            "direct": true,
+            "shieldSpend": 4
           }
         ]
       }
@@ -1563,18 +1588,15 @@
       "id": "nyra_tiefschnitt_a",
       "skillId": "nyra_tiefschnitt",
       "variant": "a",
-      "name": "Tiefschnitt · Meisterschaft",
-      "text": "+2 Block entfernt",
+      "name": "Hetzschnitt · Meisterschaft",
+      "text": "7 Schaden, gegen Ziele bei höchstens einem Drittel LP zusätzlich 4",
       "patch": {
         "effects": [
           {
-            "type": "removeBlock",
-            "amount": 6
-          },
-          {
             "type": "damage",
-            "amount": 4,
-            "direct": true
+            "amount": 7,
+            "direct": true,
+            "execute": 4
           }
         ]
       }
@@ -1583,18 +1605,15 @@
       "id": "nyra_tiefschnitt_b",
       "skillId": "nyra_tiefschnitt",
       "variant": "b",
-      "name": "Tiefschnitt · Verfeinerung",
-      "text": "+2 Schaden",
+      "name": "Hetzschnitt · Verfeinerung",
+      "text": "Gegen Ziele bei höchstens einem Drittel LP zusätzlich 7 Schaden",
       "patch": {
         "effects": [
           {
-            "type": "removeBlock",
-            "amount": 4
-          },
-          {
             "type": "damage",
-            "amount": 6,
-            "direct": true
+            "amount": 5,
+            "direct": true,
+            "execute": 7
           }
         ]
       }
@@ -1984,7 +2003,7 @@
       "id": "sera_quellspiegel_a",
       "skillId": "sera_quellspiegel",
       "variant": "a",
-      "name": "Quellspiegel · Meisterschaft",
+      "name": "Druckreserve · Meisterschaft",
       "text": "+2 Schaden",
       "patch": {
         "effects": [
@@ -2004,7 +2023,7 @@
       "id": "sera_quellspiegel_b",
       "skillId": "sera_quellspiegel",
       "variant": "b",
-      "name": "Quellspiegel · Verfeinerung",
+      "name": "Druckreserve · Verfeinerung",
       "text": "Zweimal je Kampf einsetzbar",
       "patch": {
         "maxUsesPerBattle": 2
@@ -2178,16 +2197,16 @@
       "skillId": "ilyan_schutzgewebe",
       "variant": "a",
       "name": "Schutzgewebe · Meisterschaft",
-      "text": "+3 Block",
+      "text": "Bis zu 6 eigenen Block weitergeben, danach 6 Block",
       "patch": {
         "effects": [
           {
-            "type": "block",
-            "amount": 9
+            "type": "transferBlock",
+            "amount": 6
           },
           {
-            "type": "brace",
-            "amount": 3
+            "type": "block",
+            "amount": 6
           }
         ]
       }
@@ -2197,17 +2216,26 @@
       "skillId": "ilyan_schutzgewebe",
       "variant": "b",
       "name": "Schutzgewebe · Verfeinerung",
-      "text": "Jede Runde bereit",
+      "text": "Bis zu 4 eigenen Block weitergeben, danach 8 Block",
       "patch": {
-        "cooldown": 0
+        "effects": [
+          {
+            "type": "transferBlock",
+            "amount": 4
+          },
+          {
+            "type": "block",
+            "amount": 8
+          }
+        ]
       }
     },
     {
       "id": "ilyan_geflecht_a",
       "skillId": "ilyan_geflecht",
       "variant": "a",
-      "name": "Geflecht · Meisterschaft",
-      "text": "+1 Block für alle",
+      "name": "Schichtgewebe · Meisterschaft",
+      "text": "Alle erhalten 4 Block, nächste Runde 2",
       "patch": {
         "effects": [
           {
@@ -2215,9 +2243,8 @@
             "amount": 4
           },
           {
-            "type": "block",
-            "amount": 2,
-            "to": "self"
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -2226,10 +2253,19 @@
       "id": "ilyan_geflecht_b",
       "skillId": "ilyan_geflecht",
       "variant": "b",
-      "name": "Geflecht · Verfeinerung",
-      "text": "−1 Runde Pause",
+      "name": "Schichtgewebe · Verfeinerung",
+      "text": "Alle erhalten 3 Block, nächste Runde 4",
       "patch": {
-        "cooldown": 1
+        "effects": [
+          {
+            "type": "block",
+            "amount": 3
+          },
+          {
+            "type": "nextBlock",
+            "amount": 4
+          }
+        ]
       }
     },
     {
@@ -2523,17 +2559,21 @@
       "skillId": "rask_aetzkeil",
       "variant": "a",
       "name": "Ätzkeil · Meisterschaft",
-      "text": "+3 Block entfernt",
+      "text": "Entfernt 5 Block, 4 Schaden und 2 Ätzung",
       "patch": {
         "effects": [
           {
             "type": "removeBlock",
-            "amount": 6
+            "amount": 5
           },
           {
             "type": "damage",
-            "amount": 6,
+            "amount": 4,
             "direct": false
+          },
+          {
+            "type": "corrode",
+            "amount": 2
           }
         ]
       }
@@ -2543,7 +2583,7 @@
       "skillId": "rask_aetzkeil",
       "variant": "b",
       "name": "Ätzkeil · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "Entfernt 3 Block, 4 Schaden und 3 Ätzung",
       "patch": {
         "effects": [
           {
@@ -2552,13 +2592,12 @@
           },
           {
             "type": "damage",
-            "amount": 6,
+            "amount": 4,
             "direct": false
           },
           {
-            "type": "block",
-            "amount": 3,
-            "to": "self"
+            "type": "corrode",
+            "amount": 3
           }
         ]
       }
@@ -2568,28 +2607,7 @@
       "skillId": "rask_aetzspur",
       "variant": "a",
       "name": "Ätzspur · Meisterschaft",
-      "text": "+2 Schaden",
-      "patch": {
-        "effects": [
-          {
-            "type": "damage",
-            "amount": 6,
-            "direct": false
-          },
-          {
-            "type": "status",
-            "statusId": "marked",
-            "stacks": 1
-          }
-        ]
-      }
-    },
-    {
-      "id": "rask_aetzspur_b",
-      "skillId": "rask_aetzspur",
-      "variant": "b",
-      "name": "Ätzspur · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "4 Schaden, Marke und 2 Ätzung",
       "patch": {
         "effects": [
           {
@@ -2603,9 +2621,33 @@
             "stacks": 1
           },
           {
-            "type": "block",
+            "type": "corrode",
+            "amount": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzspur_b",
+      "skillId": "rask_aetzspur",
+      "variant": "b",
+      "name": "Ätzspur · Verfeinerung",
+      "text": "3 Schaden, Marke und 3 Ätzung",
+      "patch": {
+        "effects": [
+          {
+            "type": "damage",
             "amount": 3,
-            "to": "self"
+            "direct": false
+          },
+          {
+            "type": "status",
+            "statusId": "marked",
+            "stacks": 1
+          },
+          {
+            "type": "corrode",
+            "amount": 3
           }
         ]
       }
@@ -2615,13 +2657,18 @@
       "skillId": "rask_schlacke",
       "variant": "a",
       "name": "Schlackefächer · Meisterschaft",
-      "text": "+1 Schaden",
+      "text": "4 Schaden und 1 Ätzung an allen",
       "patch": {
         "effects": [
           {
             "type": "damage",
-            "amount": 6,
+            "amount": 4,
             "direct": false,
+            "to": "all-enemies"
+          },
+          {
+            "type": "corrode",
+            "amount": 1,
             "to": "all-enemies"
           }
         ]
@@ -2632,19 +2679,19 @@
       "skillId": "rask_schlacke",
       "variant": "b",
       "name": "Schlackefächer · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "3 Schaden und 2 Ätzung an allen",
       "patch": {
         "effects": [
           {
             "type": "damage",
-            "amount": 5,
+            "amount": 3,
             "direct": false,
             "to": "all-enemies"
           },
           {
-            "type": "block",
-            "amount": 3,
-            "to": "self"
+            "type": "corrode",
+            "amount": 2,
+            "to": "all-enemies"
           }
         ]
       }
@@ -2877,19 +2924,18 @@
       "skillId": "rask_aetzregen",
       "variant": "a",
       "name": "Ätzregen · Meisterschaft",
-      "text": "+1 Schaden",
+      "text": "3 Schaden und 3 Ätzung an allen",
       "patch": {
         "effects": [
           {
             "type": "damage",
-            "amount": 4,
+            "amount": 3,
             "direct": false,
             "to": "all-enemies"
           },
           {
-            "type": "status",
-            "statusId": "marked",
-            "stacks": 1,
+            "type": "corrode",
+            "amount": 3,
             "to": "all-enemies"
           }
         ]
@@ -2900,27 +2946,9 @@
       "skillId": "rask_aetzregen",
       "variant": "b",
       "name": "Ätzregen · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "Nur 2 Runden Pause",
       "patch": {
-        "effects": [
-          {
-            "type": "damage",
-            "amount": 3,
-            "direct": false,
-            "to": "all-enemies"
-          },
-          {
-            "type": "status",
-            "statusId": "marked",
-            "stacks": 1,
-            "to": "all-enemies"
-          },
-          {
-            "type": "block",
-            "amount": 3,
-            "to": "self"
-          }
-        ]
+        "cooldown": 2
       }
     },
     {
@@ -3039,13 +3067,17 @@
       "skillId": "talia_heilkranz",
       "variant": "a",
       "name": "Heilkranz · Meisterschaft",
-      "text": "+3 Heilung",
+      "text": "8 LP sofort (+2 bei Zustand), 5 nächste Runde, reinigt",
       "patch": {
         "effects": [
           {
             "type": "heal",
-            "amount": 10,
+            "amount": 8,
             "afflicted": 2
+          },
+          {
+            "type": "renew",
+            "amount": 5
           },
           {
             "type": "cleanse",
@@ -3059,21 +3091,21 @@
       "skillId": "talia_heilkranz",
       "variant": "b",
       "name": "Heilkranz · Verfeinerung",
-      "text": "Neu: 3 Block",
+      "text": "5 LP sofort (+2 bei Zustand), 8 nächste Runde, reinigt",
       "patch": {
         "effects": [
           {
             "type": "heal",
-            "amount": 7,
+            "amount": 5,
             "afflicted": 2
+          },
+          {
+            "type": "renew",
+            "amount": 8
           },
           {
             "type": "cleanse",
             "count": 1
-          },
-          {
-            "type": "block",
-            "amount": 3
           }
         ]
       }
@@ -3263,14 +3295,18 @@
       "id": "talia_balsam_a",
       "skillId": "talia_balsam",
       "variant": "a",
-      "name": "Balsam · Meisterschaft",
-      "text": "+3 Heilung",
+      "name": "Keimbalsam · Meisterschaft",
+      "text": "5 LP sofort (+1 bei Zustand), 3 nächste Runde",
       "patch": {
         "effects": [
           {
             "type": "heal",
-            "amount": 6,
+            "amount": 5,
             "afflicted": 1
+          },
+          {
+            "type": "renew",
+            "amount": 3
           }
         ]
       }
@@ -3279,8 +3315,8 @@
       "id": "talia_balsam_b",
       "skillId": "talia_balsam",
       "variant": "b",
-      "name": "Balsam · Verfeinerung",
-      "text": "Neu: 3 Block",
+      "name": "Keimbalsam · Verfeinerung",
+      "text": "3 LP sofort (+1 bei Zustand), 5 nächste Runde",
       "patch": {
         "effects": [
           {
@@ -3289,8 +3325,8 @@
             "afflicted": 1
           },
           {
-            "type": "block",
-            "amount": 3
+            "type": "renew",
+            "amount": 5
           }
         ]
       }
@@ -3300,16 +3336,16 @@
       "skillId": "talia_wurzeltrank",
       "variant": "a",
       "name": "Wurzeltrank · Meisterschaft",
-      "text": "+3 Heilung",
+      "text": "7 Block und 8 LP nächste Runde",
       "patch": {
         "effects": [
           {
-            "type": "heal",
-            "amount": 8
+            "type": "block",
+            "amount": 7
           },
           {
-            "type": "block",
-            "amount": 3
+            "type": "renew",
+            "amount": 8
           }
         ]
       }
@@ -3319,16 +3355,16 @@
       "skillId": "talia_wurzeltrank",
       "variant": "b",
       "name": "Wurzeltrank · Verfeinerung",
-      "text": "+3 Block",
+      "text": "4 Block und 11 LP nächste Runde",
       "patch": {
         "effects": [
           {
-            "type": "heal",
-            "amount": 5
+            "type": "block",
+            "amount": 4
           },
           {
-            "type": "block",
-            "amount": 6
+            "type": "renew",
+            "amount": 11
           }
         ]
       }
@@ -3376,15 +3412,17 @@
       "id": "zahir_gegenbefehl_a",
       "skillId": "zahir_gegenbefehl",
       "variant": "a",
-      "name": "Gegenbefehl · Meisterschaft",
-      "text": "+2 gegen Angriffe · +1 gegen Flächen",
+      "name": "Kampfbefehl · Meisterschaft",
+      "text": "Der nächste direkte Treffer des Ziels erhält +9, dazu 3 Block",
       "patch": {
         "effects": [
           {
-            "type": "reduceIntentDamage",
-            "amount": 7,
-            "sweepAmount": 4,
-            "stripRider": true
+            "type": "rally",
+            "amount": 9
+          },
+          {
+            "type": "block",
+            "amount": 3
           }
         ]
       }
@@ -3393,20 +3431,17 @@
       "id": "zahir_gegenbefehl_b",
       "skillId": "zahir_gegenbefehl",
       "variant": "b",
-      "name": "Gegenbefehl · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "name": "Kampfbefehl · Verfeinerung",
+      "text": "Der nächste direkte Treffer des Ziels erhält +6, dazu 6 Block",
       "patch": {
         "effects": [
           {
-            "type": "reduceIntentDamage",
-            "amount": 5,
-            "sweepAmount": 3,
-            "stripRider": true
+            "type": "rally",
+            "amount": 6
           },
           {
             "type": "block",
-            "amount": 3,
-            "to": "self"
+            "amount": 6
           }
         ]
       }
@@ -3607,13 +3642,12 @@
       "skillId": "zahir_keilruf",
       "variant": "a",
       "name": "Keilruf · Meisterschaft",
-      "text": "+2 gegen Angriffe · +1 gegen Flächen",
+      "text": "Nächster direkter Treffer des Ziels +6",
       "patch": {
         "effects": [
           {
-            "type": "reduceIntentDamage",
-            "amount": 5,
-            "sweepAmount": 2
+            "type": "rally",
+            "amount": 6
           }
         ]
       }
@@ -3623,18 +3657,16 @@
       "skillId": "zahir_keilruf",
       "variant": "b",
       "name": "Keilruf · Verfeinerung",
-      "text": "Neu: Selbst 3 Block",
+      "text": "Nächster direkter Treffer +4, dazu 3 Block",
       "patch": {
         "effects": [
           {
-            "type": "reduceIntentDamage",
-            "amount": 3,
-            "sweepAmount": 1
+            "type": "rally",
+            "amount": 4
           },
           {
             "type": "block",
-            "amount": 3,
-            "to": "self"
+            "amount": 3
           }
         ]
       }
@@ -3680,8 +3712,8 @@
       "id": "zahir_spiegelurteil_a",
       "skillId": "zahir_spiegelurteil",
       "variant": "a",
-      "name": "Spiegelurteil · Meisterschaft",
-      "text": "−1 Energie",
+      "name": "Schlachtruf · Meisterschaft",
+      "text": "Kostet nur 1 Energie",
       "patch": {
         "cost": 1
       }
@@ -3690,17 +3722,17 @@
       "id": "zahir_spiegelurteil_b",
       "skillId": "zahir_spiegelurteil",
       "variant": "b",
-      "name": "Spiegelurteil · Verfeinerung",
-      "text": "Neu: Selbst 4 Block",
+      "name": "Schlachtruf · Verfeinerung",
+      "text": "Nächster direkter Treffer +9, Pausen −1",
       "patch": {
         "effects": [
           {
-            "type": "reflectIntent"
+            "type": "rally",
+            "amount": 9
           },
           {
-            "type": "block",
-            "amount": 4,
-            "to": "self"
+            "type": "reduceCooldown",
+            "amount": 1
           }
         ]
       }

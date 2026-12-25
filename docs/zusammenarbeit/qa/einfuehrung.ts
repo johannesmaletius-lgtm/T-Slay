@@ -103,7 +103,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
 
   // ---------- Mitten im Run aus der Pause ----------
   const fromPause = async () => {
-  const text = serializeRun(saved), done = JSON.stringify({ runs: 3, wins: 1, unlocked: 1, tutorialDone: true, sound: false, fast: true, motion: false, illustrated: true, best: 0, met: [] });
+  const text = serializeRun(saved), done = JSON.stringify({ runs: 3, wins: 1, unlocked: 1, tutorialDone: true, sound: false, music: true, fast: true, motion: false, illustrated: true, best: 0, met: [] });
   const q = await page({ 'tslay.run': text, 'tslay.meta': done });
   await press(q, 'text=Weiterspielen'); await q.waitForTimeout(450);
   await press(q, '[aria-label="Pause und Einstellungen"]'); await press(q, '.sheet >> text=Einführung'); await q.waitForTimeout(400);

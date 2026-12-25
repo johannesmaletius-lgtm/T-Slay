@@ -304,6 +304,15 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'nextBlock' });
     gainBlock(ev, h, later);
   }
+  for (const h of alive(s.heroes)) {
+    const key = RENEW + h.uid, n = s.flags[key] ?? 0;
+    if (!n) continue;
+    delete s.flags[key];
+    ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'renew' });
+    const amount = Math.min(n, h.maxHp - h.hp);
+    h.hp += amount;
+    if (amount) ev.push({ type: 'healed', targetId: h.uid, amount, hp: h.hp });
+  }
   if (s.flags['eidring']) {
     s.flags['eidring'] = 0;
     relicEvent(ev, 'eidring');
@@ -467,6 +476,10 @@ function pickHero(s: BattleState & HasRng, how: TargetPick): HeroUnit {
 
 /** Vermerk für Block, der erst in der nächsten Runde kommt, je Held. */
 export const NEXT_BLOCK = 'nextBlock:';
+export const CORRODE = 'corrode:';
+export const RENEW = 'renew:';
+export const RALLY = 'rally:';
+export const CORRODE_CAP = 5;
 
 function gainBlock(ev: BattleEvent[], u: Unit, amount: number): void {
   if (u.hp <= 0 || amount <= 0) return;
@@ -583,6 +596,10 @@ function rise(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
   e.maxHp = Math.ceil((e.maxHp * hp) / 100);
   Object.assign(e, { hp: e.maxHp, strength: e.strength + strength, block: 0, marked: false, lostThisRound: 0, step: 0, phase: 0, reborn: true });
   delete e.foreseen;
+  if (s.flags[CORRODE + e.uid]) {
+    delete s.flags[CORRODE + e.uid];
+    ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'corrode' });
+  }
   ev.push({ type: 'reborn', targetId: e.uid, hp: e.hp, maxHp: e.maxHp, strength: e.strength });
   setIntent(ev, e, { kind: 'rest' }, 'planned');
 }
@@ -604,6 +621,7 @@ function comesTrue(s: BattleState, ev: BattleEvent[]): void {
 
 function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): void {
   u.block = 0;
+  for (const key of [CORRODE, RENEW, RALLY, NEXT_BLOCK]) delete s.flags[key + u.uid];
   if (u.side === 'hero') {
     u.wound = 0;
     u.jam = false;
@@ -678,6 +696,17 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       for (const e of list) {
         if (e.hp <= 0 || s.phase !== 'player') continue;
         let raw = fx.amount;
+        if (fx.shieldSpend) {
+          const used = Math.min(actor.block, fx.shieldSpend);
+          actor.block -= used; raw += used;
+          if (used) ev.push({ type: 'blockRemoved', targetId: actor.uid, amount: used, block: actor.block });
+        }
+        if (fx.execute && e.hp * 3 <= e.maxHp) raw += fx.execute;
+        if (fx.direct && s.flags[RALLY + actor.uid]) {
+          raw += s.flags[RALLY + actor.uid]!;
+          delete s.flags[RALLY + actor.uid];
+          ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'rally' });
+        }
         if (fx.chain && e.hitBy?.some((id) => id !== actor.uid)) raw += fx.chain;
         if (fx.direct && actor.counter) {
           raw += actor.counter;
@@ -749,10 +778,12 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       return gainBlock(ev, target, amount);
     }
     case 'nextBlock': {
-      if (target?.side !== 'hero' || target.hp <= 0) return;
-      const at = NEXT_BLOCK + target.uid;
-      s.flags[at] = Math.max(s.flags[at] ?? 0, fx.amount);
-      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: 'nextBlock', value: s.flags[at]! });
+      const list = group ? alive(s.heroes) : target?.side === 'hero' && target.hp > 0 ? [target] : [];
+      for (const h of list) {
+        const at = NEXT_BLOCK + h.uid;
+        s.flags[at] = Math.max(s.flags[at] ?? 0, fx.amount);
+        ev.push({ type: 'statusApplied', targetId: h.uid, statusId: 'nextBlock', value: s.flags[at]! });
+      }
       return;
     }
     case 'heal': {
@@ -814,12 +845,21 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       gainBlock(ev, to, fx.blockBonus);
       return;
     }
-    case 'reflectIntent': {
-      if (target?.side !== 'enemy' || target.intent?.kind !== 'attack') return;
-      const others = alive(s.enemies).filter((e) => e.uid !== target.uid).sort((a, b) => a.hp - b.hp || a.slot - b.slot);
-      const { tracks: _tracks, ...it } = target.intent;
-      const wasHero = s.heroes.some((h) => h.uid === it.targetId);
-      setIntent(ev, target, { ...it, targetId: (others[0] ?? target).uid, origTargetId: wasHero ? it.targetId : it.origTargetId }, 'redirected');
+    case 'corrode': {
+      const list = fx.to === 'all-enemies' ? alive(s.enemies) : target?.side === 'enemy' && target.hp > 0 ? [target] : [];
+      for (const e of list) {
+        const key = CORRODE + e.uid;
+        s.flags[key] = Math.min(CORRODE_CAP, (s.flags[key] ?? 0) + fx.amount);
+        ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'corrode', value: s.flags[key]! });
+      }
+      return;
+    }
+    case 'renew':
+    case 'rally': {
+      if (target?.side !== 'hero' || target.hp <= 0) return;
+      const key = (fx.type === 'renew' ? RENEW : RALLY) + target.uid;
+      s.flags[key] = Math.max(s.flags[key] ?? 0, fx.amount);
+      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: fx.type, value: s.flags[key]! });
       return;
     }
     case 'reduceCooldown': {
@@ -1004,8 +1044,23 @@ export function endRound(state: BattleState): StepResult {
   if (has(s, 'taktgeber') && s.energy > 0) bonus += relicEvent(ev, 'taktgeber');
   if (has(s, 'doppelschluessel') && s.acted.length >= 4) bonus += relicEvent(ev, 'doppelschluessel');
   if (has(s, 'eidring') && s.acted.length >= 3) s.flags['eidring'] = 1;
-  for (const h of s.heroes) delete h.counter;
+  for (const h of s.heroes) {
+    delete h.counter;
+    if (s.flags[RALLY + h.uid]) {
+      delete s.flags[RALLY + h.uid]; ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'rally' });
+    }
+  }
   s.energy = 0;
+  for (const e of alive(s.enemies)) {
+    // Wer mit seinem Anführer abzieht, ist hier schon weg.
+    const key = CORRODE + e.uid, n = s.flags[key] ?? 0;
+    if (!n || e.hp <= 0) continue;
+    if (n === 1) { delete s.flags[key]; ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'corrode' }); }
+    else { s.flags[key] = n - 1; ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'corrode', value: n - 1 }); }
+    const lost = hurt(s, ev, 'rask', e, n, 'skill', false, true);
+    s.stats.damageByHero['rask'] = (s.stats.damageByHero['rask'] ?? 0) + lost;
+    if (s.phase !== 'player') return { state: s, events: ev };
+  }
   // Ab hier steht der Zuschlag fest: Was früher Zuschlagende am Ziel ändern, zählt nicht mehr.
   for (const e of alive(s.enemies)) {
     if (e.intent?.kind !== 'attack' || !e.intent.bonus) continue;
@@ -1139,7 +1194,9 @@ export interface Forecast {
 
 /** Was passiert, wenn der Spieler jetzt die Runde beendet. */
 export function forecast(s: BattleState): Record<string, Forecast> {
-  const n = endRound(s).state;
+  // Die Keimung heilt erst nach dem Angriff. Die Vorschau zeigt den Treffer, nicht die Summe aus beidem.
+  const flags = Object.fromEntries(Object.entries(s.flags).filter(([k]) => !k.startsWith(RENEW)));
+  const n = endRound({ ...s, flags }).state;
   const out: Record<string, Forecast> = {};
   for (const u of [...s.heroes, ...s.enemies]) {
     const hp = unitById(n, u.uid)!.hp;

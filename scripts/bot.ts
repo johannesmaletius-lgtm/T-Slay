@@ -1,5 +1,5 @@
 /** Einfache Spieler für Balance-Läufe. Kein Teil des Spiels. */
-import { alive, endRound, itemTargets, legalTargets, openSluice, resolveSkill, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
+import { CORRODE, alive, endRound, itemTargets, legalTargets, openSluice, resolveSkill, setFacing, skillInfo, skillsOf, useItem, useSkill } from '../src/core/battle';
 import { itemById } from '../src/content/items';
 import * as R from '../src/core/run';
 import type { Action, BattleState, EnemyDef, Flank } from '../src/core/types';
@@ -25,12 +25,15 @@ export function actions(s: BattleState): Step[] {
 /** Was nach dem ersten Fall noch kommt, zählt von Anfang an mit. Sonst ließe der Testspieler die erste Form lieber stehen. */
 const ahead = (r: EnemyDef['rebirth'], maxHp: number): number => (r ? (maxHp * r.hp * 0.75) / 100 + r.strength * 3 + 12 : 0);
 
+/** Ätzung wirkt in den nächsten Runden weiter: 3, dann 2, dann 1. Ganz sicher ist das nicht, deshalb etwas weniger als voller Schaden. */
+const pending = (n: number, hp: number): number => 0.6 * Math.min(hp, (n * (n + 1)) / 2);
+
 function value(s: BattleState): number {
   if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5 + (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6;
   if (s.phase === 'lost') return -10_000;
   let v = (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6 + (s.flags['vorahnung'] ?? 0) * 3;
   for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) + (h.counter ? 2 : 0) + Math.min(6, h.block) * 0.3 : -30;
-  for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0) + (e.reborn ? 0 : ahead(s.defs[e.uid]!.rebirth, e.maxHp));
+  for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 - (e.marked ? 3 : 0) + (e.reborn ? 0 : ahead(s.defs[e.uid]!.rebirth, e.maxHp)) - pending(s.flags[CORRODE + e.uid] ?? 0, e.hp);
   if (s.hypnosis) v -= s.hypnosis.damage * 0.5 + 4;
   // Was nur einmal je Kampf geht, soll nicht für Kleinigkeiten weg sein.
   for (const [id, x] of Object.entries(s.skills)) if (x.uses && resolveSkill(id, {})?.maxUsesPerBattle === 1) v -= 5 * x.uses;
@@ -115,9 +118,9 @@ export function playRun(seed: string, kind: BotKind, difficulty: number, onBattl
         if (r.reward!.item) r = R.takeItem(r, 0);
         if (r.reward!.mods) r = R.takeMod(r, pick(r.reward!.mods.length));
         if (!r.reward!.practiceSwap) while (r.reward!.boons.length && !r.reward!.boonTaken) {
-          const n = R.takeBoon(r, pick(r.reward!.boons.length));
-          if (n === r && r.reward!.boons.length === 1) break;
-          r = n;
+          // Nach der ersten von zwei Verbesserungen kann der Rest unmöglich sein, etwa die andere Fassung derselben Technik.
+          if (r.reward!.boons.every((_, i) => R.takeBoon(r, i) === r)) break;
+          r = R.takeBoon(r, pick(r.reward!.boons.length));
         }
         r = R.leaveReward(r);
         break;

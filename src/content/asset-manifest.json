@@ -446,7 +446,7 @@
   "colorPath": "enemy/spiegelrichterin/idle-01-color.webp",
   "dayPath": "enemy/spiegelrichterin/idle-01-day.webp",
   "inkPath": "enemy/spiegelrichterin/idle-01-ink.webp",
-  "w": 367.9,
+  "w": 347.1,
   "h": 475
  },
  "enemy/spiegelspaeher/idle-01": {
@@ -454,7 +454,7 @@
   "colorPath": "enemy/spiegelspaeher/idle-01-color.webp",
   "dayPath": "enemy/spiegelspaeher/idle-01-day.webp",
   "inkPath": "enemy/spiegelspaeher/idle-01-ink.webp",
-  "w": 351.1,
+  "w": 274.6,
   "h": 425
  },
  "enemy/stanzdrohne/idle-01": {

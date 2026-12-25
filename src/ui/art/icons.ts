@@ -126,6 +126,9 @@ const drawings: Record<string, string> = {
   summon: c(23, 17, 11) + p('M4 57C4 41 11 33 23 33S42 41 42 57Z') + p('M46 13H53V22H62V29H53V38H46V29H37V22H46Z', ACC),
   // Ein halber Schild gibt ab, ein Pfeil trägt es weiter. Beim späteren Block zählt ein Zeiger die Runde.
   transferBlock: p('M22 6L38 12V26H28V36H36C33 46 29 52 22 56C10 50 5 41 5 29V12Z') + p('M34 27H45V18L61 31L45 44V35H34Z', ACC),
+  corrode: p('M32 4L51 34Q57 54 32 58Q7 54 13 34Z', ACC) + l('M22 40L42 40M25 47L39 47', 4),
+  renew: p('M32 56V24Q10 10 8 24Q10 43 32 40Q54 37 56 10Q32 10 32 32Z', ACC),
+  rally: p('M6 38L32 10L58 38L49 47L32 29L15 47Z', ACC),
   nextBlock: p('M28 4L51 12V24A19 19 0 0 0 27 55C12 48 5 40 5 28V12Z') + ring(43, 43, 13, 6, ACC) + l('M43 35V44H50', 5, ACC),
   multiply: c(13, 32, 10) + l('M25 27L38 19M25 37L38 45', 5) + c(49, 15, 10, ACC) + c(49, 49, 10, ACC),
   hypnosis: l('M32 32a4.5 4.5 0 0 1 9 0a9.5 9.5 0 0 1 -19 0a14.5 14.5 0 0 1 29 0a19.5 19.5 0 0 1 -39 0a24.5 24.5 0 0 1 49 0', 5) + c(32, 32, 4.5, ACC),
@@ -263,7 +266,10 @@ function effectGlyph(fx: Effect): string {
     case 'status': return 'marked';
     case 'cleanse': return 'sera_clean';
     case 'reduceIntentDamage': return 'veyr_disrupt';
-    case 'redirectIntent': case 'reflectIntent': return 'veyr_redirect';
+    case 'redirectIntent': return 'veyr_redirect';
+    case 'corrode': return 'corrode';
+    case 'renew': return 'renew';
+    case 'rally': return 'rally';
     case 'reduceCooldown': return 'hourglass';
   }
 }

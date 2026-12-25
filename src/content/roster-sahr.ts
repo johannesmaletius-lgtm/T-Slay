@@ -27,8 +27,8 @@ export const sahrNewEnemies: EnemyDef[] = [
     scriptAlone: [{ kind: 'attack', damage: 13, rider: 'jam' }, { kind: 'block', amount: 8 }, { kind: 'attack', damage: 14 }],
   },
   {
-    id: 'spiegelspaeher', name: 'Spiegelspäher', tier: 'normal', maxHp: 30, startBlock: 2, look: 'musterleser',
-    line: 'Der Spiegelspäher beobachtet die Dünen mithilfe seiner kleinen optischen Ausrüstung. Er arbeitet meist zusammen mit einer Schleierwacht, deren Schutz ihm freie Sicht verschafft.',
+    id: 'spiegelspaeher', name: 'Fährtensucher', tier: 'normal', maxHp: 30, startBlock: 2, look: 'musterleser',
+    line: 'Der Fährtensucher liest aus Abdrücken im Sand, wer vor Stunden vorbeigezogen ist. Er arbeitet meist zusammen mit einer Schleierwacht, in deren Schatten er ungestört zielen kann.',
     script: [
       { kind: 'attack', damage: 12, pick: 'lowest', bonus: { when: 'partner', partnerId: 'schleierwacht', amount: 3 } },
       { kind: 'attack', damage: 16, pick: 'busiest', bonus: { when: 'partner', partnerId: 'schleierwacht', amount: 3 } },
@@ -60,8 +60,8 @@ export const sahrNewEnemies: EnemyDef[] = [
     ],
   },
   {
-    id: 'spiegelrichterin', name: 'Spiegelrichterin', tier: 'elite', maxHp: 98, startBlock: 6, look: 'vordenker',
-    line: 'Die Spiegelrichterin kennt die Ausbildung der Mutanten und trägt eine verspiegelte Schutzrüstung. Sie ist es gewohnt, ihre Gegner eine Weile zu beobachten, bevor sie selbst angreift.',
+    id: 'spiegelrichterin', name: 'Sandvogtin', tier: 'elite', maxHp: 98, startBlock: 6, look: 'vordenker',
+    line: 'Die Sandvogtin hat viele Mutanten im Kampf ausgebildet und trägt eine Rüstung aus gebranntem Ton. Sie beobachtet ihre Gegner eine Weile und merkt sich, wer immer gleich angreift.',
     reacts: { kind: 'parry', less: 4 },
     script: [
       { kind: 'block', amount: 10 },

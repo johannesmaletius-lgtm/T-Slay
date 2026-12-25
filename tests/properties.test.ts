@@ -107,7 +107,8 @@ describe('Dauerlauf mit Zufallszügen', () => {
   }, 20000);
   test('jeder Zwischenstand echter Runs übersteht Speichern und Laden', () => {
     const seen = new Set<string>();
-    for (let i = 0; i < 12; i++) playRun(`save-${i}`, 'mittel', 0, undefined, (r) => {
+    // Gestaffelte Schwierigkeit, damit gewonnene und verlorene Läufe dabei sind.
+    for (let i = 0; i < 12; i++) playRun(`save-${i}`, 'mittel', i % 6, undefined, (r) => {
       seen.add(r.screen);
       expect(loadRun(serializeRun(r))).toEqual(r);
     });

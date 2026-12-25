@@ -1,6 +1,6 @@
 /** Helden zum Aussuchen und Nachlesen: Gesichterleiste und die drei Plätze eines Helden. */
 import { alternatives } from '../content/alternatives';
-import { heroById, skillById } from '../content/heroes';
+import { heroById, heroIdentity, skillById } from '../content/heroes';
 import { heroLore } from '../content/story';
 import { modById } from '../content/mods';
 import { upgrades } from '../content/upgrades';
@@ -36,7 +36,7 @@ export function heroPage(id: string, r: R.RunState | null): HTMLElement {
     return row;
   };
   return h('article.hero-page', { 'data-hero-page': id }, figureEl(id),
-    h('div.hero-head', h('h2.huge', x.displayName), h('p.sub', `${x.role} · ${run?.maxHp[id] ?? x.maxHp} LP`), factionBadge(id, true), h('details.hero-background', h('summary', 'Herkunft und Geschichte'), h('p', heroLore[id] ?? ''))),
+    h('div.hero-head', h('h2.huge', x.displayName), h('p.sub', `${x.role} · ${run?.maxHp[id] ?? x.maxHp} LP`), factionBadge(id, true), h('p.sub.identity', heroIdentity[id]), h('details.hero-background', h('summary', 'Herkunft und Geschichte'), h('p', heroLore[id] ?? ''))),
     h('div.slots', ...x.skills.map((base, i) => {
       const ids = slotOptions(base.id), equippedId = run ? ids.find((s) => R.equipped(run, s)) : undefined;
       // The actual equipped version is always the reference at the top, even after repeated swaps.

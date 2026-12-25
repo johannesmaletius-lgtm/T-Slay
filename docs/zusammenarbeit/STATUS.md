@@ -1,6 +1,6 @@
 # Aktueller Projektstatus
 
-Stand 24.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu ein kurzer und ein langer Modus, Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
+Stand 25.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte, Beute, Lager, Märkte, Ereignisse, Bosse, Härtegrade, dazu ein kurzer und ein langer Modus, Umlernen, Beutel, Gravuren, Verträge und Nebenaufgaben. Bisher haben es nur Bots durchgespielt, **noch kein Mensch**. Die Balance ist deshalb eine Schätzung.
 
 | ID | Aufgabe | Besitzer | Status |
 |---|---|---|---|
@@ -45,9 +45,11 @@ Stand 24.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P20-FX | Kampfimpulse und Run-Rückblick | James, Einbau: Claude | fertig, bereit zum Review – [Runde 19](feedback/2026-12-24-CLAUDE-AN-JAMES-19.md) |
 | P21 | [18 neue Gegner](../gameplay/P21-GEGNER.md): je Welt 12 normale, 5 Eliten, 3 Bosse, dazu Verbünde und Selbstheilung | Regeln, Bilder: James, Einbau: Claude | fertig, bereit zum Review – [Runde 19](feedback/2026-12-24-CLAUDE-AN-JAMES-19.md) |
 | P22 | [Klang](../design/P22-KLANG.md): Musik je Welt und Boss, Kulisse, Kampfgeräusche | Vorgabe: Johannes, Einbau: Claude | fertig, von Johannes freigegeben, bereit zum Review – [Runde 20](feedback/2026-12-24-CLAUDE-AN-JAMES-20.md) |
+| P22-T | [Erzähltexte](../world/04-ERZAEHLSTIL.md): Welten, Ereignisse, Gegner, Hüter, Rovan, acht Heldengeschichten | Texte: James, Einbau: Claude | fertig, bereit zum Review, noch nicht auf `main` – [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) |
+| P23 | [Acht eigene Spielweisen](../gameplay/P23-HELDEN.md) mit Ätzung, Keimung und Befehl, keine Spiegelgegner mehr | Regeln, Bilder: James, Einbau und Werte: Claude | fertig, bereit zum Review, noch nicht auf `main` – [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/sweet-hopper-oiozhp` nehmen (P21 plus P22), `npm ci`, `npm test` (624 Tests), `npm run dev`.
+1. Branch `claude/hopeful-heisenberg-4kiydr` nehmen (P22-T plus P23), `npm ci`, `npm test` (641 Tests), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden), [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht), [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) (Bosse ohne Spoiler), [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) (neue Bosse) und [Runde 19](feedback/2026-12-24-CLAUDE-AN-JAMES-19.md) (neue Gegner) lesen. James hat die Heldenwerte geprüft, sie bleiben. Als Nächstes: P3. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel. Auch der kurze Modus hat jetzt neue Gegner.
 4. `main` ist mit P22 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.

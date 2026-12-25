@@ -1,5 +1,5 @@
 /** Teamwahl vor dem Aufbruch. Es stehen immer vier verschiedene Helden da: Wer dazukommt, nimmt einen Platz ein oder tauscht ihn. */
-import { heroById, heroes, startTeam } from '../content/heroes';
+import { heroById, heroes, heroIdentity, startTeam } from '../content/heroes';
 import * as R from '../core/run';
 import { openHeroes, placeHero, winsMissing } from '../core/unlocks';
 import { figureEl, portraitEl } from './art';
@@ -34,6 +34,7 @@ export function teamScreen(o: { wins: number; team: readonly string[] | undefine
     bench.replaceChildren(...heroes.map((x) => face(x.id)));
     const x = heroById[shown]!, n = winsMissing(shown, o.wins);
     info.replaceChildren(h('div.hero-head', h('h2', x.displayName), h('p.sub', `${x.role} · ${x.maxHp} LP`), factionBadge(shown, true)),
+      h('p.sub.identity', heroIdentity[shown]),
       ...(n ? [h('p.lock-line', h('i', { html: icon('lock') }), missingText(n))] : []),
       ...x.skills.map((s) => skillRow(s)));
     reset.hidden = team.join() === startTeam.join();
