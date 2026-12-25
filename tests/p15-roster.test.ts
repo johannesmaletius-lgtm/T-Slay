@@ -25,14 +25,14 @@ describe('Acht Helden, achtzig Techniken', () => {
     for (const h of heroes) {
       expect(h.skills, h.id).toHaveLength(3);
       const own = alternatives.filter((a) => a.hero === h.id);
-      expect(own, h.id).toHaveLength(7);
+      expect(own, h.id).toHaveLength(({kael:8,nyra:9,veyr:8,sera:9,ilyan:7,rask:7,talia:8,zahir:8} as Record<string,number>)[h.id]!);
       // Jeder Platz hat eine Wahl, sonst wäre er für immer gleich.
       expect(new Set(own.map((a) => a.replaces)), h.id).toEqual(new Set(h.skills.map((s) => s.id)));
     }
-    expect(Object.keys(skillById)).toHaveLength(80);
-    expect(upgrades).toHaveLength(160);
-    expect(new Set(upgrades.map((u) => u.id)).size).toBe(160);
-    expect(new Set(Object.values(skillById).map((s) => s.name)).size).toBe(80);
+    expect(Object.keys(skillById)).toHaveLength(88);
+    expect(upgrades).toHaveLength(176);
+    expect(new Set(upgrades.map((u) => u.id)).size).toBe(176);
+    expect(new Set(Object.values(skillById).map((s) => s.name)).size).toBe(88);
   });
   test('jede Technik nennt ihren Helden und hat zwei Verbesserungen', () => {
     for (const id of Object.keys(skillById)) {
@@ -49,11 +49,12 @@ describe('Acht Helden, achtzig Techniken', () => {
     expect(ids.map((id) => factionId(id))).toEqual(['collas', 'drakaren', 'mutanten', 'drakaren', 'collas', 'varr', 'kraeuterfrauen', 'ozai']);
     for (const id of Object.keys(skillById)) expect(icon(id), id).not.toBe(icon('unbekannt'));
   });
-  test('alle 240 Fassungen lassen sich einsetzen, die Vorschau stimmt', () => {
+  test('alle 246 Fassungen lassen sich einsetzen, die Vorschau stimmt', () => {
     for (const id of Object.keys(skillById)) for (const variant of [null, 'a', 'b'] as const) {
       const learned = altById[id] ? [id] : [], s = fight(withOwner(id), learned, variant ? { [id]: variant } : {});
       expect(loadout(ownerOf[id]!, learned).map((x) => x.id)).toContain(id);
       s.heroes.forEach((h) => { h.hp = h.maxHp - 10; h.wound = 2; });
+      if(id==="zahir_klonschlag"){s.heroes.find(h=>h.uid==="nyra")!.lastStrike={round:s.round,skillId:"nyra_cut",order:1};}
       const targets = legalTargets(s, id);
       expect(targets.length, id).toBeGreaterThan(0);
       for (const targetId of targets) {

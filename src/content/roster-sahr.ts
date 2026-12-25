@@ -31,7 +31,7 @@ export const sahrNewEnemies: EnemyDef[] = [
     line: 'Der Fährtensucher liest aus Abdrücken im Sand, wer vor Stunden vorbeigezogen ist. Er arbeitet meist zusammen mit einer Schleierwacht, in deren Schatten er ungestört zielen kann.',
     script: [
       { kind: 'attack', damage: 12, pick: 'lowest', bonus: { when: 'partner', partnerId: 'schleierwacht', amount: 3 } },
-      { kind: 'attack', damage: 16, pick: 'busiest', bonus: { when: 'partner', partnerId: 'schleierwacht', amount: 3 } },
+      { kind: 'attack', damage: 9, pick: 'busiest', rider: 'sleep' },
       { kind: 'block', amount: 7 },
     ],
   },

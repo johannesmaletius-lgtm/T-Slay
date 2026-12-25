@@ -1,6 +1,6 @@
 /**
- * Prüft den ruhigen und den ausführlichen Kampfbildschirm in allen drei Welten mit allen achtzig Techniken und
- * ihren 160 Verbesserungen, mit und ohne Beutel:
+ * Prüft den ruhigen und den ausführlichen Kampfbildschirm in allen drei Welten mit allen Techniken und
+ * ihren Verbesserungen, mit und ohne Beutel:
  * nichts läuft über, nichts überdeckt sich, der Schalter ändert den Spielstand nicht, jede Welt lädt ihr Licht.
  * Braucht Playwright (nicht Teil des Projekts) und einen laufenden Server mit dem fertigen Build:
  *   npm run build && npm run preview -- --port 5199
@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { alternatives } from '../../../src/content/alternatives';
 import { enemyById } from '../../../src/content/enemies';
 import { BAG_SIZE, items } from '../../../src/content/items';
-import { heroes } from '../../../src/content/heroes';
+import { heroes, skillById } from '../../../src/content/heroes';
 import { worlds } from '../../../src/content/worlds';
 import { createBattle } from '../../../src/core/battle';
 import * as R from '../../../src/core/run';
@@ -21,7 +21,7 @@ const URL_ = `http://localhost:${process.env.PORT ?? '5199'}/`, S = process.env.
 const sizes = process.argv.slice(2).map((x) => x.split('x').map(Number) as [number, number]);
 const b = await chromium.launch(), problems: string[] = [];
 
-/** Vier Ausrüstungen je Held decken alle zehn Techniken ab: erst die Starttechniken, dann je Platz die nächste Alternative. */
+/** Einige Ausrüstungen je Held decken alle Techniken ab: erst die Starttechniken, dann je Platz die nächste Alternative. */
 const learnedFor = (hero: string, n: number): string[] => (n === 0 ? [] : heroes.find((h) => h.id === hero)!.skills.flatMap((s) => { const own = alternatives.filter((a) => a.hero === hero && a.replaces === s.id); return own[n - 1] ? [own[n - 1]!.id] : []; }));
 const foes = [['hafenbastion', 'nebelschleuser'], ['wuestenschatten_linke_klaue', 'wuestenschatten_rechte_klaue'], ['druckmeister', 'relaiswaechter']];
 const teams = [heroes.slice(0, 4).map((h) => h.id), heroes.slice(4).map((h) => h.id)];
@@ -94,6 +94,7 @@ await Promise.all(sizes.map(async ([w, h]) => {
   await c.close();
 }));
 await b.close();
-if (seen.size !== 240) problems.push(`nur ${seen.size} von 240 Fassungen gesehen`);
+const every = Object.keys(skillById).length * 3;
+if (seen.size !== every) problems.push(`nur ${seen.size} von ${every} Fassungen gesehen`);
 console.log(problems.length ? [...new Set(problems)].join('\n') : `Keine Probleme, ${seen.size} Fassungen in ${sizes.length} Größen.`);
 process.exit(problems.length ? 1 : 0);

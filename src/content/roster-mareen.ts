@@ -15,13 +15,13 @@ export const mareenNewEnemies: EnemyDef[] = [
     id: 'ebbejaeger', name: 'Ebbejäger', tier: 'normal', maxHp: 20, look: 'nebelschleuser',
     line: 'Die Ebbejäger bewegen sich bei Niedrigwasser zwischen den Pfählen der Anlegestellen. Sie folgen verletzten Reisenden, die auf dem nassen Untergrund nur langsam vorankommen.',
     script: [{ kind: 'attack', damage: 12, pick: 'wounded', bonus: { when: 'wounded', amount: 4 } },
-      { kind: 'attack', damage: 11, pick: 'lowest', rider: 'jam' }, { kind: 'block', amount: 5 }],
+      { kind: 'attack', damage: 7, pick: 'lowest', rider: 'stun' }, { kind: 'block', amount: 5 }],
   },
   {
     id: 'hafensender', name: 'Hafensender', tier: 'normal', maxHp: 21, look: 'signaltraeger',
     line: 'Der Hafensender überträgt die Befehle von Haus Ozai über das gesamte Kaigelände. In Begleitung der Kettenwarte kann er besonders ungestört arbeiten.',
     script: [{ kind: 'attack', damage: 12, pick: 'lowest', bonus: { when: 'partner', partnerId: 'kettenwart', amount: 4 } },
-      { kind: 'buff', amount: 1, all: true }, { kind: 'attack', damage: 9, rider: 'jam', bonus: { when: 'partner', partnerId: 'kettenwart', amount: 4 } },
+      { kind: 'buff', amount: 1, all: true }, { kind: 'attack', damage: 8, echo: true },
       { kind: 'rest' }],
     scriptAlone: [{ kind: 'attack', damage: 12, pick: 'lowest' }, { kind: 'block', amount: 6 }],
   },
@@ -37,8 +37,8 @@ export const mareenNewEnemies: EnemyDef[] = [
   {
     id: 'kaimarschall', name: 'Kaimarschall', tier: 'elite', maxHp: 67, startBlock: 5, look: 'schildkommandant',
     line: 'Der Kaimarschall koordiniert von den Anlegestellen aus die Kontrollen der Festung. Die Wachtrupps am Hafen kennen seine Signale und sind an seine Befehle gewöhnt.',
-    script: [{ kind: 'attack', damage: 17 }, { kind: 'attack', damage: 19, pick: 'lowest' },
-      { kind: 'attack', damage: 21, pick: 'lowest' }, { kind: 'block', amount: 10 }],
+    script: [{ kind: 'attack', damage: 17 }, { kind: 'attack', damage: 13, pick: 'lowest', rider: 'stun' },
+      { kind: 'mend', amount: 9, transfer: true }, { kind: 'attack', damage: 21, pick: 'lowest' }, { kind: 'block', amount: 10 }],
     summon: { at: [0.65], unit: kettenwart },
   },
   {

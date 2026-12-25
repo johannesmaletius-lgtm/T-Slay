@@ -93,7 +93,7 @@ describe('Vier verschiedene Helden', () => {
       r = R.enterNode(r, R.availableNodes(r)[0]!);
       expect(r.battle!.heroes.map((h) => h.uid)).toEqual(team);
       expect(loadRun(serializeRun(r))).toEqual(r);
-      expect(R.learnable(r)).toHaveLength(28);
+      expect(R.learnable(r)).toHaveLength(team.reduce((n,id)=>n+({kael:8,nyra:9,veyr:8,sera:9,ilyan:7,rask:7,talia:8,zahir:8} as Record<string,number>)[id]!,0));
       n++;
     }))));
     expect(n).toBe(70);

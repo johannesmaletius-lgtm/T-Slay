@@ -35,7 +35,7 @@ describe('Drei neue Eliten', () => {
     expect(names('flutlotsin')).toEqual(['Staubresonanz']);
     expect(names('vordenker')).toEqual(['Messwerk']);
     expect(names('wurzelmutter')).toEqual(['Verstärkung']);
-    expect(names('bluetenmotte')).toEqual(['Samenkorn']);
+    expect(names('bluetenmotte')).toEqual(['Flug','Samenkorn']);
   });
   test('der kurze Run bleibt ohne sie', () => {
     for (const w of worlds) expect(Object.values(w.encounters).flat(2).filter((id) => elites.includes(id))).toEqual([]);

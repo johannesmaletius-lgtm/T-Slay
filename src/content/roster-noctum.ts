@@ -19,7 +19,7 @@ export const noctumNewEnemies: EnemyDef[] = [
   {
     id: 'leitungsdrohne', name: 'Leitungsdrohne', maxHp: 30, startBlock: 2, tier: 'normal', look: 'relaiswaechter',
     line: 'Die Leitungsdrohnen patrouillieren selbstständig zwischen den Anschlüssen von Noctum. Sie halten die Zugänge frei und schützen andere Maschinen, wenn diese beschädigt sind.',
-    script: [{ kind: 'guard', amount: 8 }, { kind: 'attack', damage: 12, pick: 'busiest' }, { kind: 'guard', amount: 8 }, { kind: 'attack', damage: 14 }],
+    script: [{ kind: 'guard', amount: 8 }, { kind: 'attack', damage: 8, store: true, pick: 'busiest' }, { kind: 'guard', amount: 8 }, { kind: 'attack', damage: 14, release: true }],
     scriptAlone: [{ kind: 'attack', damage: 12 }, { kind: 'block', amount: 7 }, { kind: 'attack', damage: 13 }],
   },
   {

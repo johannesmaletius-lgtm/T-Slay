@@ -12,7 +12,7 @@ const words = (d: SkillDef) => skillBrief(d).map((x) => x.text).join(' | ');
 
 describe('Kurzform im ruhigen Kampfbildschirm', () => {
   test('jede Technik hat Zeichen und Text, auch verbessert', () => {
-    expect(every).toHaveLength(240);
+    expect(every).toHaveLength(264);
     for (const d of every) {
       expect(skillBrief(d).length, d.id).toBeGreaterThan(0);
       for (const x of skillBrief(d)) {

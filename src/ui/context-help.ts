@@ -20,6 +20,7 @@ export const nodeHelp: Record<NodeType, string> = {
 
 export function describeBattleSkill(info: SkillInfo, energy: number, why: string | null, mod?: string): string {
   const target = ({
+    'self': 'Der handelnde Held selbst.',
     'living-enemy': 'Ein lebender Gegner.',
     'living-ally': 'Ein lebender Held.',
     'all-living-allies': 'Alle lebenden Helden.',

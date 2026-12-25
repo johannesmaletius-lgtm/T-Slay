@@ -1,5 +1,5 @@
 import {
-  HYPNOSIS, NEXT_BLOCK, CORRODE, RENEW, RALLY, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  HYPNOSIS, NEXT_BLOCK, CORRODE, RENEW, RALLY, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -55,7 +55,9 @@ function briefRow(def: SkillDef, mod?: string, uses = Infinity): HTMLElement {
 /** Lange Wörter laufen schmaler, damit der Preis daneben frei bleibt. Die Stufe einer Verbesserung zeigt in der ruhigen Ansicht nur die Raute. */
 function skillTitle(full: string): HTMLElement {
   const [name, grade] = full.split(' · ') as [string, string?];
-  return h('span.title', { class: Math.max(...name.split(' ').map((x) => x.length)) >= 11 ? 'long' : '' }, name, grade ? h('span.grade', ` · ${grade}`) : null);
+  // Für die längsten Wörter reicht auch das nicht, sie dürfen an der Fuge umbrechen.
+  const fold = name.replace(/(\p{L}{9,})(schlag)$/u, '$1\u00AD$2');
+  return h('span.title', { class: Math.max(...name.split(' ').map((x) => x.length)) >= 11 ? 'long' : '' }, fold, grade ? h('span.grade', ` · ${grade}`) : null);
 }
 
 export class BattleView {
@@ -348,9 +350,16 @@ export class BattleView {
     const targets = legalTargets(this.s, skillId);
     const v = validateAction(this.s, { actorId: info.owner, skillId, targetId: targets[0] });
     if (v.ok) return null;
+    if (v.reason === 'control') return `${unitById(this.s, info.owner)!.name} setzt diese Runde aus. Reinigen weckt.`;
     if (v.reason === 'hypnosis') return `${unitById(this.s, info.owner)!.name} steht unter Einfluss. Reinigen befreit.`;
     if (v.reason === 'cooldown') return info.usedNow ? 'In dieser Runde schon eingesetzt' : `Wieder bereit in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}`;
-    if (v.reason === 'target') return 'Gerade gibt es dafür kein Ziel';
+    if (v.reason === 'target') {
+      const does = new Set(info.def.effects.map((fx) => fx.type));
+      if (does.has('cloneHit')) return 'Erst muss ein anderer Held in dieser Runde gezielt angreifen';
+      if (does.has('shareLife')) return 'Braucht einen verletzten anderen Helden und mehr als 1 eigene LP';
+      if (does.has('sleep')) return 'Alle Gegner fliegen oder sind kurz geschützt';
+      return 'Gerade gibt es dafür kein Ziel';
+    }
     return reasonText[v.reason!];
   }
 
@@ -579,6 +588,13 @@ export class BattleView {
 
   private setStatus(e: UnitEls, u: HeroUnit | EnemyUnit): void {
     const list: [cls: string, value: string | number, title?: string][] = [];
+    e.root.classList.toggle('airborne', !!u.airborne);
+    e.root.classList.toggle('cloaked', u.side === 'hero' && !!u.cloaked);
+    if (u.control) list.push([u.control.kind, u.control.round > this.s.round ? 'danach' : '']);
+    else if ((u.controlWard ?? 0) >= this.s.round) list.push(['controlWard', '']);
+    if (u.side === 'enemy' && u.storedEnergy) list.push(['storedEnergy', u.storedEnergy]);
+    if (u.airborne) list.push(['flight', '']);
+    if (u.side === 'hero' && u.cloaked) list.push(['cloak', '']);
     if (u.side === 'enemy') {
       if (u.marked) list.push(['marked', '']);
       if (this.s.flags[CORRODE + u.uid]) list.push(['corrode', this.s.flags[CORRODE + u.uid]!]);
@@ -626,6 +642,8 @@ export class BattleView {
       sub = unitById(this.s, it.targetId)?.name ?? '';
       if (it.targetId === u.uid) sub = 'sich selbst';
       if (it.rider) parts.push(icon(it.rider));
+      if (it.store || it.release) parts.push(icon('storedEnergy'));
+      if (it.echo) parts.push(icon('cloneHit'));
       if (it.heavy) e.tag.classList.add('heavy');
     } else if (it.kind === 'sweep') {
       n = String(faced);
@@ -635,13 +653,13 @@ export class BattleView {
     } else if (it.kind === 'block') n = String(it.amount);
     else if (it.kind === 'guard') { n = String(it.amount); sub = unitById(this.s, it.targetId)?.name ?? ''; }
     else if (it.kind === 'buff') { n = `+${it.amount}`; sub = it.all ? 'alle' : ''; }
-    else if (it.kind === 'mend') { n = `+${it.amount}`; sub = unitById(this.s, it.targetId)?.name ?? ''; }
+    else if (it.kind === 'mend') { if (it.transfer) parts.push(icon('shareLife')); n = `+${it.amount}`; sub = unitById(this.s, it.targetId)?.name ?? ''; }
     else if (it.kind === 'charge') { n = it.next.kind === 'buff' ? `+${it.next.amount}` : it.next.kind === 'mend' ? `+${it.next.amount} LP` : String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'summon') { n = String(it.hp); sub = `ruft ${it.name}`; }
     else if (it.kind === 'multiply') { n = it.count ? `+${it.count}` : ''; sub = it.count ? 'Brut' : 'keine Brut'; }
     else if (it.kind === 'hypnosis') { n = unitById(this.s, it.targetId)?.name ?? ''; sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'flee') sub = 'zieht ab';
-    else sub = it.broken ? 'aus dem Takt' : 'wartet';
+    else sub = u.control?.round === this.s.round ? statusInfo[u.control.kind]!.name : it.broken ? 'aus dem Takt' : it.hidden ? 'kein Ziel' : 'wartet';
     const note = this.intentNote(u, it), flank = this.s.defs[u.uid]!.flank;
     const guarded = hits && !own && !!flank && this.s.facing === flank;
     e.tag.classList.toggle('faced', guarded);
@@ -688,12 +706,18 @@ export class BattleView {
     if (!p.ok || !p.after) return;
     const after = unitById(p.after, u.uid)!;
     const lines: string[] = [];
+    const bank = p.after.flags['bankEnergy'] ?? 0, banked = bank > (this.s.flags['bankEnergy'] ?? 0) ? `nächste Runde +${bank} Energie` : '';
     if (u.side === 'enemy') {
       const attacks = p.events!.some((x) => x.type === 'damage' && x.targetId === u.uid);
       // Gezählt wird, was der Treffer nimmt. Steht der Gegner danach wieder auf, erfährt man das erst dann.
       const lost = p.events!.reduce((a, x) => a + (x.type === 'damage' && x.targetId === u.uid ? x.amount : 0), 0);
       if (after.hp <= 0) lines.push('<b>besiegt</b>');
+      else if (p.events!.some((x) => x.type === 'damageEvaded' && x.targetId === u.uid)) lines.push('<b>weicht aus</b>');
       else if (attacks) lines.push(lost ? `<b>−${lost} LP</b>` : '<b>geblockt</b>');
+      if (after.control && !u.control) lines.push('setzt aus');
+      if (!after.control && after.hp > 0 && (u.controlWard ?? 0) >= this.s.round && effects.some((fx) => fx.type === 'stun' || fx.type === 'sleep')) lines.push('kurz geschützt');
+      if (banked) lines.push(banked);
+      if (u.airborne && !after.airborne && after.hp > 0) lines.push('landet');
       if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
       const a = u.intent, b = (after as EnemyUnit).intent;
       if (after.hp > 0 && a && b) {
@@ -725,7 +749,17 @@ export class BattleView {
       if (after.block > u.block) lines.push(`<b>+${after.block - u.block} Block</b>`);
       else if (after.block < u.block) lines.push(`<b>−${u.block - after.block} Block</b>`);
       if (after.hp > u.hp) lines.push(`<b>+${after.hp - u.hp} LP</b>`);
+      if (this.skill && effects.some((fx) => fx.type === 'shareLife')) {
+        const giver = unitById(this.s, ownerOf[this.skill]!)!;
+        lines.push(`${giver.name} −${giver.hp - unitById(p.after, giver.uid)!.hp} LP`);
+      }
       const h0 = u as HeroUnit, h1 = after as HeroUnit;
+      if (h1.airborne && !h0.airborne) lines.push('Flug · Einzelangriffe verfehlen');
+      if (h1.cloaked && !h0.cloaked) {
+        lines.push('Getarnt · kein Schaden');
+        if (p.events!.some((x) => x.type === 'intentChanged' && x.reason === 'retarget')) lines.push('Gegner wählen neue Ziele');
+      }
+      if (h0.control && !h1.control) lines.push('<b>wieder wach</b>');
       if (h0.wound && !h1.wound) lines.push('ohne Wunde');
       if (h0.jam && !h1.jam) lines.push('ohne Störung');
       if (this.s.hypnosis?.heroUid === u.uid && !p.after.hypnosis) lines.push('<b>wieder frei</b>');
@@ -779,18 +813,20 @@ export class BattleView {
     const ordered = new Set(alive(s.enemies).map((x) => (x.intent?.kind === 'attack' ? x.intent.order : undefined)));
     if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
-      const lock = s.hypnosis?.heroUid === hero.uid ? 'gelenkt' : info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
-      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, title: describeSkill(info.def), 'aria-label': `${info.def.name}. ${describeBattleSkill(info,s.energy,why,mod?.text)}`, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
+      const copied = info.def.effects.some((fx) => fx.type === 'cloneHit') ? cloneSource(s, hero.uid) : undefined;
+      const lock = hero.control?.round === s.round ? 'setzt aus' : s.hypnosis?.heroUid === hero.uid ? 'gelenkt' : info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
+      skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, title: describeSkill(info.def) + (copied ? ` Aktuell: ${copied.name}.` : ''), 'aria-label': `${info.def.name}. ${describeBattleSkill(info,s.energy,why,mod?.text)}`, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
         h('span.txt', skillTitle(info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null), briefRow(info.def, mod?.id, info.usesLeft)),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
         lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : h('kbd', KEYS[i]!)));
     });
+    const bank = s.flags['bankEnergy'] ?? 0;
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
     const over = s.phase !== 'player';
     const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
     this.hud.append(row, skills, h('div.end',
-      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt.`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>`, 'aria-label': `${s.energy} Energie übrig` }),
+      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt.${bank ? ` Gespeichert: +${bank} für die nächste Runde.` : ''}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">+${bank}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, ${bank} gespeichert` : ''}` }),
       h('button.cta', { type: 'button', 'data-key': 'ende', ...help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.'), class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
     if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
@@ -992,6 +1028,12 @@ export class BattleView {
           if (!u) break;
           this.setHp(u, ev.hp, Number(u.root.dataset.max));
           this.setBlock(u, ev.block);
+          if (ev.cause === 'transfer') {
+            // Hier trifft niemand, die LP wandern nur weiter.
+            this.float(ev.targetId, `−${ev.amount}`, 'soft');
+            await this.wait(160);
+            break;
+          }
           if (ev.amount > 0) {
             this.float(ev.targetId, `−${ev.amount}`, ev.amount >= 14 ? 'big' : '');
             this.combatFx(ev.targetId, ev.amount >= 14 ? 'heavy' : 'hit');
@@ -1028,8 +1070,14 @@ export class BattleView {
           if (u) { this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.float(ev.targetId, `+${ev.amount} LP`, 'soft'); if (ev.amount > 0) this.combatFx(ev.targetId, 'heal'); sfx.heal(); }
           await this.wait(260);
           break;
+        case 'damageEvaded':
+          this.float(ev.targetId, ev.reason === 'flight' ? 'Verfehlt' : 'Getarnt', 'soft');
+          await this.wait(140);
+          break;
         case 'statusApplied':
-          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound', 'corrode', 'renew', 'rally'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); else if (ev.statusId === 'hypnosis') sfx.voice(); else if (ev.statusId === 'wound' || ev.statusId === 'corrode') sfx.acid(); }
+          if (ev.statusId === 'flight') u?.root.classList.add('airborne');
+          if (ev.statusId === 'cloak') u?.root.classList.add('cloaked');
+          if (u) { this.float(ev.targetId, statusInfo[ev.statusId]?.name ?? '', 'soft'); if (['marked', 'hypnosis', 'nextBlock', 'wound', 'corrode', 'renew', 'rally', 'stun', 'sleep', 'storedEnergy'].includes(ev.statusId)) this.combatFx(ev.targetId, 'status'); if (ev.statusId === 'marked') sfx.mark(); else if (ev.statusId === 'hypnosis' || ev.statusId === 'sleep') sfx.voice(); else if (ev.statusId === 'storedEnergy') sfx.charge(); else if (ev.statusId === 'wound' || ev.statusId === 'corrode') sfx.acid(); }
           await this.wait(next?.type === 'statusApplied' ? 60 : 200);
           break;
         case 'intentChanged': {
@@ -1162,9 +1210,12 @@ export class BattleView {
         case 'battleLost':
           await this.wait(700);
           break;
+        case 'statusRemoved':
+          if (ev.statusId === 'flight') { u?.root.classList.remove('airborne'); this.float(ev.targetId, 'Gelandet', 'soft'); }
+          if (ev.statusId === 'cloak') u?.root.classList.remove('cloaked');
+          break;
         case 'energy':
         case 'relic':
-        case 'statusRemoved':
           break;
       }
     }

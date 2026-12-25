@@ -34,6 +34,7 @@ export function swapComparison(r: RunState, id: string): SwapComparison | null {
 }
 
 export const comparisonTarget = (s: SkillDef): string => ({
+  'self': 'Der handelnde Held selbst',
   'living-enemy': 'Ein lebender Gegner',
   'living-ally': 'Ein lebender Held',
   'all-living-allies': 'Alle lebenden Helden',

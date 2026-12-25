@@ -42,7 +42,7 @@ describe('Ein Platz, sieben Möglichkeiten', () => {
 describe('Beute und Markt nach einem Tausch', () => {
   test('angeboten wird nur, was nicht schon ausgerüstet ist', () => {
     const r = learn(fresh(), 'kael_schulter');
-    expect(R.learnable(r)).toHaveLength(27);
+    expect(R.learnable(r)).toHaveLength(33);
     expect(R.learnable(r)).not.toContain('kael_schulter');
     expect(R.learnable(r)).toContain('kael_standhalten');
   });

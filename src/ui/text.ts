@@ -11,6 +11,13 @@ import type { NodeType } from '../core/map';
 
 function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
   switch (fx.type) {
+    case 'cloneHit': return 'Wiederholt den Schaden des letzten Einzeltreffers eines anderen Helden.';
+    case 'stun': return 'Verliert das Ziel dabei LP, setzt es einmal aus. Danach ist es kurz geschützt.';
+    case 'sleep': return 'Ziel setzt einmal aus, auch durch Block. Nicht bei Flug und nicht kurz nach dem letzten Aussetzer.';
+    case 'bankEnergy': return `Nächste Runde +${fx.amount} Energie (maximal 2 gespeichert).`;
+    case 'shareLife': return `Überträgt bis zu ${fx.amount} eigene LP auf einen verletzten anderen Helden. Mindestens 1 LP bleibt übrig.`;
+    case 'flight': return 'Fliegt bis zum Rundenende. Einzelangriffe verfehlen; Flächenschaden erzwingt die Landung. Wunden wirken weiter.';
+    case 'cloak': return 'Bis zum Rundenende unsichtbar und gegen jeden Schaden geschützt. Gegner wählen ein anderes Ziel oder setzen aus.';
     case 'removeBlock': return `Entfernt ${fx.amount} Block.`;
     case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}${fx.shieldSpend ? ` Verbraucht bis zu ${fx.shieldSpend} eigenen Block als Zusatzschaden.` : ''}${fx.execute ? ` +${fx.execute} bei höchstens einem Drittel LP.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
@@ -58,6 +65,13 @@ export function skillMeta(d: SkillDef): string {
 /** Dieselbe Wirkung als Stichwort. Der ganze Satz steht daneben auf der Karte. */
 function effectShort(fx: Effect, group: boolean): string {
   switch (fx.type) {
+    case 'cloneHit': return 'Letzten Einzeltreffer kopieren';
+    case 'stun': return 'Betäubung bei LP-Verlust';
+    case 'sleep': return 'Schlaf auch durch Block';
+    case 'bankEnergy': return `+${fx.amount} Energie nächste Runde`;
+    case 'shareLife': return `Bis ${fx.amount} eigene LP übertragen`;
+    case 'flight': return 'Flug, Fläche holt herunter';
+    case 'cloak': return 'Tarnung, immun bis Rundenende';
     case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen' : ''}${fx.pierceBlock ? ' durch Block' : ''}${fx.direct === false ? ', indirekt' : ''}`;
     case 'reduceIntentDamage': return `Angriff −${fx.amount}, Fläche −${fx.sweepAmount ?? SWEEP_DISRUPT}`;
     case 'removeBlock': return `${fx.amount} Block entfernen`;
@@ -79,6 +93,12 @@ export interface Brief { icon: string; text: string }
 function effectBrief(fx: Effect, group: boolean): Brief[] {
   const one = (icon: string, ...text: (string | false | undefined)[]): Brief => ({ icon, text: text.filter(Boolean).join(' · ') });
   switch (fx.type) {
+    case 'cloneHit': return [one('cloneHit','letzter Einzeltreffer')];
+    case 'stun': case 'sleep': return [one(fx.type,'setzt aus')];
+    case 'bankEnergy': return [one('energy',`+${fx.amount} danach`)];
+    case 'shareLife': return [one('shareLife',`bis ${fx.amount} LP weiter · 1 bleibt`)];
+    case 'flight': return [one('flight', 'fliegt · Fläche holt herunter')];
+    case 'cloak': return [one('cloak', 'unsichtbar · immun')];
     case 'damage': return [
       one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`, !!fx.shieldSpend && `bis +${fx.shieldSpend} aus Block`, !!fx.execute && `+${fx.execute} bei ≤⅓ LP`),
       ...(fx.killEnergy ? [one('energy', `+${fx.killEnergy} bei Fall`)] : []),
@@ -152,7 +172,7 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
     else if (x.type === 'corrode' && y.type === 'corrode') { num(x.amount, y.amount, 'Ätzung'); flag(wide(x), wide(y), 'Ätzung an allen Gegnern'); }
     else if (x.type === 'cleanse' && y.type === 'cleanse') flag(x.count > 1, y.count > 1, 'Entfernt beide Zustände');
     else if (x.type === 'redirectIntent' && y.type === 'redirectIntent') num(x.blockBonus, y.blockBonus, 'Block beim Umlenken');
-    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie', reduceCooldown: 'kürzere Pausen', corrode: 'Ätzung', renew: 'LP nächste Runde', rally: 'Schaden des nächsten Treffers' }[y.type as string] ?? '');
+    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie',bankEnergy:'Energie nächste Runde',shareLife:'LP übertragbar', reduceCooldown: 'kürzere Pausen', corrode: 'Ätzung', renew: 'LP nächste Runde', rally: 'Schaden des nächsten Treffers' }[y.type as string] ?? '');
   }
   for (const x of open) add(`Entfällt: ${effectShort(x, a.target === 'all-living-allies')}`, false);
   if (a.cost !== b.cost) add(`${b.cost < a.cost ? '−' : '+'}${Math.abs(b.cost - a.cost)} Energie`, b.cost < a.cost);
@@ -162,7 +182,7 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
   return out;
 }
 
-const riderText = { wound: 'Wunde', jam: 'Störung' } as const;
+const riderText = { wound: 'Wunde', jam: 'Störung', stun:'Betäubung', sleep:'Schlaf' } as const;
 
 export function moveText(m: Move): string {
   switch (m.kind) {
@@ -171,7 +191,7 @@ export function moveText(m: Move): string {
     case 'block': return `Block ${m.amount}`;
     case 'guard': return `Schützt Verbündeten ${m.amount}`;
     case 'buff': return `${m.all ? 'Alle' : 'Selbst'} +${m.amount} Schaden`;
-    case 'mend': return m.self ? `Heilt sich selbst bis zu ${m.amount} LP (einmal)` : `Heilt Verbündeten ${m.amount}`;
+    case 'mend': if(m.transfer)return `Überträgt bis zu ${m.amount} eigene LP`; return m.self ? `Heilt sich selbst bis zu ${m.amount} LP (einmal)` : `Heilt Verbündeten ${m.amount}`;
     case 'charge': return `Lädt auf, Abbruch ab ${m.threshold} LP`;
     case 'hypnosis': return `Lenkt einen Helden, Abbruch ab ${m.threshold} LP`;
     case 'flee': return 'Zieht ab';
@@ -187,18 +207,18 @@ export function intentSentence(s: BattleState, it: Intent): string {
   const name = (id: string) => [...s.heroes, ...s.enemies].find((u) => u.uid === id)?.name ?? '';
   const deeper = (x: Deepens) => ` und verlängert die Wunde um ${x.woundAdd} Runden, höchstens auf ${x.woundCap}, wenn LP verloren gehen`;
   switch (it.kind) {
-    case 'attack': return `greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
+    case 'attack': return `${it.echo?'kopiert '+it.echo+' und ':''}${it.store?'lädt 3 Energie und ':''}${it.release?'entlädt seine Ladung und ':''}greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : it.rider==='sleep' ? ' und schläfert auch durch Block ein' : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
     case 'sweep': return `trifft alle Helden mit ${it.damage} Schaden${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}`) : ''}`;
     case 'block': return `erhält ${it.amount} Block`;
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;
     case 'buff': return `gibt ${it.all ? 'allen Gegnern' : 'sich selbst'} dauerhaft +${it.amount} Schaden`;
-    case 'mend': return `heilt ${name(it.targetId)} um bis zu ${it.amount} LP`;
+    case 'mend': if(it.transfer)return `überträgt bis zu ${it.amount} eigene LP auf ${name(it.targetId)}`; return `heilt ${name(it.targetId)} um bis zu ${it.amount} LP`;
     case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt ${it.next.self ? 'Selbstheilung' : 'eine Heilung'} um ${it.next.amount} LP an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
     case 'flee': return 'zieht sich zurück. Danach ist er weg, ohne Schaden zu machen';
     case 'summon': return `ruft Verstärkung: ${it.name} mit ${it.hp} LP. In dieser Runde greift er nicht an`;
     case 'multiply': return it.count ? `verdoppelt die Brut: ${it.count} ${it.count === 1 ? 'kommt' : 'kommen'} dazu` : 'findet keine Brut mehr. Es passiert nichts';
     case 'hypnosis': return `lenkt ${name(it.targetId)} in der nächsten Runde. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
-    case 'rest': return it.broken ? 'ist aus dem Takt und setzt aus' : 'wartet ab';
+    case 'rest': return it.broken ? 'ist aus dem Takt und setzt aus' : it.hidden ? 'findet kein sichtbares Ziel' : 'wartet ab';
   }
 }
 
@@ -212,6 +232,12 @@ export function facedSentence(s: BattleState, u: EnemyUnit): string {
 
 /** Was `secret` ist, steht nicht im Handbuch: Man lernt es bei einem Boss kennen. */
 export const statusInfo: Record<string, { name: string; text: string; secret?: true }> = {
+  stun: { name: 'Betäubt', text: 'Setzt eine Runde aus, auch ein geladener Schlag fällt weg. Danach kurz geschützt.' },
+  sleep: { name: 'Schläft', text: 'Setzt eine Runde aus, auch ein geladener Schlag fällt weg. Block hilft nicht. Danach kurz geschützt.' },
+  controlWard: { name: 'Hellwach', text: 'Kann kurz nicht erneut betäubt oder eingeschläfert werden.' },
+  storedEnergy: { name: 'Geladen', text: 'So viel Schaden kommt beim nächsten Entladen dazu. Danach ist die Ladung weg.' },
+  flight: { name: 'Flug', text: 'Einzelschaden aus Angriffen verfehlt. Flächenschaden trifft normal und holt die Figur herunter; Wunden und Ätzung wirken weiter. Fliegende Gegner landen in geraden Runden und wenn sie aufladen.' },
+  cloak: { name: 'Tarnung', text: 'Bis zum Ende der Runde vor jedem Schaden geschützt. Angriffe suchen ein anderes sichtbares Ziel. Andere Helden bleiben verwundbar.' },
   marked: { name: 'Markiert', text: `Der nächste direkte Treffer macht +${MARK_BONUS} Schaden und verbraucht die Marke.` },
   wound: { name: 'Wunde', text: `Verliert am Rundenende ${WOUND_DAMAGE} LP, ${WOUND_TICKS} Runden lang. Block hilft nicht.` },
   jam: { name: 'Gestört', text: 'Die nächste Fähigkeit kostet 1 Energie mehr. Endet mit der Runde.' },
@@ -277,6 +303,7 @@ export const hasPartner = (d: EnemyDef, defs: EnemyDef[]): boolean => !!d.oath &
 /** Besonderheiten eines Gegners in ganzen Sätzen, für Infofeld und Handbuch. */
 export function traits(d: EnemyDef): Trait[] {
   const out: Trait[] = [];
+  if (d.flight) out.push({name:'Flug',text:'Fliegt in ungeraden Runden. Einzelangriffe verfehlen; Flächenschaden holt sie herunter. In geraden Runden und beim Aufladen ist sie am Boden.'});
   const attacks = d.script.filter((m) => m.kind === 'attack');
   if (d.flank) out.push({ name: 'Flanke', text: `Greift immer von ${flankText[d.flank]} an. Schaut ihr nach ${flankText[d.flank]}, trifft jeden ${FACING_GUARD} Schaden weniger.` });
   if (d.reacts) out.push(reactionTrait(d.reacts));

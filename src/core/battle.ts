@@ -42,12 +42,13 @@ export interface BattleConfig {
   start?: { energy?: number; block?: number };
 }
 
-export type Reason = 'phase' | 'actor' | 'hypnosis' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item' | 'sluice';
+export type Reason = 'phase' | 'actor' | 'hypnosis' | 'control' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item' | 'sluice';
 
 export const reasonText: Record<Reason, string> = {
   phase: 'Gerade nicht möglich',
   actor: 'Held ist ausgefallen',
   hypnosis: 'Steht unter Einfluss',
+  control: 'Setzt diese Runde aus',
   skill: 'Unbekannte Fähigkeit',
   cooldown: 'Noch nicht bereit',
   uses: 'In diesem Kampf aufgebraucht',
@@ -86,6 +87,64 @@ export interface SkillInfo {
   affordable: boolean;
 }
 
+/** Setzt diese Figur in dieser Runde aus? */
+export const controlActive = (s: BattleState, u: Unit): boolean => u.control?.round === s.round;
+/** Fliegende und Geschützte lassen sich nicht aussetzen. */
+const controllable = (u: Unit, round: number): boolean => u.hp > 0 && !u.airborne && (u.controlWard ?? 0) < round && u.control?.round !== round;
+
+/** Der letzte passende Einzeltreffer eines anderen Helden aus dieser Runde. */
+export function cloneSource(s: BattleState, actorId: string): SkillDef | undefined {
+  const from = s.heroes.filter((h) => h.uid !== actorId && h.lastStrike?.round === s.round).sort((a, b) => b.lastStrike!.order - a.lastStrike!.order)[0];
+  return from && resolveSkill(from.lastStrike!.skillId, s.upgrades);
+}
+
+/** Nur reine Einzeltreffer ohne Schildverbrauch lassen sich wiederholen. */
+function echoEligible(d: SkillDef): boolean {
+  const hits = d.effects.filter((fx) => fx.type === 'damage');
+  return d.target === 'living-enemy' && hits.length > 0 && hits.every((fx) => fx.to !== 'all-enemies' && !fx.shieldSpend);
+}
+
+const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife']);
+/** Bei diesen Techniken darf Nachhall nichts verdoppeln. Er wird für sie auch nicht angeboten. */
+export const echoes = (d: SkillDef): boolean => d.id !== 'sera_stromernte' && !d.effects.some((fx) => oncePerCast.has(fx.type));
+
+function controlUnit(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit, kind: 'stun' | 'sleep'): void {
+  // Gegner setzen noch in dieser Runde aus, Helden in der nächsten.
+  const round = s.round + (u.side === 'hero' ? 1 : 0);
+  if (!controllable(u, round)) return;
+  // Höchstens ein Held je Runde, nie der letzte und nie zusammen mit einer Hypnose.
+  if (u.side === 'hero' && (u.cloaked || alive(s.heroes).length < 2 || s.hypnosis?.heroUid === u.uid || s.hypnosis?.expiresRound === round || s.heroes.some((h) => h.control?.round === round))) return;
+  u.control = { kind, round };
+  u.controlWard = round + (u.side === 'enemy' && s.defs[u.uid]?.tier === 'boss' ? 2 : 1);
+  ev.push({ type: 'statusApplied', targetId: u.uid, statusId: kind, value: 1 });
+  if (u.side === 'enemy') interrupt(s, ev, u);
+}
+
+/** Der Zug fällt aus. Wer gerade auflädt, verliert auch den angekündigten Schlag, wie bei genug Schaden. */
+function interrupt(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
+  const broken = e.intent?.kind === 'charge' || e.intent?.kind === 'hypnosis';
+  if (e.intent?.kind === 'charge') e.step += 1;
+  setIntent(ev, e, { kind: 'rest', ...(broken && { broken }) }, broken ? 'broken' : 'planned');
+  if (broken && e.foreseen) comesTrue(s, ev);
+}
+
+function wake(ev: BattleEvent[], u: Unit): void {
+  if (!u.control) return;
+  ev.push({ type: 'statusRemoved', targetId: u.uid, statusId: u.control.kind });
+  delete u.control;
+}
+
+/** Eigene LP wandern weiter. Nichts entsteht neu, und der Geber behält mindestens 1 LP. */
+function shareLife(s: BattleState, ev: BattleEvent[], actor: Unit, target: Unit, amount: number): void {
+  if (actor.uid === target.uid || target.hp <= 0) return;
+  const n = Math.min(amount, actor.hp - 1, target.maxHp - target.hp);
+  if (n <= 0) return;
+  actor.hp -= n;
+  target.hp += n;
+  ev.push({ type: 'damage', sourceId: actor.uid, targetId: actor.uid, raw: n, blocked: 0, amount: n, hp: actor.hp, block: actor.block, cause: 'transfer' }, { type: 'healed', targetId: target.uid, amount: n, hp: target.hp });
+  if (actor.side === 'hero') s.stats.hpLost += n;
+}
+
 export function skillInfo(s: BattleState, skillId: string): SkillInfo {
   const def = resolveSkill(skillId, s.upgrades);
   if (!def) throw new Error(`Unbekannte Fähigkeit ${skillId}`);
@@ -96,12 +155,23 @@ export function skillInfo(s: BattleState, skillId: string): SkillInfo {
   const usedNow = st.usedRound === s.round;
   const lockedRounds = Math.max(0, st.readyRound - s.round);
   const usesLeft = def.maxUsesPerBattle === undefined ? Infinity : Math.max(0, def.maxUsesPerBattle - st.uses);
-  return { def, owner, cost, lockedRounds, usedNow, usesLeft, ready: lockedRounds === 0 && !usedNow && usesLeft > 0 && s.hypnosis?.heroUid !== owner, affordable: s.energy >= cost };
+  return { def, owner, cost, lockedRounds, usedNow, usesLeft, ready: lockedRounds === 0 && !usedNow && usesLeft > 0 && s.hypnosis?.heroUid !== owner && !(hero && controlActive(s, hero)), affordable: s.energy >= cost };
 }
 
 export function legalTargets(s: BattleState, skillId: string): string[] {
   const def = resolveSkill(skillId, s.upgrades);
+  const does = (type: Effect['type']) => !!def?.effects.some((fx) => fx.type === type);
+  if (does('cloneHit') && !cloneSource(s, ownerOf[skillId]!)) return [];
+  if (does('sleep')) return alive(s.enemies).filter((e) => controllable(e, s.round)).map((e) => e.uid);
+  if (does('shareLife')) {
+    const giver = alive(s.heroes).find((h) => h.uid === ownerOf[skillId]);
+    return giver && giver.hp > 1 ? alive(s.heroes).filter((h) => h.uid !== giver.uid && h.hp < h.maxHp).map((h) => h.uid) : [];
+  }
   switch (def?.target) {
+    case 'self': {
+      const h = alive(s.heroes).find(h => h.uid === ownerOf[skillId]);
+      return h && !(does('flight') && h.airborne) && !(does('cloak') && h.cloaked) ? [h.uid] : [];
+    }
     case 'living-enemy':
       return alive(s.enemies).map((e) => e.uid);
     case 'living-ally':
@@ -121,6 +191,7 @@ export function validateAction(s: BattleState, a: Action): { ok: boolean; reason
   if (!skillById[a.skillId]) return { ok: false, reason: 'skill' };
   const hero = s.heroes.find((h) => h.uid === a.actorId);
   if (!hero || hero.hp <= 0 || !skillsOf(s, hero.defId).some((k) => k.id === a.skillId)) return { ok: false, reason: 'actor' };
+  if (controlActive(s, hero)) return { ok: false, reason: 'control' };
   if (s.hypnosis?.heroUid === hero.uid) return { ok: false, reason: 'hypnosis' };
   const info = skillInfo(s, a.skillId);
   if (info.usesLeft <= 0) return { ok: false, reason: 'uses' };
@@ -260,12 +331,20 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     const keep = has(s, 'sturmmantel') ? 4 : 0;
     for (const h of s.heroes) h.block = Math.min(h.block, keep);
   }
-  let energy = s.maxEnergy + bonusEnergy + (s.flags['vorahnung'] ?? 0);
+  let energy = s.maxEnergy + bonusEnergy + (s.flags['vorahnung'] ?? 0) + (s.flags['bankEnergy'] ?? 0);
+  delete s.flags['bankEnergy'];
+  for (const u of [...s.heroes, ...s.enemies]) if (u.control && u.control.round < s.round) wake(ev, u);
   s.flags['vorahnung'] = 0;
   if (s.round === 1 && has(s, 'windkompass')) energy += relicEvent(ev, 'windkompass');
   if (s.round % 3 === 0 && has(s, 'resonanzkern')) energy += relicEvent(ev, 'resonanzkern');
   s.energy = energy;
   ev.push({ type: 'roundStarted', round: s.round });
+  for (const h of alive(s.heroes)) {
+    flightState(ev, h, false);
+    if (!h.cloaked) continue;
+    delete h.cloaked;
+    ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'cloak' });
+  }
   for (const e of alive(s.enemies)) {
     if (e.oath !== 'due') continue;
     e.oath = 'done';
@@ -286,6 +365,9 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     delete e.hitBy;
     delete e.foreseen;
     planIntent(s, e);
+    // Wer auflädt, steht am Boden. Sonst ließe sich der Schlag ohne Flächenschaden nicht aufhalten.
+    flightState(ev, e, !!s.defs[e.uid]!.flight && s.round % 2 === 1 && e.intent?.kind !== 'charge');
+    if (e.storedEnergy && !scriptOf(s, e).some((m) => m.kind === 'attack' && m.release)) discharge(ev, e);
     ev.push({ type: 'intentChanged', actorId: e.uid, intent: e.intent, reason: 'planned' });
   }
   for (const h of s.heroes) delete h.brace;
@@ -325,6 +407,12 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
       gainBlock(ev, low, 3);
     }
   }
+}
+
+function discharge(ev: BattleEvent[], e: EnemyUnit): void {
+  if (!e.storedEnergy) return;
+  delete e.storedEnergy;
+  ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'storedEnergy' });
 }
 
 function relicEvent(ev: BattleEvent[], relicId: string): 1 {
@@ -386,8 +474,10 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       const target = pickHero(s, m.pick ?? 'random');
       const order = m.order && !e.ordered ? favourite(s) : undefined;
       if (order) e.ordered = true;
+      const echo = m.echo ? alive(s.enemies).filter((x) => x.uid !== e.uid && x.lastStrike?.round === s.round - 1).sort((a, b) => b.slot - a.slot)[0] : undefined;
+      const base = echo ? Math.min(ECHO_CAP, echo.lastStrike!.damage) : m.damage;
       return {
-        kind: 'attack', targetId: target.uid, damage: total(m.damage), ...riders(m), ...(m.heavy && { heavy: true }),
+        kind: 'attack', targetId: target.uid, damage: total(base) + (m.release ? (e.storedEnergy ?? 0) : 0), ...(echo && { echo: echo.name }), ...(m.store && { store: true as const }), ...(m.release && { release: true as const }), ...riders(m), ...(m.heavy && { heavy: true }),
         ...(m.bonus && { bonus: m.bonus }), ...(m.pick === 'busiest' && { tracks: true }), ...(order && { order }),
       };
     }
@@ -407,7 +497,7 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       return { kind: 'charge', threshold: m.threshold, next: script[e.step % script.length]! };
     }
     case 'mend':
-      return mendIntent(s, e, m.amount, m.self);
+      return mendIntent(s, e, m.amount, m.self, m.transfer);
     case 'buff':
       return { kind: 'buff', amount: m.amount, ...(m.all && { all: true }) };
     case 'block':
@@ -420,12 +510,12 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
 }
 
 /** Zielt auf den am stärksten verletzten Verbündeten. Ist niemand verletzt, wartet er. */
-function mendIntent(s: BattleState, e: EnemyUnit, amount: number, self = false): Intent {
-  if (e.mended) return { kind: 'rest' };
+function mendIntent(s: BattleState, e: EnemyUnit, amount: number, self = false, transfer?: true): Intent {
+  if (e.mended || (transfer && e.hp <= 1)) return { kind: 'rest' };
   if (self) return e.hp < e.maxHp ? { kind: 'mend', amount, targetId: e.uid } : { kind: 'rest' };
   const missing = (u: EnemyUnit) => u.maxHp - u.hp;
   const target = alive(s.enemies).filter((o) => o.uid !== e.uid && missing(o) > 0).sort((a, b) => missing(b) - missing(a) || a.slot - b.slot)[0];
-  return target ? { kind: 'mend', amount, targetId: target.uid } : { kind: 'rest' };
+  return target ? { kind: 'mend', amount, targetId: target.uid, ...(transfer && { transfer }) } : { kind: 'rest' };
 }
 
 /** Die im Kampf bisher meistgenutzte Fähigkeit, die gerade bereit ist. */
@@ -437,19 +527,21 @@ function favourite(s: BattleState): string | undefined {
 /** Der Held mit der meisten in dieser Runde eingesetzten Energie. */
 function busiest(s: BattleState): HeroUnit | undefined {
   const spent = (h: HeroUnit) => s.turn?.spent[h.uid] ?? 0;
-  return alive(s.heroes).filter((h) => spent(h) > 0).sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
+  return visibleHeroes(s).filter((h) => spent(h) > 0).sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
 }
 
-function lowestHero(s: BattleState, but?: string): HeroUnit | undefined {
-  return alive(s.heroes).filter((h) => h.uid !== but).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
-}
+/** Getarnte sieht kein Gegner. */
+const visibleHeroes = (s: BattleState): HeroUnit[] => alive(s.heroes).filter((h) => !h.cloaked);
+const weakest = (list: HeroUnit[]): HeroUnit | undefined => [...list].sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
+const lowestVisible = (s: BattleState, but?: string): HeroUnit | undefined => weakest(visibleHeroes(s).filter((h) => h.uid !== but));
+const lowestHero = (s: BattleState): HeroUnit | undefined => weakest(alive(s.heroes));
 
 /** Lebende Brut dieses Gegners. */
 const broodOf = (s: BattleState, e: EnemyUnit): EnemyUnit[] => alive(s.enemies).filter((o) => o.caller === e.uid);
 
 /** Der Held mit dem höchsten Energieverbrauch im ganzen Kampf. Einen Einzelnen kann niemand gegen die anderen wenden. */
 function spender(s: BattleState): HeroUnit | undefined {
-  const list = alive(s.heroes), spent = (h: HeroUnit) => s.stats.energyByHero[h.uid] ?? 0;
+  const list = visibleHeroes(s), spent = (h: HeroUnit) => s.stats.energyByHero[h.uid] ?? 0;
   return list.length < 2 ? undefined : list.sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
 }
 
@@ -480,6 +572,11 @@ export const CORRODE = 'corrode:';
 export const RENEW = 'renew:';
 export const RALLY = 'rally:';
 export const CORRODE_CAP = 5;
+/** Energiesaat: so viel wartet höchstens auf die nächste Runde. */
+export const BANK_CAP = 2;
+/** Gegner laden je Speicherzug, höchstens bis zur Obergrenze. */
+const CHARGE_STEP = 3, CHARGE_CAP = 6;
+const ECHO_CAP = 20;
 
 function gainBlock(ev: BattleEvent[], u: Unit, amount: number): void {
   if (u.hp <= 0 || amount <= 0) return;
@@ -503,8 +600,8 @@ function setIntent(ev: BattleEvent[], e: EnemyUnit, intent: Intent | null, reaso
 const strikes = (def: SkillDef): number => def.effects.reduce((n, fx) => n + (fx.type === 'damage' ? fx.amount : 0), 0);
 
 function hypnotize(s: BattleState, ev: BattleEvent[], e: EnemyUnit, targetId: string): void {
-  const hero = alive(s.heroes).find((h) => h.uid === targetId), victim = lowestHero(s, targetId);
-  if (!hero || !victim) return;
+  const hero = visibleHeroes(s).find((h) => h.uid === targetId), victim = lowestVisible(s, targetId);
+  if (!hero || !victim || s.heroes.some((h) => h.control?.round === s.round + 1)) return;
   const def = skillsOf(s, hero.defId).map((k) => resolveSkill(k.id, s.upgrades)!).find((k) => strikes(k) > 0);
   const more = s.defs[e.uid]!.script.find((m) => m.kind === 'hypnosis')?.more ?? 0;
   s.hypnosis = {
@@ -523,9 +620,9 @@ function release(s: BattleState, ev: BattleEvent[]): void {
 function settleHypnosis(s: BattleState, ev: BattleEvent[], anew = false): void {
   const x = s.hypnosis;
   if (!x) return;
-  const victim = lowestHero(s, x.heroUid), here = (uid: string) => (unitById(s, uid)?.hp ?? 0) > 0;
+  const victim = lowestVisible(s, x.heroUid), here = (uid: string) => (unitById(s, uid)?.hp ?? 0) > 0;
   if (!victim || !here(x.heroUid) || !here(x.casterUid)) release(s, ev);
-  else if (anew || !here(x.victimUid)) x.victimUid = victim.uid;
+  else if (anew || !here(x.victimUid) || !visibleHeroes(s).some((h) => h.uid === x.victimUid)) x.victimUid = victim.uid;
 }
 
 /** Der eine erzwungene Zug. Er kostet nichts und zählt nicht als Einsatz des Helden. */
@@ -534,14 +631,48 @@ function compel(s: BattleState, ev: BattleEvent[]): void {
   if (!x) return;
   ev.push({ type: 'compelled', actorId: x.heroUid, targetId: x.skillId ? x.victimUid : x.casterUid, ...(x.skillId && { skillId: x.skillId }) });
   release(s, ev);
-  if (x.skillId) hurt(s, ev, x.heroUid, unitById(s, x.victimUid)!, x.damage, 'attack');
+  if (x.skillId) hurt(s, ev, x.heroUid, unitById(s, x.victimUid)!, x.damage, 'attack', false, false, 'targeted');
   else gainBlock(ev, unitById(s, x.casterUid)!, HYPNOSIS.block);
 }
 
 type Cause = Extract<BattleEvent, { type: 'damage' }>['cause'];
 
-function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit | EnemyUnit, raw: number, cause: Cause, marked = false, bypassBlock = false): number {
+function flightState(ev: BattleEvent[], u: HeroUnit | EnemyUnit, on: boolean): void {
+  if (!!u.airborne === on) return;
+  if (on) {
+    u.airborne = true;
+    ev.push({ type: 'statusApplied', targetId: u.uid, statusId: 'flight', value: 1 });
+  } else {
+    delete u.airborne;
+    ev.push({ type: 'statusRemoved', targetId: u.uid, statusId: 'flight' });
+  }
+}
+
+/** Wer auf einen Getarnten zielt, sucht sich sofort einen anderen oder setzt aus. */
+function retargetCloak(s: BattleState, ev: BattleEvent[]): void {
+  const seen = new Set(visibleHeroes(s).map((h) => h.uid));
+  for (const e of alive(s.enemies)) {
+    const it = e.intent;
+    if (it?.kind === 'attack' && !seen.has(it.targetId)) {
+      const to = lowestVisible(s);
+      const { origTargetId: _drop, ...rest } = it;
+      setIntent(ev, e, to ? { ...rest, targetId: to.uid } : { kind: 'rest', hidden: true }, 'retarget');
+    } else if (it?.kind === 'hypnosis' && !seen.has(it.targetId)) {
+      const to = spender(s);
+      setIntent(ev, e, to ? { ...it, targetId: to.uid } : { kind: 'rest', hidden: true }, 'retarget');
+    }
+  }
+  settleHypnosis(s, ev);
+}
+
+function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit | EnemyUnit, raw: number, cause: Cause, marked = false, bypassBlock = false, hitType: 'targeted' | 'area' | 'other' = 'other'): number {
   if (u.hp <= 0) return 0;
+  const cloaked = u.side === 'hero' && !!u.cloaked;
+  if (raw > 0 && (cloaked || (u.airborne && hitType === 'targeted'))) {
+    ev.push({ type: 'damageEvaded', sourceId, targetId: u.uid, raw, reason: cloaked ? 'cloak' : 'flight' });
+    return 0;
+  }
+  if (raw > 0 && hitType === 'area') flightState(ev, u, false);
   const pierce = bypassBlock || cause === 'wound' || cause === 'relic';
   const blocked = pierce ? 0 : Math.min(u.block, raw);
   const before = u.hp;
@@ -574,12 +705,9 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
   else {
     u.lostThisRound += amount;
     if (u.hp > 0 && u.intent?.kind === 'charge' && u.lostThisRound >= u.intent.threshold) {
-      u.step += 1;
-      setIntent(ev, u, { kind: 'rest', broken: true }, 'broken');
-      if (u.foreseen) comesTrue(s, ev);
+      interrupt(s, ev, u);
     } else if (u.hp > 0 && u.intent?.kind === 'hypnosis' && u.lostThisRound >= u.intent.threshold) {
-      setIntent(ev, u, { kind: 'rest', broken: true }, 'broken');
-      if (u.foreseen) comesTrue(s, ev);
+      interrupt(s, ev, u);
     }
     if (u.hp === 0 && s.defs[u.uid]!.rebirth && !u.reborn) {
       rise(s, ev, u);
@@ -596,6 +724,7 @@ function rise(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
   e.maxHp = Math.ceil((e.maxHp * hp) / 100);
   Object.assign(e, { hp: e.maxHp, strength: e.strength + strength, block: 0, marked: false, lostThisRound: 0, step: 0, phase: 0, reborn: true });
   delete e.foreseen;
+  discharge(ev, e);
   if (s.flags[CORRODE + e.uid]) {
     delete s.flags[CORRODE + e.uid];
     ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'corrode' });
@@ -608,6 +737,7 @@ function rise(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
 function retreat(ev: BattleEvent[], e: EnemyUnit): void {
   e.hp = 0;
   e.block = 0;
+  delete e.airborne;
   e.marked = false;
   ev.push({ type: 'retreated', targetId: e.uid });
   setIntent(ev, e, null, 'defeated');
@@ -621,6 +751,8 @@ function comesTrue(s: BattleState, ev: BattleEvent[]): void {
 
 function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): void {
   u.block = 0;
+  delete u.airborne;
+  if (u.side === 'hero') delete u.cloaked;
   for (const key of [CORRODE, RENEW, RALLY, NEXT_BLOCK]) delete s.flags[key + u.uid];
   if (u.side === 'hero') {
     u.wound = 0;
@@ -646,20 +778,22 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
     }
   }
   settleHypnosis(s, ev);
+  // Einer muss handeln können, sonst verlöre das Team eine ganze Runde.
+  if (alive(s.heroes).length === 1) wake(ev, alive(s.heroes)[0]!);
   if (checkEnd(s, ev)) return;
   for (const e of alive(s.enemies)) {
     const it = e.intent;
     if (it?.kind === 'attack' && it.targetId === u.uid) {
-      const orig = s.heroes.find((h) => h.uid === it.origTargetId && h.hp > 0);
-      const target = orig ?? lowestHero(s);
+      const orig = s.heroes.find((h) => h.uid === it.origTargetId && h.hp > 0 && !h.cloaked);
+      const target = orig ?? lowestVisible(s);
       if (target) {
         const { origTargetId: _drop, ...rest } = it;
         setIntent(ev, e, { ...rest, targetId: target.uid }, 'retarget');
-      }
+      } else setIntent(ev, e, { kind: 'rest', hidden: true }, 'retarget');
     } else if (it?.kind === 'guard' && it.targetId === u.uid) {
       setIntent(ev, e, { kind: 'block', amount: it.amount }, 'retarget');
     } else if (it?.kind === 'mend' && it.targetId === u.uid) {
-      setIntent(ev, e, mendIntent(s, e, it.amount), 'retarget');
+      setIntent(ev, e, mendIntent(s, e, it.amount, false, it.transfer), 'retarget');
     } else if (it?.kind === 'hypnosis' && it.targetId === u.uid) {
       const target = spender(s);
       setIntent(ev, e, target ? { ...it, targetId: target.uid } : { kind: 'rest' }, 'retarget');
@@ -683,6 +817,31 @@ function checkEnd(s: BattleState, ev: BattleEvent[]): boolean {
 
 function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean, shields: Map<string, number>): void {
   switch (fx.type) {
+    case 'cloneHit':
+      // Nur der Treffer selbst, keine Zusatzwirkung und keine Energie zurück.
+      for (const hit of cloneSource(s, actor.uid)?.effects ?? []) {
+        if (hit.type === 'damage' && s.phase === 'player') applyEffect(s, ev, actor, { ...hit, killEnergy: undefined }, target, false, shields);
+      }
+      return;
+    case 'stun':
+    case 'sleep': {
+      if (target?.side !== 'enemy') return;
+      const hit = ev.some((x) => x.type === 'damage' && x.sourceId === actor.uid && x.targetId === target.uid && x.amount > 0);
+      if (fx.type === 'sleep' || hit) controlUnit(s, ev, target, fx.type);
+      return;
+    }
+    case 'bankEnergy':
+      s.flags['bankEnergy'] = Math.min(BANK_CAP, (s.flags['bankEnergy'] ?? 0) + fx.amount);
+      return;
+    case 'shareLife':
+      if (target?.side === 'hero') shareLife(s, ev, actor, target, fx.amount);
+      return;
+    case 'flight':
+      return flightState(ev, actor, true);
+    case 'cloak':
+      actor.cloaked = true;
+      ev.push({ type: 'statusApplied', targetId: actor.uid, statusId: 'cloak', value: 1 });
+      return retargetCloak(s, ev);
     case 'removeBlock': {
       if (target?.side !== 'enemy' || target.hp <= 0) return;
       const amount = Math.min(target.block, fx.amount);
@@ -695,6 +854,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       const list = fx.to === 'all-enemies' ? alive(s.enemies) : target?.side === 'enemy' ? [target] : [];
       for (const e of list) {
         if (e.hp <= 0 || s.phase !== 'player') continue;
+        if (e.airborne && fx.to !== 'all-enemies') { hurt(s, ev, actor.uid, e, fx.amount, 'skill', false, false, 'targeted'); continue; }
         let raw = fx.amount;
         if (fx.shieldSpend) {
           const used = Math.min(actor.block, fx.shieldSpend);
@@ -739,7 +899,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           raw = Math.max(0, raw - less);
           ev.push({ type: 'reaction', actorId: e.uid, kind: r.kind, amount: less });
         }
-        const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked, fx.pierceBlock);
+        const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked, fx.pierceBlock, fx.to === 'all-enemies' ? 'area' : 'targeted');
         s.stats.damageByHero[actor.uid] = (s.stats.damageByHero[actor.uid] ?? 0) + lost;
         if (lost > 0 && !e.hitBy?.includes(actor.uid)) (e.hitBy ??= []).push(actor.uid);
         if (e.hp > 0 && e.block === 0 && (shields.get(e.uid) ?? 0) > 0 && has(s, 'bruchstein')) {
@@ -810,6 +970,10 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     case 'cleanse': {
       if (target?.side !== 'hero') return;
       let left = fx.count;
+      if (left > 0 && target.control) {
+        left -= 1;
+        wake(ev, target);
+      }
       if (left > 0 && s.hypnosis?.heroUid === target.uid) {
         left -= 1;
         release(s, ev);
@@ -838,7 +1002,8 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     }
     case 'redirectIntent': {
       if (target?.side !== 'enemy' || target.intent?.kind !== 'attack') return;
-      const to = alive(s.heroes).sort((a, b) => b.block - a.block || a.slot - b.slot)[0]!;
+      const to = visibleHeroes(s).sort((a, b) => b.block - a.block || a.slot - b.slot)[0];
+      if (!to) return setIntent(ev, target, { kind: 'rest', hidden: true }, 'redirected');
       // Eine ausdrückliche Umlenkung gilt, auch wenn der Angriff sonst sein Ziel nachführt.
       const { origTargetId: _drop, tracks: _tracks, ...rest } = target.intent;
       setIntent(ev, target, { ...rest, targetId: to.uid }, 'redirected');
@@ -894,7 +1059,7 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   const target = group ? undefined : unitById(s, a.targetId);
   s.energy -= info.cost;
   const st = s.skills[a.skillId] ?? { readyRound: 0, usedRound: 0, uses: 0 };
-  const again = s.mods?.[a.skillId] === 'nachhall' && st.uses === 0;
+  const again = s.mods?.[a.skillId] === 'nachhall' && st.uses === 0 && echoes(info.def);
   s.skills[a.skillId] = { readyRound: again ? s.round : s.round + info.def.cooldown + 1, usedRound: again ? 0 : s.round, uses: st.uses + 1 };
   s.stats.energyByHero[actor.uid] = (s.stats.energyByHero[actor.uid] ?? 0) + info.cost;
   s.stats.usesBySkill[a.skillId] = (s.stats.usesBySkill[a.skillId] ?? 0) + 1;
@@ -903,7 +1068,7 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   const turn = (s.turn ??= { tempo: 0, loud: false, spent: {} });
   turn.spent[actor.uid] = (turn.spent[actor.uid] ?? 0) + info.cost;
   if (info.cost >= LOUD_COST) turn.loud = true;
-  if (info.def.effects.some((fx) => fx.type === 'damage')) turn.tempo = Math.min(MAX_TEMPO, turn.tempo + 1);
+  if (info.def.effects.some((fx) => fx.type === 'damage' || fx.type === 'cloneHit')) turn.tempo = Math.min(MAX_TEMPO, turn.tempo + 1);
   else if (group || target?.side === 'hero') turn.tempo = Math.max(0, turn.tempo - 1);
   if (actor.jam) {
     actor.jam = false;
@@ -920,6 +1085,9 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   for (const fx of info.def.effects) {
     if (s.phase !== 'player') break;
     applyEffect(s, ev, actor, fx, target, group, shields);
+  }
+  if (echoEligible(info.def) && ev.some((x) => x.type === 'damage' && x.sourceId === actor.uid && x.cause === 'skill')) {
+    actor.lastStrike = { round: s.round, skillId: a.skillId, order: Object.values(s.stats.usesBySkill).reduce((n, x) => n + x, 0) };
   }
   if (s.phase === 'player' && s.mods?.[a.skillId] === 'rand') gainBlock(ev, actor, 2);
   if (s.phase === 'player') enemiesNotice(s, ev, actor, a.skillId);
@@ -1093,7 +1261,8 @@ export function endRound(state: BattleState): StepResult {
     if (e.hp <= 0 || !e.intent) continue;
     e.block = Math.min(e.block, fresh.get(e.uid) ?? 0);
     const from = ev.length;
-    enemyTurn(s, ev, e, e.intent);
+    if (controlActive(s, e)) ev.push({ type: 'enemyActed', actorId: e.uid, kind: 'rest' });
+    else enemyTurn(s, ev, e, e.intent);
     note(from);
     if (s.phase !== 'player') return { state: s, events: ev };
   }
@@ -1102,7 +1271,7 @@ export function endRound(state: BattleState): StepResult {
     ev.push({ type: 'storm', damage: s.hazard.damage });
     const list = has(s, 'sandanker') ? alive(s.enemies) : [...alive(s.heroes), ...alive(s.enemies)];
     for (const u of list) {
-      hurt(s, ev, 'storm', u, s.hazard.damage, 'storm');
+      hurt(s, ev, 'storm', u, s.hazard.damage, 'storm', false, false, 'area');
       if (s.phase !== 'player') return { state: s, events: ev };
     }
   }
@@ -1112,8 +1281,9 @@ export function endRound(state: BattleState): StepResult {
 
 function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent): void {
   const strike = (target: HeroUnit | EnemyUnit, { damage, rider, woundAdd, woundCap = Infinity }: Extract<Intent, { kind: 'attack' | 'sweep' }>) => {
-    const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack');
-    if (lost > 0 && target.side === 'hero' && target.hp > 0 && rider) {
+    const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack', false, false, it.kind === 'sweep' ? 'area' : 'targeted');
+    if ((lost > 0 || rider === 'sleep') && target.side === 'hero' && target.hp > 0 && rider) {
+      if (rider === 'stun' || rider === 'sleep') return controlUnit(s, ev, target, rider);
       if (rider === 'wound') target.wound = woundAdd ? Math.min(woundCap, target.wound + woundAdd) : WOUND_TICKS;
       if (rider === 'jam') target.jam = true;
       ev.push({ type: 'statusApplied', targetId: target.uid, statusId: rider, value: rider === 'wound' ? target.wound : 1 });
@@ -1123,7 +1293,16 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
   switch (it.kind) {
     case 'attack': {
       const target = unitById(s, it.targetId);
-      if (target && target.hp > 0) strike(target, it);
+      if (target && target.hp > 0) {
+        strike(target, it);
+        // Ohne die eigene Verstärkung, denn wer den Schlag wiederholt, zählt seine dazu.
+        e.lastStrike = { round: s.round, damage: Math.max(0, it.damage - e.strength) };
+      }
+      if (it.store && e.hp > 0) {
+        e.storedEnergy = Math.min(CHARGE_CAP, (e.storedEnergy ?? 0) + CHARGE_STEP);
+        ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'storedEnergy', value: e.storedEnergy });
+      }
+      if (it.release) discharge(ev, e);
       return;
     }
     case 'sweep':
@@ -1147,6 +1326,11 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
     case 'mend': {
       const ally = s.enemies.find((o) => o.uid === it.targetId && o.hp > 0);
       if (!ally) return;
+      if (it.transfer) {
+        shareLife(s, ev, e, ally, it.amount);
+        e.mended = true;
+        return;
+      }
       const amount = Math.min(it.amount, ally.maxHp - ally.hp);
       ally.hp += amount;
       e.mended = true;

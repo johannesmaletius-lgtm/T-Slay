@@ -10,7 +10,7 @@ import { relics as allRelics } from '../content/relics';
 import { enemyById } from '../content/enemies';
 import { sectionNames, worlds, type Tier } from '../content/worlds';
 import { eventById, events, type Outcome } from '../content/events';
-import { createBattle, resolveSkill } from './battle';
+import { createBattle, echoes, resolveSkill } from './battle';
 import { generateExpedition, generateMap, sectionAt, type RunMap } from './map';
 import { hashSeed, pick, randInt, shuffle } from './rng';
 import type { BattleState, EnemyDef, Move } from './types';
@@ -405,7 +405,10 @@ function advanceQuest(r: RunState, b: BattleState, tier: Tier): boolean {
 export const skillsOfHero = (r: RunState, heroId: string) => loadout(heroId, r.learned);
 
 /** Nachhall braucht mindestens zwei Einsätze je Kampf. Es zählt die gelernte Fassung. */
-const canEcho = (r: RunState, skillId: string): boolean => (resolveSkill(skillId, r.upgrades)!.maxUsesPerBattle ?? 2) > 1;
+export const canEcho = (r: RunState, skillId: string): boolean => {
+  const def = resolveSkill(skillId, r.upgrades)!;
+  return (def.maxUsesPerBattle ?? 2) > 1 && echoes(def);
+};
 
 /** `taken` liegt schon als Karte aus. */
 function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {

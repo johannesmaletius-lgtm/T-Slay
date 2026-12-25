@@ -33,6 +33,14 @@ const d = (path: string): string => `<path d="${path}"/>`;
 const speaker = p('M5 23H16L32 9V55L16 41H5Z');
 
 const drawings: Record<string, string> = {
+  cloneHit: l('M12 42L30 12L37 19L19 49ZM35 45L53 15L60 22L42 52',4,ACC),
+  stun: p('M32 3L38 23L59 16L45 33L60 48L39 45L32 62L25 45L4 48L19 33L5 16L26 23Z',ACC),
+  sleep: l('M7 16H27L7 36H27M32 27H55L32 51H55',5,ACC),
+  controlWard: l('M32 6L53 14V32Q53 49 32 59Q11 49 11 32V14Z M21 33L29 41L44 24',4,ACC),
+  storedEnergy: p('M36 3L13 34H30L26 61L51 25H33Z',ACC),
+  shareLife: l('M7 22Q7 7 22 7Q32 7 32 18Q32 7 42 7Q57 7 57 22Q57 36 32 56Q7 36 7 22Z M14 30H48',4,ACC),
+  flight: p('M2 12L27 19L32 39L37 19L62 12L53 32L38 44L32 57L26 44L11 32Z') + p('M25 14L32 3L39 14L32 25Z', ACC),
+  cloak: p('M32 4L46 14L42 25L55 55H9L22 25L18 14ZM32 15L25 22L32 29L39 22Z') + l('M5 43H16M48 43H59', 4, ACC),
   ...p7Icons,
   schutzfuge: p7Icons['rel_schutzfuge']!,
   tropfenfaenger: p7Icons['rel_tropfenfaenger']!,
@@ -254,6 +262,10 @@ const fallback = `<g fill="currentColor">${p('M32 6L58 32L32 58L6 32ZM32 19L19 3
 /** Zeichen einer Wirkung aus dem vorhandenen Wortschatz. */
 function effectGlyph(fx: Effect): string {
   switch (fx.type) {
+    case 'cloneHit': case 'stun': case 'sleep': case 'shareLife': return fx.type;
+    case 'bankEnergy': return 'energy';
+    case 'flight': return 'flight';
+    case 'cloak': return 'cloak';
     case 'damage': return fx.direct === false ? 'aetzschluessel' : fx.to === 'all-enemies' ? 'sweep' : fx.chain ? 'nyra_sandlaeuferin' : 'attack';
     case 'removeBlock': return 'kael_breach';
     case 'block': return 'block';

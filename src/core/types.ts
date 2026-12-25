@@ -1,6 +1,7 @@
 /** Gemeinsame Datentypen für Kampf und Run. Reine Daten, kein DOM. */
 
 export type TargetRule =
+  | 'self'
   | 'living-enemy'
   | 'living-ally'
   | 'all-living-allies'
@@ -10,6 +11,12 @@ export type TargetRule =
 export type StatusId = 'marked' | 'wound' | 'jam';
 
 export type Effect =
+  | { type: 'cloneHit' }
+  | { type: 'stun' | 'sleep' }
+  | { type: 'bankEnergy'; amount: number }
+  | { type: 'shareLife'; amount: number }
+  | { type: 'flight' }
+  | { type: 'cloak' }
   | { type: 'removeBlock'; amount: number }
   | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean; shieldSpend?: number; execute?: number }
   /** Eigener Block wandert zum Ziel, höchstens so viel, wie da ist. Auf sich selbst geschieht nichts. */
@@ -63,7 +70,7 @@ export interface UpgradeDef {
 // ---------- Gegner ----------
 
 export type TargetPick = 'random' | 'lowest' | 'highest' | 'wounded' | 'front' | 'busiest';
-export type Rider = 'wound' | 'jam';
+export type Rider = 'wound' | 'jam' | 'stun' | 'sleep';
 
 /**
  * Zuschlag eines Angriffs auf Helden, festgelegt am Ende der Spielerphase:
@@ -84,7 +91,7 @@ export type Reaction =
 export interface Deepens { woundAdd?: number; woundCap?: number }
 
 export type Move =
-  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean } & Deepens
+  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean; echo?: true; store?: true; release?: true } & Deepens
   | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number }
@@ -92,7 +99,7 @@ export type Move =
   /** Lädt den unmittelbar folgenden Zug im Skript; genug LP-Verlust in dieser Runde bricht ihn ab. */
   | { kind: 'charge'; threshold: number }
   /** Heilt den am stärksten verletzten Verbündeten, mit `self` ausdrücklich sich selbst. Gelingt höchstens einmal im Kampf. */
-  | { kind: 'mend'; amount: number; self?: boolean }
+  | { kind: 'mend'; amount: number; self?: boolean; transfer?: true }
   /**
    * Nimmt dem Helden mit dem höchsten Energieverbrauch die nächste Runde. Genug LP-Verlust in dieser Runde bricht es ab.
    * `more` kommt auf seinen erzwungenen Schlag, `instead` ist der Angriff, wenn nur noch ein Held steht.
@@ -110,6 +117,7 @@ export interface EnemyDef {
   maxHp: number;
   startBlock?: number;
   tier: 'normal' | 'elite' | 'boss';
+  flight?: true;
   script: Move[];
   /** Ab diesem LP-Anteil läuft `script2`. */
   phaseAt?: number;
@@ -139,19 +147,19 @@ export interface EnemyDef {
 }
 
 export type Intent =
-  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; bonus?: Bonus; tracks?: boolean; order?: string } & Deepens
+  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; bonus?: Bonus; tracks?: boolean; order?: string; echo?: string; store?: true; release?: true } & Deepens
   | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number; targetId: string }
   | { kind: 'buff'; amount: number; all?: boolean }
-  | { kind: 'mend'; amount: number; targetId: string }
+  | { kind: 'mend'; amount: number; targetId: string; transfer?: true }
   | { kind: 'charge'; threshold: number; next: Move }
   | { kind: 'summon'; name: string; hp: number }
   /** `count` ist die lebende Brut, so viele kommen dazu. */
   | { kind: 'multiply'; count: number }
   | { kind: 'hypnosis'; targetId: string; threshold: number }
   | { kind: 'flee' }
-  | { kind: 'rest'; broken?: boolean };
+  | { kind: 'rest'; broken?: boolean; hidden?: boolean };
 
 // ---------- Kampfzustand ----------
 
@@ -164,10 +172,15 @@ export interface Unit {
   hp: number;
   maxHp: number;
   block: number;
+  airborne?: true;
+  control?: { kind: 'stun' | 'sleep'; round: number };
+  controlWard?: number;
 }
 
 export interface HeroUnit extends Unit {
   side: 'hero';
+  cloaked?: true;
+  lastStrike?: { round: number; skillId: string; order: number };
   /** Verbleibende Wund-Ticks. */
   wound: number;
   jam: boolean;
@@ -180,6 +193,8 @@ export interface HeroUnit extends Unit {
 export interface EnemyUnit extends Unit {
   side: 'enemy';
   marked: boolean;
+  lastStrike?: { round: number; damage: number };
+  storedEnergy?: number;
   strength: number;
   intent: Intent | null;
   step: number;
@@ -286,7 +301,8 @@ export type BattleEvent =
   | { type: 'enemyPhase' }
   | { type: 'skillUsed'; actorId: string; skillId: string; targetId?: string; cost: number }
   | { type: 'enemyActed'; actorId: string; kind: Intent['kind']; targetId?: string; heavy?: boolean }
-  | { type: 'damage'; sourceId: string; targetId: string; raw: number; blocked: number; amount: number; hp: number; block: number; cause: 'skill' | 'attack' | 'wound' | 'storm' | 'relic'; marked?: boolean }
+  | { type: 'damage'; sourceId: string; targetId: string; raw: number; blocked: number; amount: number; hp: number; block: number; cause: 'skill' | 'attack' | 'wound' | 'storm' | 'relic' | 'transfer'; marked?: boolean }
+  | { type: 'damageEvaded'; sourceId: string; targetId: string; raw: number; reason: 'flight' | 'cloak' }
   | { type: 'blockRemoved'; targetId: string; amount: number; block: number }
   | { type: 'block'; targetId: string; amount: number; block: number }
   | { type: 'healed'; targetId: string; amount: number; hp: number }

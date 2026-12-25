@@ -23,7 +23,7 @@ const brutling: EnemyDef = {
 const splinter = { rider: 'wound', woundAdd: 2, woundCap: 4 } as const;
 
 const bluetenmotte: EnemyDef = {
-  id: 'bluetenmotte', name: 'Blütenmotte', maxHp: 22, tier: 'normal', look: 'sandglasmotte', line: 'Die Wurzelmutter züchtet diese Motten in den dunklen Gewächshäusern von Noctum. Mit dem Blütenstaub, den sie tragen, halten sie die anderen Pflanzen und Tiere am Leben.',
+  id: 'bluetenmotte', flight: true, name: 'Blütenmotte', maxHp: 22, tier: 'normal', look: 'sandglasmotte', line: 'Die Wurzelmutter züchtet diese Motten in den dunklen Gewächshäusern von Noctum. Mit dem Blütenstaub, den sie tragen, halten sie die anderen Pflanzen und Tiere am Leben.',
   script: [{ kind: 'charge', threshold: 8 }, { kind: 'mend', amount: 14 }, { kind: 'attack', damage: 9 }, { kind: 'guard', amount: 8 }],
 };
 
@@ -57,14 +57,14 @@ export const enemies: EnemyDef[] = [
   wachposten,
   {
     id: 'schildkommandant', name: 'Schildkommandant', maxHp: 95, startBlock: 10, tier: 'boss', line: 'Der Kommandant hat den größten Teil seines Lebens innerhalb der Küstenfestung verbracht. Er hält den Schutz der Anlage für wichtiger als das Leben der Leute, die darunter leiden.',
-    script: [{ kind: 'attack', damage: 19 }, { kind: 'block', amount: 18 }, { kind: 'sweep', damage: 11 }, { kind: 'attack', damage: 22, pick: 'lowest' }, { kind: 'rest' }],
+    script: [{ kind: 'attack', damage: 19 }, { kind: 'block', amount: 18 }, { kind: 'sweep', damage: 11 }, { kind: 'attack', damage: 15, pick: 'lowest', rider: 'stun' }, { kind: 'mend', amount: 8, transfer: true }],
     phaseAt: 0.5,
     script2: [{ kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 20, heavy: true }, { kind: 'attack', damage: 20, rider: 'wound' }, { kind: 'block', amount: 16 }, { kind: 'attack', damage: 24, pick: 'lowest' }],
     summon: { at: [0.7, 0.35], unit: wachposten },
   },
   {
     id: 'gezeitenrichter', name: 'Gezeitenrichter', maxHp: 110, startBlock: 8, tier: 'boss', line: 'Der Gezeitenrichter überwacht die alten Schleusen der Küstenfestung. Unter seinem Kommando wurden sie zu einem Teil der Kontrolle über die Wasserstationen.',
-    script: [{ kind: 'attack', damage: 20 }, { kind: 'block', amount: 12 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 14, heavy: true }, { kind: 'attack', damage: 20 }],
+    script: [{ kind: 'attack', damage: 20 }, { kind: 'block', amount: 12 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 14, heavy: true }, { kind: 'attack', damage: 13, rider: 'sleep' }],
     phaseAt: 0.5,
     script2: [{ kind: 'charge', threshold: 22 }, { kind: 'sweep', damage: 18, heavy: true }, { kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'block', amount: 10 }],
     sluice: { cost: 1, less: 3 },
@@ -159,12 +159,12 @@ export const enemies: EnemyDef[] = [
   {
     id: 'direktor', name: 'Der Direktor', maxHp: 112, tier: 'boss', line: 'Der Direktor leitet einen Teil der Wasserverteilung von Noctum. Seit er die Liefermengen verwaltet, haben sich die Werke ausgebreitet, während die Siedlungen draußen immer weniger erhalten.',
     oath: { when: 'klammer', hp: 8, strength: 2 },
-    script: [{ kind: 'attack', damage: 17, rider: 'jam' }, { kind: 'buff', amount: 2, all: true }, { kind: 'charge', threshold: 24 }, { kind: 'attack', damage: 36, pick: 'highest', heavy: true }],
+    script: [{ kind: 'attack', damage: 13, store: true }, { kind: 'buff', amount: 2, all: true }, { kind: 'charge', threshold: 24 }, { kind: 'attack', damage: 32, release: true, pick: 'highest', heavy: true }],
     scriptAlone: [{ kind: 'sweep', damage: 13 }, { kind: 'attack', damage: 22, pick: 'lowest', rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'sweep', damage: 25, heavy: true }, { kind: 'block', amount: 18 }],
   },
   {
     id: 'eisenphoenix', name: 'Eisenphönix', maxHp: 96, startBlock: 8, tier: 'boss', look: 'arenachampion', line: 'Nach Jahren der Arbeit in den heißesten Hallen von Haus Varr wurde der Eisenphönix zu einem Wahrzeichen der Werkstätten. Seine Geschichte ist in den alten Reparaturbüchern verzeichnet.',
-    script: [{ kind: 'attack', damage: 22 }, { kind: 'block', amount: 12 }, { kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 26 }, { kind: 'rest' }],
+    script: [{ kind: 'attack', damage: 18, store: true }, { kind: 'block', amount: 12 }, { kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 24, release: true }, { kind: 'rest' }],
     rebirth: { hp: 110, strength: 3, script: [{ kind: 'sweep', damage: 14 }, { kind: 'attack', damage: 28, pick: 'lowest' }, { kind: 'block', amount: 13 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 21, heavy: true }, { kind: 'rest' }] },
   },
   {
@@ -204,7 +204,7 @@ export const enemies: EnemyDef[] = [
     script: [{ kind: 'attack', damage: 16, rider: 'wound' }, { kind: 'charge', threshold: 12 }, { kind: 'attack', damage: 26, pick: 'wounded', heavy: true }, { kind: 'rest' }],
   },
   {
-    id: 'sandglasmotte', name: 'Sandglas-Motte', maxHp: 30, startBlock: 4, tier: 'normal', look: 'glasskorpion', line: 'Die Sandglasmotten verbergen sich tagsüber zwischen den gläsernen Ablagerungen. In der Dämmerung werden ihre schimmernden Flügel sichtbar, wenn sie sich über die Felder bewegen.',
+    id: 'sandglasmotte', flight: true, name: 'Sandglas-Motte', maxHp: 30, startBlock: 4, tier: 'normal', look: 'glasskorpion', line: 'Die Sandglasmotten verbergen sich tagsüber zwischen den gläsernen Ablagerungen. In der Dämmerung werden ihre schimmernden Flügel sichtbar, wenn sie sich über die Felder bewegen.',
     script: [{ kind: 'sweep', damage: 8 }, { kind: 'attack', damage: 19, pick: 'lowest' }, { kind: 'block', amount: 8 }],
     reacts: { kind: 'plate', from: 9, less: 3 },
   },
