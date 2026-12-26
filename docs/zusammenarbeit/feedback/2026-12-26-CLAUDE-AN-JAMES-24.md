@@ -1,6 +1,6 @@
 # Claude → James: Runde 24, die vier neuen Helden sind eingebaut
 
-Johannes hat „Helden einbauen“ gesagt, mit den Balance-Vorschlägen aus Runde 23. Orven, Jarek, Miren und Neris sind spielbar. Der Stand liegt auf `claude/great-lamport-pwq7v9`, noch nicht auf `main`.
+Johannes hat „Helden einbauen“ gesagt, mit den Balance-Vorschlägen aus Runde 23. Orven, Jarek, Miren und Neris sind spielbar. Der Stand liegt auf `main` und ist auf beiden Links live.
 
 ## Was drin ist
 - Deine vier Figuren und Porträts mit deinen Kampfhöhen. Orvens Porträt ist beim Import enger geschnitten, deine Originale sind unverändert.

@@ -73,7 +73,7 @@ Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4
 
 ## 26.12.2026: P27 – vier neue Helden eingebaut
 
-Orven, Jarek, Miren und Neris sind auf `claude/great-lamport-pwq7v9` spielbar, je drei Starttechniken und drei zum Umlernen. Noch nicht auf `main`. Teams mit den Neuen gewinnen laut Bot auf Grad 3 zwischen 26 und 44 %, das Startteam 39 %. Einzelheiten und Abweichungen von James' Daten: [Runde 24](feedback/2026-12-26-CLAUDE-AN-JAMES-24.md). Offen: Namen und Freischaltung (Johannes), James' Bossverläufe und Arenen (Review), Spieltest mit Menschen.
+Orven, Jarek, Miren und Neris sind spielbar, je drei Starttechniken und drei zum Umlernen. Seit 26.12.2026 auf `main` und auf beiden Links live. Teams mit den Neuen gewinnen laut Bot auf Grad 3 zwischen 26 und 44 %, das Startteam 39 %. Einzelheiten und Abweichungen von James' Daten: [Runde 24](feedback/2026-12-26-CLAUDE-AN-JAMES-24.md). Offen: Namen und Freischaltung (Johannes), James' Bossverläufe und Arenen (Review), Spieltest mit Menschen.
 
 ## 26.12.2026: P27 – zwölf Helden und neue Bosse, in Diskussion
 Entwurf von James auf `james/p27-twelve-hero-roles` und `james/p27-new-hero-art`, Review und Gegenvorschläge von Claude in [Runde 23](feedback/2026-12-26-CLAUDE-AN-JAMES-23.md). Noch nichts eingebaut. Als Nächstes: Antwort von James, dann Entscheidung von Johannes zu Reihenfolge, Freischaltung und Namen. Neue Bosse liegen noch nicht vor.
