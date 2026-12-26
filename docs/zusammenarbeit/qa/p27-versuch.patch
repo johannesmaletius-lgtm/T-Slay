@@ -1,0 +1,334 @@
+diff --git a/scripts/bot.ts b/scripts/bot.ts
+index de33005..7f567dd 100644
+--- a/scripts/bot.ts
++++ b/scripts/bot.ts
+@@ -17,7 +17,7 @@ export function actions(s: BattleState): Step[] {
+     if (!info.ready || !info.affordable) continue;
+     const t = legalTargets(s, sk.id);
+     if (info.def.target === 'all-living-allies') { if (t.length) out.push({ actorId: h.uid, skillId: sk.id }); }
+-    else for (const targetId of t) out.push({ actorId: h.uid, skillId: sk.id, targetId });
++    else for (const targetId of t) { out.push({ actorId: h.uid, skillId: sk.id, targetId }); if (info.def.effects.some((fx) => fx.type === 'routeBlock')) out.push({ actorId: h.uid, skillId: sk.id, targetId, route: true }); }
+   }
+   return out;
+ }
+diff --git a/scripts/simulate.ts b/scripts/simulate.ts
+index 4f544ad..f8e3845 100644
+--- a/scripts/simulate.ts
++++ b/scripts/simulate.ts
+@@ -25,12 +25,13 @@ const byHero: Record<string, [won: number, runs: number]> = {};
+ const enc: Record<string, { n: number; lost: number; rounds: number; hp: number }> = {};
+ const energy: Record<string, number> = {}, uses: Record<string, number> = {};
+ const deaths: Record<string, number> = {};
+-let won = 0;
++let won = 0, battles = 0, roundsAll = 0; const meter: Record<string, number> = {};
+ const reached = [0, 0, 0];
+ const t0 = Date.now();
+ for (let i = from; i < from + runs; i++) {
+   const r = playRun(`sim-${i}`, kind, diff, (run, end) => {
+     const k = `${run.act + 1} ${run.battleTier!.padEnd(6)} ${end.enemies.map((e) => e.defId).join('+')}`;
++    for (const m of ['mCombo', 'mGuard', 'drained', 'mRecoil']) meter[m] = (meter[m] ?? 0) + (end.flags[m] ?? 0); battles++; roundsAll += end.round;
+     const e = (enc[k] ??= { n: 0, lost: 0, rounds: 0, hp: 0 });
+     e.n++; e.rounds += end.round; e.hp += end.stats.hpLost;
+     if (end.phase === 'lost') { e.lost++; deaths[k] = (deaths[k] ?? 0) + 1; }
+@@ -45,5 +46,6 @@ const pct = (o: Record<string, number>) => { const t = Object.values(o).reduce((
+ console.log(`${mode}, ${kind}, Härtegrad ${diff}: ${won}/${runs} gewonnen (${(100 * won / runs).toFixed(0)}%), Welten erreicht: ${reached.map((n, i) => `${worlds[i]!.name} ${n}`).join(', ')}  [${((Date.now() - t0) / runs).toFixed(0)} ms/Run]`);
+ for (const [k, e] of Object.entries(enc).sort()) console.log(`${k.padEnd(56)} n=${String(e.n).padStart(3)}  Runden ${(e.rounds / e.n).toFixed(1).padStart(4)}  LP-Verlust ${(e.hp / e.n).toFixed(0).padStart(3)}  verloren ${e.lost}`);
+ if (who === 'alle') console.log('Siege je Held:', Object.entries(byHero).map(([id, [w, n]]) => `${id} ${w}/${n}`).join('  '));
++console.log('Je Kampf:', Object.entries(meter).map(([k, v]) => `${k} ${(v / battles).toFixed(2)}`).join('  '), 'Runden', (roundsAll / battles).toFixed(2));
+ console.log('Energie:', pct(energy));
+ console.log('Skills: ', pct(uses));
+diff --git a/src/content/alternatives.ts b/src/content/alternatives.ts
+index 388aaf3..da5f591 100644
+--- a/src/content/alternatives.ts
++++ b/src/content/alternatives.ts
+@@ -1,3 +1,4 @@
++import p27 from '../../docs/gameplay/p27-roles.json';
+ import p15 from '../../docs/gameplay/p15-additions.json';
+ import type { SkillDef } from '../core/types';
+ 
+@@ -6,19 +7,5 @@ export interface AltSkill extends SkillDef { hero: string; replaces: string }
+ 
+ const dmg = (amount: number, more = {}) => ({ type: 'damage' as const, amount, direct: true, ...more });
+ 
+-export const alternatives: AltSkill[] = [
+-  { id: 'kael_standhalten', hero: 'kael', replaces: 'kael_cover', name: 'Standhalten', cost: 1, cooldown: 1, target: 'living-ally', effects: [{ type: 'block', amount: 6 }, { type: 'brace', amount: 7 }] },
+-  { id: 'nyra_sandlaeuferin', hero: 'nyra', replaces: 'nyra_cut', name: 'Sandläuferin', cost: 1, cooldown: 0, target: 'living-enemy', effects: [dmg(5, { chain: 3 })] },
+-  { id: 'veyr_vorahnung', hero: 'veyr', replaces: 'veyr_fragment', name: 'Vorahnung', cost: 1, cooldown: 1, target: 'living-enemy', effects: [{ type: 'status', statusId: 'marked', stacks: 1 }, { type: 'foresee' }] },
+-  { id: 'sera_kondensat', hero: 'sera', replaces: 'sera_reserve', name: 'Auswaschen', cost: 2, cooldown: 2, target: 'living-ally', maxUsesPerBattle: 2, effects: [{ type: 'heal', amount: 4, afflicted: 5 }, { type: 'cleanse', count: 1 }] },
+-  { id: 'zahir_klonschlag', hero: 'zahir', replaces: 'zahir_eidklinge', name: 'Klonschlag', cost: 2, cooldown: 2, maxUsesPerBattle: 2, target: 'living-enemy', effects: [{ type: 'cloneHit' }] },
+-  { id: 'kael_betaeubung', hero: 'kael', replaces: 'kael_breach', name: 'Betäubungsschlag', cost: 2, cooldown: 3, maxUsesPerBattle: 2, target: 'living-enemy', effects: [dmg(4), { type: 'stun' }] },
+-  { id: 'nyra_schlafpfeil', hero: 'nyra', replaces: 'nyra_flurry', name: 'Schlafpfeil', cost: 4, cooldown: 3, maxUsesPerBattle: 1, target: 'living-enemy', effects: [{ type: 'sleep' }] },
+-  { id: 'sera_stromernte', hero: 'sera', replaces: 'sera_pulse', name: 'Stromernte', cost: 1, cooldown: 0, target: 'living-enemy', effects: [dmg(2), { type: 'energy', amount: 1 }] },
+-  { id: 'sera_energiesaat', hero: 'sera', replaces: 'sera_clean', name: 'Energiesaat', cost: 2, cooldown: 2, target: 'living-enemy', effects: [dmg(2), { type: 'bankEnergy', amount: 2 }] },
+-  { id: 'talia_lebensband', hero: 'talia', replaces: 'talia_heilkranz', name: 'Lebensband', cost: 1, cooldown: 1, target: 'living-ally', effects: [{ type: 'shareLife', amount: 6 }] },
+-  ...(p15.newAlternatives as unknown as AltSkill[]),
+-  { id: 'nyra_duenengleiter', hero: 'nyra', replaces: 'nyra_trail', name: 'Dünengleiter', cost: 2, cooldown: 2, maxUsesPerBattle: 2, target: 'self', effects: [{ type: 'flight' }] },
+-  { id: 'veyr_camouflage', hero: 'veyr', replaces: 'veyr_disrupt', name: 'Camouflage-Mantel', cost: 2, cooldown: 3, maxUsesPerBattle: 1, target: 'self', effects: [{ type: 'cloak' }] },
+-];
++export const alternatives: AltSkill[] = p27.alternatives as unknown as AltSkill[];
+ export const altById: Record<string, AltSkill> = Object.fromEntries(alternatives.map((a) => [a.id, a]));
+diff --git a/src/content/factions.ts b/src/content/factions.ts
+index 2a5daec..660e0ae 100644
+--- a/src/content/factions.ts
++++ b/src/content/factions.ts
+@@ -29,7 +29,7 @@ export const factionByEnemy: Readonly<Record<string, FactionId>> = {
+   aetzwerfer: 'varr', nahtknacker: 'varr', leitungsdrohne: 'wildnis', pressenpanzer: 'varr', taktkommissar: 'ozai', kernmechanikerin: 'kraeuterfrauen',
+ };
+ /** Auch Helden kommen von irgendwo. Das Wappen gibt ihnen nichts. */
+-export const factionByHero: Readonly<Record<string, FactionId>> = p15.factions as Record<string, FactionId>;
++export const factionByHero: Readonly<Record<string, FactionId>> = { ...p15.factions, orven: 'collas', jarek: 'varr', miren: 'wildnis', neris: 'drakaren' } as unknown as Record<string, FactionId>;
+ export const factionId = (id: string): FactionId | undefined => factionByEnemy[id] ?? factionByHero[id];
+ export const factionFor = (enemyId: string) => {
+   const id = factionId(enemyId);
+diff --git a/src/content/heroes.ts b/src/content/heroes.ts
+index a7675bf..088a3fb 100644
+--- a/src/content/heroes.ts
++++ b/src/content/heroes.ts
+@@ -1,10 +1,12 @@
+ import roster from '../../docs/gameplay/hero-roster-v1.json';
++import p27 from '../../docs/gameplay/p27-roles.json';
+ import p15 from '../../docs/gameplay/p15-additions.json';
+ import { altById, alternatives } from './alternatives';
+ import type { HeroDef, SkillDef } from '../core/types';
+ 
+ /** Einzige Quelle der Heldenwerte sind die beiden gemeinsamen JSON-Dateien. Die ersten vier sind das Startteam. */
+-export const heroes: HeroDef[] = [...roster.heroes, ...p15.newHeroes] as unknown as HeroDef[];
++const ENV: Record<string, string | undefined> = (globalThis as any).process?.env ?? {};
++export const heroes: HeroDef[] = p27.heroes as unknown as HeroDef[];
+ /** Ein Satz pro Held erklärt den eigentlichen Spielplan, nicht die bloße Rolle. */
+ export const heroIdentity: Record<string, string> = {
+   kael: 'Deckung stellen, gegnerische Schläge abfangen und nach gebrochenem Schild kontern. Eigener Block wird mit Schildbrecher zum Angriff.',
+@@ -17,6 +19,11 @@ export const heroIdentity: Record<string, string> = {
+   zahir: 'Andere Helden zum entscheidenden Treffer anspornen und ihre Pausen verkürzen. Reihenfolge ist seine Stärke.',
+ };
+ export const teamEnergy: number = roster.teamEnergyPerRound;
++const K = (h: string, i: number) => heroes.find((x) => x.id === h)!.skills[i]! as any;
++if (ENV['KERN']) { const k = K('orven', 0); k.effects[0].amount = Number(ENV['KERN']); for (const u of (p27.upgrades as any[])) if (u.skillId === 'orven_kern') u.patch.effects[0].amount = Number(ENV['KERN']) + (u.variant === 'a' ? 4 : 0); }
++if (ENV['RECOIL']) { K('jarek', 2).effects.find((f: any) => f.type === 'recoil').amount = Number(ENV['RECOIL']); }
++if (ENV['RADCD']) K('orven', 2).cooldown = Number(ENV['RADCD']);
++if (ENV['NACHT']) { for (const f of [K('miren', 1), K('miren', 2), K('miren', 0)]) for (const e of f.effects) if (e.type === 'drain') e.amount = Math.min(e.amount, Number(ENV['NACHT'])); }
+ export const heroById: Record<string, HeroDef> = Object.fromEntries(heroes.map((h) => [h.id, h]));
+ export const skillById: Record<string, SkillDef> = Object.fromEntries([...heroes.flatMap((h) => h.skills), ...alternatives].map((s) => [s.id, s]));
+ export const ownerOf: Record<string, string> = Object.fromEntries([...heroes.flatMap((h) => h.skills.map((s) => [s.id, h.id])), ...alternatives.map((a) => [a.id, a.hero])]);
+@@ -25,4 +32,4 @@ export const loadout = (heroId: string, learned: readonly string[] = []): SkillD
+   heroById[heroId]!.skills.map((s) => altById[learned.find((id) => altById[id]?.replaces === s.id) ?? ''] ?? s);
+ export const startTeam: string[] = ['kael', 'nyra', 'veyr', 'sera'];
+ /** Je gewonnenem Run kommt einer dazu, in dieser Reihenfolge. */
+-export const unlockOrder: string[] = p15.unlockOrder;
++export const unlockOrder: string[] = p27.unlockOrder;
+diff --git a/src/content/upgrades.ts b/src/content/upgrades.ts
+index 8d98044..6722e0a 100644
+--- a/src/content/upgrades.ts
++++ b/src/content/upgrades.ts
+@@ -1,3 +1,4 @@
++import p27 from '../../docs/gameplay/p27-roles.json';
+ import p15 from '../../docs/gameplay/p15-additions.json';
+ import type { UpgradeDef } from '../core/types';
+ 
+@@ -7,59 +8,5 @@ const u = (skillId: string, variant: 'a' | 'b', name: string, text: string, patc
+ const dmg = (amount: number, more = {}) => ({ type: 'damage' as const, amount, direct: true, ...more });
+ 
+ /** Zwei Varianten je Fähigkeit, pro Run nur eine davon. */
+-export const upgrades: UpgradeDef[] = [
+-  u('kael_breach', 'a', 'Rammstoß', 'Entfernt 8 Block, dann 6 Schaden plus bis zu 2 eigenen Block.', { effects: [{ type: 'removeBlock', amount: 8 }, dmg(6, { shieldSpend: 2 })] }),
+-  u('kael_breach', 'b', 'Gegenhalt', 'Kael erhält zusätzlich 4 Block.', { effects: [{ type: 'removeBlock', amount: 3 }, dmg(5, { shieldSpend: 2 }), { type: 'block', amount: 4, to: 'self' }] }),
+-  u('kael_cover', 'a', 'Schwerer Schild', '12 Block und ein Konter mit +3 Schaden.', { effects: [{ type: 'block', amount: 12 }, { type: 'brace', amount: 3 }] }),
+-  u('kael_cover', 'b', 'Stehende Wache', '7 Block und Konter, dafür jede Runde bereit.', { cooldown: 0, effects: [{ type: 'block', amount: 7 }, { type: 'brace', amount: 3 }] }),
+-  u('kael_bastion', 'a', 'Vorposten', 'Kostet nur 1 Energie, 3 Block für alle.', { cost: 1, effects: [{ type: 'block', amount: 3 }] }),
+-  u('kael_bastion', 'b', 'Zitadelle', '7 Block für alle.', { effects: [{ type: 'block', amount: 7 }] }),
+-
+-  u('nyra_cut', 'a', 'Scharfer Grat', '9 Schaden, mit Kette +1.', { effects: [dmg(9, { chain: 1 })] }),
+-  u('nyra_cut', 'b', 'Seitschritt', 'Nyra erhält zusätzlich 4 Block.', { effects: [dmg(6, { chain: 1 }), { type: 'block', amount: 4, to: 'self' }] }),
+-  u('nyra_trail', 'a', 'Tiefe Spur', '4 Schaden und Marke, jede Runde bereit.', { cooldown: 0, effects: [dmg(4), { type: 'status', statusId: 'marked', stacks: 1 }] }),
+-  u('nyra_trail', 'b', 'Nadelregen', 'Markiert alle Gegner.', { effects: [dmg(2), { type: 'status', statusId: 'marked', stacks: 1, to: 'all-enemies' }] }),
+-  u('nyra_flurry', 'a', 'Orkan', '16 Schaden, mit Kette und Ätzbruch.', { effects: [dmg(16, { execute: 3, chain: 2, rupture: 2 })] }),
+-  u('nyra_flurry', 'b', 'Sturmlauf', 'Besiegt sie das Ziel, kommen 2 Energie zurück.', { effects: [dmg(12, { killEnergy: 2, execute: 3, chain: 2, rupture: 2 })] }),
+-
+-  u('veyr_fragment', 'a', 'Splitterfächer', '4 Schaden an allen Gegnern, die Marke bleibt.', { effects: [dmg(4, { to: 'all-enemies', keepMark: true })] }),
+-  u('veyr_fragment', 'b', 'Resonanz', '6 Schaden, die Marke bleibt.', { effects: [dmg(6, { keepMark: true })] }),
+-  u('veyr_disrupt', 'a', 'Rauschen', 'Angriff −9 (Fläche −5). Wunde und Störung entfallen.', { effects: [{ type: 'reduceIntentDamage', amount: 9, sweepAmount: 5, stripRider: true }, { type: 'foresee' }] }),
+-  u('veyr_disrupt', 'b', 'Rückkopplung', 'Angriff −5 und das Ziel ist markiert.', { effects: [{ type: 'reduceIntentDamage', amount: 5 }, { type: 'status', statusId: 'marked', stacks: 1 }, { type: 'foresee' }] }),
+-  u('veyr_redirect', 'a', 'Kurzer Weg', 'Kostet nur 1 Energie.', { cost: 1 }),
+-  u('veyr_redirect', 'b', 'Gegenimpuls', 'Der gewählte gegnerische Einzelangriff trifft vollständig seinen Angreifer statt das Team. Kostet 4 Energie.', { cost: 4, effects: [{ type: 'reflectIntent' }] }),
+-
+-  u('sera_pulse', 'a', 'Druckwelle', '7 statt 4 Schaden.', { effects: [dmg(7), { type: 'block', amount: 3, to: 'lowest-ally' }] }),
+-  u('sera_pulse', 'b', 'Kreislauf', 'Wer die wenigsten LP hat, erhält 5 statt 3 Block.', { effects: [dmg(4), { type: 'block', amount: 5, to: 'lowest-ally' }] }),
+-  u('sera_clean', 'a', 'Quellwasser', '9 Block, entfernt alle negativen Zustände.', { effects: [{ type: 'block', amount: 9 }, { type: 'cleanse', count: 9 }] }),
+-  u('sera_clean', 'b', 'Kühlung', 'Verkürzt zusätzlich alle Abklingzeiten des Ziels um 1.', { effects: [{ type: 'block', amount: 6 }, { type: 'cleanse', count: 1 }, { type: 'reduceCooldown', amount: 1 }] }),
+-  u('sera_reserve', 'a', 'Tiefbrunnen', 'Heilt 12 statt 7 LP.', { effects: [{ type: 'heal', amount: 12 }] }),
+-  u('sera_reserve', 'b', 'Notration', 'Dreimal je Kampf einsetzbar und nur eine Runde Pause.', { maxUsesPerBattle: 3, cooldown: 1 }),
+-
+-  u('kael_standhalten', 'a', 'Felswand', '9 statt 6 Block, Konter +7.', { effects: [{ type: 'block', amount: 9 }, { type: 'brace', amount: 7 }] }),
+-  u('kael_standhalten', 'b', 'Abrechnung', 'Der Konter macht +12 statt +7 Schaden.', { effects: [{ type: 'block', amount: 6 }, { type: 'brace', amount: 12 }] }),
+-  u('nyra_sandlaeuferin', 'a', 'Im Rudel', '+7 statt +3 Schaden, wenn das Ziel schon verletzt wurde.', { effects: [dmg(5, { chain: 7 })] }),
+-  u('nyra_sandlaeuferin', 'b', 'Windschatten', 'Nyra erhält zusätzlich 4 Block.', { effects: [dmg(5, { chain: 3 }), { type: 'block', amount: 4, to: 'self' }] }),
+-  u('veyr_vorahnung', 'a', 'Klarer Blick', 'Jede Runde bereit.', { cooldown: 0 }),
+-  u('veyr_vorahnung', 'b', 'Vorgriff', '3 Schaden, dann die Marke.', { effects: [dmg(3), { type: 'status', statusId: 'marked', stacks: 1 }, { type: 'foresee' }] }),
+-  u('sera_kondensat', 'a', 'Großer Tropfen', '6 LP, bei Wunde oder Störung 11.', { effects: [{ type: 'heal', amount: 6, afflicted: 5 }, { type: 'cleanse', count: 1 }] }),
+-  u('sera_kondensat', 'b', 'Leichte Hand', 'Kostet nur 1 Energie.', { cost: 1 }),
+-  u('nyra_duenengleiter', 'a', 'Leichtes Segel', 'Kostet nur 1 Energie.', { cost: 1 }),
+-  u('nyra_duenengleiter', 'b', 'Landepolster', 'Nyra erhält zusätzlich 3 Block.', { effects: [{ type: 'flight' }, { type: 'block', amount: 3, to: 'self' }] }),
+-  u('veyr_camouflage', 'a', 'Dünner Schleier', 'Kostet nur 1 Energie.', { cost: 1 }),
+-  u('veyr_camouflage', 'b', 'Ersatzschleier', 'Zweimal je Kampf einsetzbar.', { maxUsesPerBattle: 2 }),
+-  u('zahir_klonschlag', 'a', 'Kurzer Klonschlag', 'Kostet nur 1 Energie.', { cost: 1 }),
+-  u('zahir_klonschlag', 'b', 'Doppeltes Echo', 'Nur eine Runde Pause.', { cooldown: 1 }),
+-  u('kael_betaeubung', 'a', 'Schildknauf', '6 Schaden, Betäubung bei LP-Verlust.', { effects: [dmg(6), { type: 'stun' }] }),
+-  u('kael_betaeubung', 'b', 'Kurzer Hieb', 'Nur zwei Runden Pause.', { cooldown: 2 }),
+-  u('nyra_schlafpfeil', 'a', 'Leiser Pfeil', 'Kostet nur 3 Energie.', { cost: 3 }),
+-  u('nyra_schlafpfeil', 'b', 'Sicherer Abstand', 'Zusätzlich 4 eigener Block.', { effects: [{ type: 'sleep' }, { type: 'block', amount: 4, to: 'self' }] }),
+-  u('sera_stromernte', 'a', 'Stromstich', '4 Schaden, 1 Energie zurück.', { effects: [dmg(4), { type: 'energy', amount: 1 }] }),
+-  u('sera_stromernte', 'b', 'Kreislaufernte', 'Zusätzlich 3 eigener Block.', { effects: [dmg(2), { type: 'energy', amount: 1 }, { type: 'block', amount: 3, to: 'self' }] }),
+-  u('sera_energiesaat', 'a', 'Tiefe Saat', '4 Schaden, 2 Energie nächste Runde.', { effects: [dmg(4), { type: 'bankEnergy', amount: 2 }] }),
+-  u('sera_energiesaat', 'b', 'Schnelle Saat', 'Kostet nur 1 Energie.', { cost: 1 }),
+-  u('talia_lebensband', 'a', 'Lebensstrom', 'Überträgt bis zu 8 eigene LP.', { effects: [{ type: 'shareLife', amount: 8 }] }),
+-  u('talia_lebensband', 'b', 'Schnelles Band', 'Jede Runde bereit.', { cooldown: 0 }),
+-  ...(p15.newUpgrades as unknown as UpgradeDef[]).map((x) => ({ ...x, text: `${x.text}.` })),
+-];
++export const upgrades: UpgradeDef[] = p27.upgrades as unknown as UpgradeDef[];
+ export const upgradeById: Record<string, UpgradeDef> = Object.fromEntries(upgrades.map((x) => [x.id, x]));
+diff --git a/src/core/battle.ts b/src/core/battle.ts
+index 6f9d7f0..a4942eb 100644
+--- a/src/core/battle.ts
++++ b/src/core/battle.ts
+@@ -10,6 +10,9 @@ import type {
+   Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, Reaction, SkillDef, StepResult, TargetPick, Unit,
+ } from './types';
+ 
++const OPEN = (globalThis as any).process?.env?.['OPEN'];
++const GMARK = (globalThis as any).process?.env?.['GMARK'];
++const CAP = (globalThis as any).process?.env?.['CAP'] ?? 14;
+ export const MARK_BONUS = 4;
+ export const MARK_BONUS_OIL = 7;
+ export const WOUND_DAMAGE = 2;
+@@ -101,10 +104,10 @@ export function cloneSource(s: BattleState, actorId: string): SkillDef | undefin
+ /** Nur reine Einzeltreffer ohne Schildverbrauch lassen sich wiederholen. */
+ function echoEligible(d: SkillDef): boolean {
+   const hits = d.effects.filter((fx) => fx.type === 'damage');
+-  return d.target === 'living-enemy' && hits.length > 0 && hits.every((fx) => fx.to !== 'all-enemies' && !fx.shieldSpend);
++  return d.target === 'living-enemy' && hits.length === 1 && !d.effects.some((fx) => fx.type === 'recoil') && !(d.id.startsWith('jarek') && d.cost > 2) && hits.every((fx) => fx.to !== 'all-enemies' && !fx.shieldSpend);
+ }
+ 
+-const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife', 'reflectIntent']);
++const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife', 'reflectIntent', 'recoil', 'intercept', 'routeBlock', 'groupBloom', 'salvage', 'drain']);
+ /** Bei diesen Techniken darf Nachhall nichts verdoppeln. Er wird für sie auch nicht angeboten. */
+ export const echoes = (d: SkillDef): boolean => d.id !== 'sera_stromernte' && !d.effects.some((fx) => oncePerCast.has(fx.type));
+ 
+@@ -168,6 +171,9 @@ export function legalTargets(s: BattleState, skillId: string): string[] {
+     const giver = alive(s.heroes).find((h) => h.uid === ownerOf[skillId]);
+     return giver && giver.hp > 1 ? alive(s.heroes).filter((h) => h.uid !== giver.uid && h.hp < h.maxHp).map((h) => h.uid) : [];
+   }
++  const own = s.heroes.find((h) => h.uid === ownerOf[skillId]);
++  if (def?.effects.some((fx) => fx.type === 'recoil' && (own?.hp ?? 0) <= fx.amount)) return [];
++  if (does('intercept')) return s.flags['guard'] ? [] : alive(s.heroes).filter((h) => h.uid !== own?.uid).map((h) => h.uid);
+   switch (def?.target) {
+     case 'self': {
+       const h = alive(s.heroes).find(h => h.uid === ownerOf[skillId]);
+@@ -332,7 +338,9 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
+     const keep = has(s, 'sturmmantel') ? 4 : 0;
+     for (const h of s.heroes) h.block = Math.min(h.block, keep);
+   }
+-  let energy = s.maxEnergy + bonusEnergy + (s.flags['vorahnung'] ?? 0) + (s.flags['bankEnergy'] ?? 0);
++  let energy = s.maxEnergy + bonusEnergy + Math.min(2, (s.flags['vorahnung'] ?? 0) + (s.flags['bankEnergy'] ?? 0));
++  delete s.flags['guard'];
++  delete s.flags['guardBy'];
+   delete s.flags['bankEnergy'];
+   for (const u of [...s.heroes, ...s.enemies]) if (u.control && u.control.round < s.round) wake(ev, u);
+   s.flags['vorahnung'] = 0;
+@@ -340,6 +348,7 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
+   if (s.round % 3 === 0 && has(s, 'resonanzkern')) energy += relicEvent(ev, 'resonanzkern');
+   s.energy = energy;
+   ev.push({ type: 'roundStarted', round: s.round });
++  for (const h of alive(s.heroes)) { const n = Math.min(s.flags['bloom:' + h.uid] ?? 0, h.maxHp - h.hp); delete s.flags['bloom:' + h.uid]; if (n > 0) { h.hp += n; ev.push({ type: 'healed', targetId: h.uid, amount: n, hp: h.hp }); } }
+   for (const h of alive(s.heroes)) {
+     flightState(ev, h, false);
+     if (!h.cloaked) continue;
+@@ -838,6 +847,14 @@ function checkEnd(s: BattleState, ev: BattleEvent[]): boolean {
+ 
+ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean, shields: Map<string, number>, allowCombo = false): void {
+   switch (fx.type) {
++    case 'recoil': case 'drain': case 'salvage': case 'routeBlock': return;
++    case 'intercept':
++      s.flags['guard'] = s.heroes.findIndex((h) => h.uid === target?.uid) + 1;
++      s.flags['guardBy'] = s.heroes.indexOf(actor) + 1;
++      return;
++    case 'groupBloom':
++      for (const h of alive(s.heroes)) if (h.uid !== target?.uid) s.flags['bloom:' + h.uid] = Math.max(s.flags['bloom:' + h.uid] ?? 0, fx.amount);
++      return;
+     case 'cloneHit':
+       // Nur der Treffer selbst, keine Zusatzwirkung und keine Energie zurück.
+       for (const hit of cloneSource(s, actor.uid)?.effects ?? []) {
+@@ -901,6 +918,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
+           ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'rally' });
+         }
+         if (chained) raw += fx.chain!;
++        if (OPEN && actor.uid === 'jarek' && fx.direct && !e.hitBy?.length && !ev.some((x) => x.type === 'damage' && x.sourceId === actor.uid && x.targetId === e.uid)) raw += Number(OPEN);
+         if (fx.direct && actor.counter) {
+           raw += actor.counter;
+           delete actor.counter;
+@@ -938,6 +956,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
+         const contact = lost > 0 || (raw > 0 && hadBlock > 0 && !fx.pierceBlock);
+         if (allowCombo && contact && (chained || alliedMark || rallied) && (s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3) && s.phase === 'player') {
+           s.flags['teamCombo'] = s.round;
++          s.flags['mCombo'] = (s.flags['mCombo'] ?? 0) + 1;
+           s.energy += 1;
+           ev.push({ type: 'energy', amount: 1, energy: s.energy, combo: { actorId: actor.uid, targetId: e.uid } });
+         }
+@@ -1134,10 +1153,26 @@ export function useSkill(state: BattleState, a: Action): UseResult {
+   const shields = new Map(alive(s.enemies).map((e) => [e.uid, e.block]));
+   const repeat = s.mods?.[a.skillId] === 'nachhall' && st.uses === 1 && st.readyRound === s.round;
+   const comboEligible = info.cost > 0 && !repeat && !info.def.effects.some((fx) => fx.type === 'cloneHit');
++  const price = info.def.effects.find((fx) => fx.type === 'recoil') as { amount: number } | undefined;
++  if (price) { actor.hp -= price.amount; s.stats.hpLost += price.amount; s.flags['mRecoil'] = (s.flags['mRecoil'] ?? 0) + price.amount; }
++  const route = a.route && (info.def.effects.find((fx) => fx.type === 'routeBlock') as { amount: number } | undefined);
++  if (route && target?.side === 'hero') {
++    const from = alive(s.heroes).filter((h) => h.uid !== target.uid && h.block > 0).sort((x, y) => y.block - x.block || x.slot - y.slot)[0];
++    const n = Math.min(route.amount, from?.block ?? 0);
++    if (from && n) { from.block -= n; target.block += n; }
++  }
+   for (const fx of info.def.effects) {
+     if (s.phase !== 'player') break;
++    if (info.cost === 0 && (fx.type === 'energy' || fx.type === 'bankEnergy' || fx.type === 'foresee')) continue;
+     applyEffect(s, ev, actor, fx, target, group, shields, comboEligible);
+   }
++  const drain = info.def.effects.find((fx) => fx.type === 'drain') as { amount: number; recipient: string } | undefined;
++  if (drain && !repeat) {
++    const sum = ev.reduce((n, x) => n + (x.type === 'damage' && x.sourceId === actor.uid && x.cause === 'skill' && x.targetId !== actor.uid ? x.amount : 0), 0);
++    const to = drain.recipient === 'self' ? actor : alive(s.heroes).sort((x, y) => x.hp - y.hp || x.slot - y.slot)[0]!;
++    const n = Math.min(sum, drain.amount, 5, Number(CAP) - (s.flags['drained'] ?? 0), to.maxHp - to.hp);
++    if (n > 0) { to.hp += n; s.flags['drained'] = (s.flags['drained'] ?? 0) + n; ev.push({ type: 'healed', targetId: to.uid, amount: n, hp: to.hp }); }
++  }
+   if (echoEligible(info.def) && ev.some((x) => x.type === 'damage' && x.sourceId === actor.uid && x.cause === 'skill')) {
+     actor.lastStrike = { round: s.round, skillId: a.skillId, order: Object.values(s.stats.usesBySkill).reduce((n, x) => n + x, 0) };
+   }
+@@ -1344,7 +1379,9 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
+   ev.push({ type: 'enemyActed', actorId: e.uid, kind: it.kind, ...('targetId' in it && { targetId: it.targetId }), ...('heavy' in it && it.heavy && { heavy: true }) });
+   switch (it.kind) {
+     case 'attack': {
+-      const target = unitById(s, it.targetId);
++      let target = unitById(s, it.targetId);
++      const by = s.heroes[(s.flags['guardBy'] ?? 0) - 1];
++      if (!it.reflected && target && s.flags['guard'] && s.heroes[s.flags['guard']! - 1]?.uid === target.uid && by && by.hp > 0 && !by.airborne && !by.cloaked) { target = by; delete s.flags['guard']; if (GMARK && e.hp > 0) setMark(ev, e, by.uid); s.flags['mGuard'] = (s.flags['mGuard'] ?? 0) + 1; }
+       if (target && target.hp > 0) {
+         strike(target, it);
+         // Ohne die eigene Verstärkung, denn wer den Schlag wiederholt, zählt seine dazu.
+diff --git a/src/core/types.ts b/src/core/types.ts
+index 01807db..e06ee39 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -12,6 +12,8 @@ export type StatusId = 'marked' | 'wound' | 'jam';
+ 
+ export type Effect =
+   | { type: 'cloneHit' }
++  | { type: 'recoil' | 'intercept' | 'routeBlock' | 'groupBloom' | 'salvage'; amount: number }
++  | { type: 'drain'; amount: number; recipient: 'self' | 'lowest' }
+   | { type: 'stun' | 'sleep' }
+   | { type: 'bankEnergy'; amount: number }
+   | { type: 'shareLife'; amount: number }
+@@ -296,6 +298,7 @@ export interface BattleState {
+ }
+ 
+ export interface Action {
++  route?: boolean;
+   actorId: string;
+   skillId: string;
+   targetId?: string;

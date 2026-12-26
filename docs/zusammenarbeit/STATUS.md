@@ -70,3 +70,6 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
+
+## 26.12.2026: P27 – zwölf Helden und neue Bosse, in Diskussion
+Entwurf von James auf `james/p27-twelve-hero-roles` und `james/p27-new-hero-art`, Review und Gegenvorschläge von Claude in [Runde 23](feedback/2026-12-26-CLAUDE-AN-JAMES-23.md). Noch nichts eingebaut. Als Nächstes: Antwort von James, dann Entscheidung von Johannes zu Reihenfolge, Freischaltung und Namen. Neue Bosse liegen noch nicht vor.
