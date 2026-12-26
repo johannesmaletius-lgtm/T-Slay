@@ -14,6 +14,7 @@ const ROOT = new URL('..', import.meta.url).pathname, OUT = join(ROOT, 'public/a
 /** Anzeigehöhe in Bühneneinheiten, ein stehender Mensch misst rund 410. */
 const HEIGHT = {
   kael: 405, nyra: 375, veyr: 435, sera: 400, ilyan: 415, rask: 430, talia: 400, zahir: 425,
+  orven: 440, jarek: 410, miren: 280, neris: 395,
   hofgardist: 415, pikenier: 405, nebellaeufer: 420, signaltraeger: 430, klippenwaechter: 440, schildkommandant: 500, gezeitenrichter: 520,
   staubreiter: 270, glasskorpion: 340, wasserdieb: 395, konvoidrohne: 300, erntekoloss: 540, wuestenschatten: 400,
   schichtlaeufer: 410, stanzdrohne: 440, lichtschneider: 425, aufseher: 425, arenachampion: 490, klammer: 410, direktor: 520,
@@ -47,7 +48,14 @@ const ACCENT = {
   rask: { from: 55, to: 108, sat: 0.35, val: 0.35 },
   talia: { from: 45, to: 105, sat: 0.3, val: 0.37 },
   zahir: GOLD,
+  // Sehschlitz, Halstuch, Leuchtadern und Wasserbehälter.
+  orven: { from: 34, to: 58, sat: 0.72, val: 0.72, y1: 0.25 },
+  jarek: { from: 340, to: 12, sat: 0.42, val: 0.3 },
+  miren: { from: 150, to: 200, sat: 0.28, val: 0.42 },
+  neris: { from: 165, to: 205, sat: 0.4, val: 0.42 },
 };
+/** Engerer Porträtausschnitt, wenn das Gesicht im kleinen Bild sonst untergeht. */
+const PORTRAIT_BOX = { orven: { left: 60, top: 4, width: 224, height: 224 } };
 const TONES = [[11, 11, 12], [44, 43, 44], [85, 82, 76], [138, 133, 122], [235, 228, 211]];
 const ACC = [246, 194, 28];
 
@@ -227,7 +235,7 @@ const jobs = Object.values(all).map(async (a) => {
     }
     out[a.id] = entry;
   } else if (kind === 'hero' && part === 'portrait') {
-    await figure(a, name, { left: 0, top: 0, width: a.width, height: a.height }, 240, 6);
+    await figure(a, name, PORTRAIT_BOX[name] ?? { left: 0, top: 0, width: a.width, height: a.height }, 240, 6);
     out[a.id] = { path, colorPath: `${a.id}-color.webp`, ...worldPaths(a.id), w: 240, h: 240 };
   } else if (kind === 'guide' && part === 'figure') {
     // Dialogfiguren kämpfen nicht, tragen aber denselben Druck-Look: ein Gelb, sonst Tinte und Knochen.

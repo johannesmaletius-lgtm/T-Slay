@@ -14,8 +14,8 @@ describe('P22 narrative continuity and readable text', () => {
   for (let a=0;a<all.length;a++) for(let b=a+1;b<all.length;b++) for(let c=b+1;c<all.length;c++) for(let d=c+1;d<all.length;d++)
     combos.push([all[a]!, all[b]!, all[c]!, all[d]!]);
   const story = [...worlds.flatMap(w => [w.intro,w.outro]), ...events.flatMap(e => [e.text,...e.choices.map(c=>c.after)])];
-  test('all 70 teams resolve all story branches and never name absent heroes', () => {
-    expect(combos).toHaveLength(70);
+  test('all 495 teams resolve all story branches and never name absent heroes', () => {
+    expect(combos).toHaveLength(495);
     for(const team of combos) for(const source of story){
       const rendered=tell(source,team);
       expect(rendered).not.toMatch(/[\[\]|]/);
@@ -44,10 +44,10 @@ describe('P22 narrative continuity and readable text', () => {
       }
     }
   });
-  test('all eight character biographies and all guardians exist, but bosses stay secret',()=>{
+  test('all twelve character biographies and all guardians exist, but bosses stay secret',()=>{
     expect(Object.keys(heroLore).sort()).toEqual([...all].sort());
     for(const bio of Object.values(heroLore)) expect(bio.split(/\s+/).length).toBeGreaterThan(30);
-    expect(Object.keys(welcomeLines)).toHaveLength(4);
+    expect(Object.keys(welcomeLines)).toHaveLength(8);
     for(const c of contracts) expect(c.line.split(/\s+/).length).toBeGreaterThan(16);
     for(const e of enemies) {
       expect(e.line.split(/\s+/).length).toBeGreaterThan(13);

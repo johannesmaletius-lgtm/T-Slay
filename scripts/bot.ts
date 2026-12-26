@@ -31,7 +31,7 @@ const pending = (n: number, hp: number): number => 0.6 * Math.min(hp, (n * (n + 
 function value(s: BattleState): number {
   if (s.phase === 'won') return 10_000 + s.heroes.reduce((a, h) => a + (h.hp > 0 ? h.hp : -20), 0) - s.round * 0.5 + (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6;
   if (s.phase === 'lost') return -10_000;
-  let v = (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6 + (s.flags['vorahnung'] ?? 0) * 3 + Math.max(0, s.energy - s.maxEnergy) * 2.5;
+  let v = (s.loot ?? 0) * 0.5 + (s.items?.length ?? 0) * 6 + (s.flags['vorahnung'] ?? 0) * 3 + (s.energy - s.maxEnergy) * 2.5 + (s.flags['salvage'] ?? 0) * 0.5;
   for (const h of s.heroes) v += h.hp > 0 ? h.hp + Math.min(8, h.hp) * 0.8 - h.wound * 2 - (h.jam ? 2 : 0) - (h.control ? 5 : 0) + (h.counter ? 2 : 0) + Math.min(6, h.block) * 0.3 : -30;
   for (const e of alive(s.enemies)) v -= e.hp * 0.75 + e.block * 0.4 + 7 + e.strength * 3 + (e.storedEnergy ?? 0) * 0.5 - (e.marked ? 3 : 0) + (e.reborn ? 0 : ahead(s.defs[e.uid]!.rebirth, e.maxHp)) - pending(s.flags[CORRODE + e.uid] ?? 0, e.hp);
   if (s.hypnosis) v -= s.hypnosis.damage * 0.5 + 4;

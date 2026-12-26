@@ -1,5 +1,6 @@
 import p15 from '../../docs/gameplay/p15-additions.json';
 import type { SkillDef } from '../core/types';
+import { p27Alternatives } from './p27-heroes';
 
 /** Lernbare Fähigkeiten. Jede ersetzt genau einen Platz des Startsets, ein vierter Platz entsteht nie. */
 export interface AltSkill extends SkillDef { hero: string; replaces: string }
@@ -20,5 +21,6 @@ export const alternatives: AltSkill[] = [
   ...(p15.newAlternatives as unknown as AltSkill[]),
   { id: 'nyra_duenengleiter', hero: 'nyra', replaces: 'nyra_trail', name: 'Dünengleiter', cost: 2, cooldown: 2, maxUsesPerBattle: 2, target: 'self', effects: [{ type: 'flight' }] },
   { id: 'veyr_camouflage', hero: 'veyr', replaces: 'veyr_disrupt', name: 'Camouflage-Mantel', cost: 2, cooldown: 3, maxUsesPerBattle: 1, target: 'self', effects: [{ type: 'cloak' }] },
+  ...p27Alternatives,
 ];
 export const altById: Record<string, AltSkill> = Object.fromEntries(alternatives.map((a) => [a.id, a]));

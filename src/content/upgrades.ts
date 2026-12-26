@@ -1,5 +1,6 @@
 import p15 from '../../docs/gameplay/p15-additions.json';
 import type { UpgradeDef } from '../core/types';
+import { p27Upgrades } from './p27-heroes';
 
 const u = (skillId: string, variant: 'a' | 'b', name: string, text: string, patch: UpgradeDef['patch']): UpgradeDef => ({
   id: `${skillId}_${variant}`, skillId, variant, name, text, patch,
@@ -61,5 +62,6 @@ export const upgrades: UpgradeDef[] = [
   u('talia_lebensband', 'a', 'Lebensstrom', 'Überträgt bis zu 8 eigene LP.', { effects: [{ type: 'shareLife', amount: 8 }] }),
   u('talia_lebensband', 'b', 'Schnelles Band', 'Jede Runde bereit.', { cooldown: 0 }),
   ...(p15.newUpgrades as unknown as UpgradeDef[]).map((x) => ({ ...x, text: `${x.text}.` })),
+  ...p27Upgrades,
 ];
 export const upgradeById: Record<string, UpgradeDef> = Object.fromEntries(upgrades.map((x) => [x.id, x]));

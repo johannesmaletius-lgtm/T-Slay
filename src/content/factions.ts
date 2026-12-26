@@ -29,7 +29,7 @@ export const factionByEnemy: Readonly<Record<string, FactionId>> = {
   aetzwerfer: 'varr', nahtknacker: 'varr', leitungsdrohne: 'wildnis', pressenpanzer: 'varr', taktkommissar: 'ozai', kernmechanikerin: 'kraeuterfrauen',
 };
 /** Auch Helden kommen von irgendwo. Das Wappen gibt ihnen nichts. */
-export const factionByHero: Readonly<Record<string, FactionId>> = p15.factions as Record<string, FactionId>;
+export const factionByHero: Readonly<Record<string, FactionId>> = { ...(p15.factions as Record<string, FactionId>), orven: 'collas', jarek: 'varr', miren: 'wildnis', neris: 'drakaren' };
 export const factionId = (id: string): FactionId | undefined => factionByEnemy[id] ?? factionByHero[id];
 export const factionFor = (enemyId: string) => {
   const id = factionId(enemyId);

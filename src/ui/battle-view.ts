@@ -1,5 +1,5 @@
 import {
-  HYPNOSIS, NEXT_BLOCK, CORRODE, RENEW, RALLY, SEED_HEAL, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  HYPNOSIS, LOST, STAND, TRAIL, NEXT_BLOCK, CORRODE, RENEW, RALLY, SEED_HEAL, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -357,6 +357,7 @@ export class BattleView {
       const does = new Set(info.def.effects.map((fx) => fx.type));
       if (does.has('cloneHit')) return 'Erst muss ein anderer Held in dieser Runde gezielt angreifen';
       if (does.has('shareLife')) return 'Braucht einen verletzten anderen Helden und mehr als 1 eigene LP';
+      if (does.has('intercept')) return this.s.flags['guard'] ? 'Fängt in dieser Runde schon einen Angriff ab' : 'Braucht einen anderen lebenden Helden';
       if (does.has('sleep')) return 'Alle Gegner fliegen oder sind kurz geschützt';
       return 'Gerade gibt es dafür kein Ziel';
     }
@@ -598,6 +599,7 @@ export class BattleView {
     if (u.side === 'enemy') {
       if (u.marked) list.push(['marked', '']);
       if (this.s.flags[CORRODE + u.uid]) list.push(['corrode', this.s.flags[CORRODE + u.uid]!]);
+      if (this.s.flags[TRAIL + u.uid]) list.push(['trail', `+${this.s.flags[TRAIL + u.uid]}`]);
       if (u.strength > 0) list.push(['strength', `+${u.strength}`]);
       const def = this.s.defs[u.uid]!;
       // Bei Bossen fällt der Eid erst auf, wenn er greift.
@@ -616,6 +618,9 @@ export class BattleView {
       if (u.jam) list.push(['jam', '']);
       if (u.brace) list.push(['brace', '']);
       if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
+      if (this.s.flags['guard'] === u.slot + 1) list.push(['guarded', '']);
+      if (this.s.flags[STAND + u.uid]) list.push(['stand', this.s.flags[STAND + u.uid]!]);
+      if (this.s.flags[LOST + u.uid] && u.hp < u.maxHp) list.push(['lost', this.s.flags[LOST + u.uid]!]);
       if (this.s.flags[RALLY + u.uid]) list.push(['rally', `+${this.s.flags[RALLY + u.uid]}`]);
       if (this.s.flags[SEED_HEAL + u.uid]) list.push(['seedHeal', `+${this.s.flags[SEED_HEAL + u.uid]}`, 'Notkeim: heilt beim ersten überlebten Treffer mit LP-Verlust']);
       if (this.s.flags[RENEW + u.uid]) list.push(['renew', `+${this.s.flags[RENEW + u.uid]}`]);
@@ -708,6 +713,11 @@ export class BattleView {
     const after = unitById(p.after, u.uid)!;
     const lines: string[] = [];
     const bank = p.after.flags['bankEnergy'] ?? 0, banked = bank > (this.s.flags['bankEnergy'] ?? 0) ? `nächste Runde +${bank} Energie` : '';
+    /** Preis, Entzug und Beute treffen andere als das Ziel. */
+    const aside = (skip: string): string[] => [
+      ...this.s.heroes.flatMap((x) => { const d = unitById(p.after!, x.uid)!.hp - x.hp; return x.uid === skip || !d ? [] : [`${x.name} ${d > 0 ? '+' : '−'}${Math.abs(d)} LP`]; }),
+      ...((p.after!.flags['salvage'] ?? 0) > (this.s.flags['salvage'] ?? 0) ? [`+${p.after!.flags['salvage']} Wasser nach dem Sieg`] : []),
+    ];
     if (u.side === 'enemy') {
       const attacks = p.events!.some((x) => x.type === 'damage' && x.targetId === u.uid);
       // Gezählt wird, was der Treffer nimmt. Steht der Gegner danach wieder auf, erfährt man das erst dann.
@@ -745,12 +755,17 @@ export class BattleView {
         if (p.after.facing !== this.s.facing) lines.push(`Blick nach ${flankText[p.after.facing!]}`);
         if (before !== then) lines.push(`Team −${before} → −${then}`);
       }
+      if (p.after.flags[TRAIL + u.uid] && !this.s.flags[TRAIL + u.uid]) lines.push('Beutespur');
+      lines.push(...aside(''));
       this.setLoss(e, u, lost, true);
     } else {
       const a = now[u.uid]!, b = p.after.phase === 'player' ? forecast(p.after)[u.uid]! : a;
       if (after.block > u.block) lines.push(`<b>+${after.block - u.block} Block</b>`);
       else if (after.block < u.block) lines.push(`<b>−${u.block - after.block} Block</b>`);
       if (after.hp > u.hp) lines.push(`<b>+${after.hp - u.hp} LP</b>`);
+      if (!effects.some((fx) => fx.type === 'shareLife')) lines.push(...aside(u.uid));
+      if (p.after.flags['guard'] === u.slot + 1 && !this.s.flags['guard']) lines.push(`${unitById(this.s, ownerOf[this.skill!]!)!.name} fängt ab`);
+      if (p.after.flags['debt'] && !this.s.flags['debt']) lines.push(`nächste Runde −${p.after.flags['debt']} Energie`);
       if (this.skill && effects.some((fx) => fx.type === 'shareLife')) {
         const giver = unitById(this.s, ownerOf[this.skill]!)!;
         lines.push(`${giver.name} −${giver.hp - unitById(p.after, giver.uid)!.hp} LP`);
@@ -823,12 +838,12 @@ export class BattleView {
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
         lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : h('kbd', KEYS[i]!)));
     });
-    const bank = s.flags['bankEnergy'] ?? 0;
+    const bank = (s.flags['bankEnergy'] ?? 0) - (s.flags['debt'] ?? 0), later = bank > 0 ? `+${bank}` : bank < 0 ? `−${-bank}` : '';
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
     const over = s.phase !== 'player';
     const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
     this.hud.append(row, skills, h('div.end',
-      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt. Eine verbrauchte fremde Marke, eine Kette oder ein fremder Kampfbefehl gibt 1 Energie zurück, danach zwei Runden Pause (keine Kopien).${bank ? ` Gespeichert: +${bank} für die nächste Runde.` : ''} ${s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3 ? 'Zusammenspiel bereit.' : `Zusammenspiel: noch ${3 - (s.round - s.flags['teamCombo'])} Runde(n).`}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">+${bank}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, ${bank} gespeichert` : ''}` }),
+      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt. Eine verbrauchte fremde Marke, eine Kette oder ein fremder Kampfbefehl gibt 1 Energie zurück, danach zwei Runden Pause (keine Kopien).${bank ? ` Nächste Runde ${later} Energie.` : ''} ${s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3 ? 'Zusammenspiel bereit.' : `Zusammenspiel: noch ${3 - (s.round - s.flags['teamCombo'])} Runde(n).`}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">${later}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, nächste Runde ${later}` : ''}` }),
       h('button.cta', { type: 'button', 'data-key': 'ende', ...help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.'), class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
     if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
@@ -1172,6 +1187,12 @@ export class BattleView {
           break;
         case 'ordered':
           this.float(ownerOf[ev.skillId]!, '+1 Runde Pause', 'soft');
+          await this.wait(200);
+          break;
+        case 'guarded':
+          this.float(ev.targetId, 'Abgefangen', 'soft');
+          this.combatFx(ev.actorId, 'guard');
+          sfx.shield();
           await this.wait(200);
           break;
         case 'loot':

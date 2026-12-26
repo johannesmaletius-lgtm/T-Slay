@@ -4,7 +4,7 @@ import { worlds } from '../content/worlds';
 import type { ContractDef } from '../content/contracts';
 import { heroById, ownerOf } from '../content/heroes';
 import { expeditionFoes, restPercent, type Push, type RunState } from '../core/run';
-import { facedDamage, FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
+import { BANK_CAP, DRAIN_CAP, facedDamage, FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
 import type { BattleState, Bonus, Deepens, Effect, EnemyDef, EnemyUnit, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
@@ -14,12 +14,19 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'cloneHit': return 'Wiederholt den Einzeltreffer eines anderen Helden ohne Ketten- oder Ätzbruchbonus und ohne Energierückgabe.';
     case 'stun': return 'Verliert das Ziel dabei LP, setzt es einmal aus. Danach ist es kurz geschützt.';
     case 'sleep': return 'Ziel setzt einmal aus, auch durch Block. Nicht bei Flug und nicht kurz nach dem letzten Aussetzer.';
-    case 'bankEnergy': return `Nächste Runde +${fx.amount} Energie (maximal 2 gespeichert).`;
+    case 'recoil': return `Kostet zuerst ${fx.amount} eigene LP, Block hilft nicht.${fx.refund ? ' Fällt das Ziel, kommen sie zurück.' : ''}`;
+    case 'intercept': return `Fängt den nächsten Einzelangriff auf das Ziel ab. Angriffe auf alle gehen durch.${fx.mark ? ' Der Angreifer ist danach markiert.' : ''}`;
+    case 'stand': return `Hält der Block einen Angriff ganz auf, verliert der Angreifer einmal ${fx.amount} LP.`;
+    case 'drain': return `Entzug ${fx.amount}${fx.chain ? ` (+${fx.chain} nach einem anderen Helden)` : ''}: ${fx.to === 'self' ? who : 'Der Schwächste'} holt LP aus der letzten Gegnerphase zurück, höchstens so viel, wie der Treffer nimmt.`;
+    case 'trail': return `Beutespur: Trifft ein anderer Held das Ziel noch in dieser Runde, holt der Schwächste bis zu ${fx.amount} LP zurück.`;
+    case 'salvage': return `${fx.amount} Wasser nach dem Sieg, ${fx.last ? 'wenn das Ziel dabei fällt' : 'wenn das Ziel LP verliert'} (einmal je Kampf).`;
+    case 'debt': return `Nächste Runde −${fx.amount} Energie.`;
+    case 'bankEnergy': return `Nächste Runde +${fx.amount} Energie (maximal ${BANK_CAP} gespeichert).`;
     case 'shareLife': return `Überträgt bis zu ${fx.amount} eigene LP auf einen verletzten anderen Helden. Mindestens 1 LP bleibt übrig.`;
     case 'flight': return 'Fliegt bis zum Rundenende. Einzelangriffe verfehlen; Flächenschaden erzwingt die Landung. Wunden wirken weiter.';
     case 'cloak': return 'Bis zum Rundenende unsichtbar und gegen jeden Schaden geschützt. Gegner wählen ein anderes Ziel oder setzen aus.';
     case 'removeBlock': return `Entfernt ${fx.amount} Block.`;
-    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon getroffen hat (Block zählt).` : ''}${fx.shieldSpend ? ` Verbraucht bis zu ${fx.shieldSpend} eigenen Block als Zusatzschaden.` : ''}${fx.execute ? ` +${fx.execute} bei höchstens einem Drittel LP.` : ''}${fx.rupture ? ` Ätzbruch: verbraucht bis zu ${fx.rupture} Ätzung für je +2 Schaden.` : ''}`;
+    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon getroffen hat (Block zählt).` : ''}${fx.shieldSpend ? ` Verbraucht bis zu ${fx.shieldSpend} eigenen Block als Zusatzschaden.` : ''}${fx.execute ? ` +${fx.execute} bei höchstens einem Drittel LP.` : ''}${fx.rupture ? ` Ätzbruch: verbraucht bis zu ${fx.rupture} Ätzung für je +2 Schaden.` : ''}${fx.opener ? ` Erstschlag +${fx.opener}, wenn es in dieser Runde noch niemand getroffen hat.` : ''}${fx.afterGuard ? ` +${fx.afterGuard}, wenn ${who} zuletzt einen Angriff abgefangen hat.` : ''}${fx.burst ? ` Verbraucht gespeicherte Energie für je +${fx.burst} Schaden.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
     case 'transferBlock': return `Verschiebt bis zu ${fx.amount} eigenen Block auf einen anderen Helden.`;
     case 'nextBlock': return `Nächste Runde noch einmal ${fx.amount} Block${group ? ' für alle' : ''}.`;
@@ -70,6 +77,13 @@ function effectShort(fx: Effect, group: boolean): string {
     case 'cloneHit': return 'Letzten Einzeltreffer kopieren';
     case 'stun': return 'Betäubung bei LP-Verlust';
     case 'sleep': return 'Schlaf auch durch Block';
+    case 'recoil': return `Kostet ${fx.amount} eigene LP`;
+    case 'intercept': return 'Fängt einen Einzelangriff ab';
+    case 'stand': return `Hält der Block: Angreifer −${fx.amount} LP`;
+    case 'drain': return `Entzug ${fx.amount}${fx.to === 'self' ? ' für sich' : ' für den Schwächsten'}`;
+    case 'trail': return `Beutespur bis ${fx.amount} LP`;
+    case 'salvage': return `${fx.amount} Wasser nach dem Sieg`;
+    case 'debt': return `−${fx.amount} Energie nächste Runde`;
     case 'bankEnergy': return `+${fx.amount} Energie nächste Runde`;
     case 'shareLife': return `Bis ${fx.amount} eigene LP übertragen`;
     case 'flight': return 'Flug, Fläche holt herunter';
@@ -99,12 +113,19 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
   switch (fx.type) {
     case 'cloneHit': return [one('cloneHit','letzter Einzeltreffer')];
     case 'stun': case 'sleep': return [one(fx.type,'setzt aus')];
-    case 'bankEnergy': return [one('energy',`+${fx.amount} danach`)];
+    case 'recoil': return [one('recoil', `−${fx.amount} selbst`, fx.refund && 'zurück bei Fall')];
+    case 'intercept': return [one('intercept', 'fängt ab', fx.mark && 'markiert')];
+    case 'stand': return [one('stand', `hält: −${fx.amount}`)];
+    case 'drain': return [one('drain', `+${fx.amount}${fx.to === 'self' ? ' selbst' : ' Schwächster'}`, !!fx.chain && `+${fx.chain} Kette`)];
+    case 'trail': return [one('trail', `Spur +${fx.amount}`)];
+    case 'salvage': return [one('salvage', `+${fx.amount}${fx.last ? ' bei Fall' : ''}`)];
+    case 'debt': return [one('debt', `−${fx.amount} danach`)];
+    case 'bankEnergy': return [one('energy',`+${fx.amount} danach`, fx.amount < BANK_CAP && `max. ${BANK_CAP}`)];
     case 'shareLife': return [one('shareLife',`bis ${fx.amount} LP weiter · 1 bleibt`)];
     case 'flight': return [one('flight', 'fliegt · Fläche holt herunter')];
     case 'cloak': return [one('cloak', 'unsichtbar · immun')];
     case 'damage': return [
-      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`, !!fx.shieldSpend && `bis +${fx.shieldSpend} aus Block`, !!fx.execute && `+${fx.execute} bei ≤⅓ LP`, !!fx.rupture && `Ätzbruch ${fx.rupture}×2`),
+      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`, !!fx.shieldSpend && `bis +${fx.shieldSpend} aus Block`, !!fx.execute && `+${fx.execute} bei ≤⅓ LP`, !!fx.rupture && `Ätzbruch ${fx.rupture}×2`, !!fx.opener && `+${fx.opener} zuerst`, !!fx.afterGuard && `+${fx.afterGuard} nach Abfangen`, !!fx.burst && `+${fx.burst} je Speicher`),
       ...(fx.killEnergy ? [one('energy', `+${fx.killEnergy} bei Fall`)] : []),
     ];
     case 'removeBlock': return [one('block', `−${fx.amount}`)];
@@ -134,6 +155,9 @@ export const skillBrief = (d: SkillDef): Brief[] => {
   return d.effects.some((e) => e.type === 'damage' && (e.keepMark || e.direct === false)) && !d.effects.some((e) => e.type === 'status') ? [...out, { icon: 'marked', text: 'bleibt' }] : out;
 };
 
+/** Was der Held bezahlt, ist ein Nachteil, wenn es dazukommt. */
+const isPrice = (fx: Effect): boolean => fx.type === 'recoil' || fx.type === 'debt';
+
 export interface SkillChange { text: string; good: boolean }
 
 /** Was sich von `a` zu `b` ändert, je Punkt einmal, Nachteile eingeschlossen. Verglichen wird nur Gleiches mit Gleichem. */
@@ -147,7 +171,7 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
   for (const y of b.effects) {
     // Schaden und Marke dürfen vom Ziel auf alle wachsen, Block für andere Helden ist etwas anderes.
     const i = open.findIndex((x) => x.type === y.type && (y.type !== 'block' || (x as typeof y).to === y.to));
-    if (i < 0) { add(`Neu: ${effectShort(y, group)}`, true); continue; }
+    if (i < 0) { add(`Neu: ${effectShort(y, group)}`, !isPrice(y)); continue; }
     const x = open.splice(i, 1)[0]!;
     if (x.type === 'damage' && y.type === 'damage') {
       num(x.amount, y.amount, 'Schaden');
@@ -162,6 +186,9 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
       num(x.killEnergy ?? 0, y.killEnergy ?? 0, 'Energie, wenn das Ziel fällt');
       num(x.chain ?? 0, y.chain ?? 0, 'Schaden durch Kette');
       num(x.rupture ?? 0, y.rupture ?? 0, 'Ätzstufen für Ätzbruch');
+      num(x.opener ?? 0, y.opener ?? 0, 'Schaden durch Erstschlag');
+      num(x.afterGuard ?? 0, y.afterGuard ?? 0, 'Schaden nach dem Abfangen');
+      num(x.burst ?? 0, y.burst ?? 0, 'Schaden je gespeicherter Energie');
       num(x.execute ?? 0, y.execute ?? 0, 'Schaden bei höchstens einem Drittel LP');
       num(x.shieldSpend ?? 0, y.shieldSpend ?? 0, 'Schaden aus eigenem Block');
       if ((x.shieldSpend ?? 0) !== (y.shieldSpend ?? 0)) add(
@@ -179,9 +206,18 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
     else if (x.type === 'corrode' && y.type === 'corrode') { num(x.amount, y.amount, 'Ätzung'); flag(wide(x), wide(y), 'Ätzung an allen Gegnern'); }
     else if (x.type === 'cleanse' && y.type === 'cleanse') flag(x.count > 1, y.count > 1, 'Entfernt beide Zustände');
     else if (x.type === 'redirectIntent' && y.type === 'redirectIntent') num(x.blockBonus, y.blockBonus, 'Block beim Umlenken');
+    else if (x.type === 'recoil' && y.type === 'recoil') flag(x.refund, y.refund, 'LP-Preis zurück, wenn das Ziel fällt');
+    else if (x.type === 'intercept' && y.type === 'intercept') flag(x.mark, y.mark, 'Markiert den Angreifer');
+    else if (x.type === 'drain' && y.type === 'drain') {
+      num(x.amount, y.amount, 'Entzug');
+      num(x.chain ?? 0, y.chain ?? 0, 'Entzug durch Kette');
+    } else if (x.type === 'salvage' && y.type === 'salvage') {
+      num(x.amount, y.amount, 'Wasser');
+      if (x.last !== y.last) add(y.last ? 'Wasser nur beim letzten Treffer' : 'Wasser schon beim ersten Treffer', !y.last);
+    } else if (x.type === 'debt' && y.type === 'debt') { if (x.amount !== y.amount) add(`Nächste Runde fehlt ${y.amount} statt ${x.amount} Energie`, y.amount < x.amount); }
     else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie',bankEnergy:'Energie nächste Runde',shareLife:'LP übertragbar', reduceCooldown: 'kürzere Pausen', corrode: 'Ätzung', renew: 'LP nächste Runde', seedHeal: 'Notkeim-Heilung', rally: 'Schaden des nächsten Treffers' }[y.type as string] ?? '');
   }
-  for (const x of open) add(`Entfällt: ${effectShort(x, a.target === 'all-living-allies')}`, false);
+  for (const x of open) add(`Entfällt: ${effectShort(x, a.target === 'all-living-allies')}`, isPrice(x));
   if (a.cost !== b.cost) add(`${b.cost < a.cost ? '−' : '+'}${Math.abs(b.cost - a.cost)} Energie`, b.cost < a.cost);
   if (a.cooldown !== b.cooldown) add(b.cooldown === 0 ? 'Jede Runde bereit' : `${b.cooldown < a.cooldown ? '−' : '+'}${Math.abs(b.cooldown - a.cooldown)} ${Math.abs(b.cooldown - a.cooldown) === 1 ? 'Runde' : 'Runden'} Pause`, b.cooldown < a.cooldown);
   const [from, to] = [a.maxUsesPerBattle ?? Infinity, b.maxUsesPerBattle ?? Infinity], uses = (n: number) => (n === Infinity ? 'beliebig oft' : `${n}×`);
@@ -254,6 +290,10 @@ export const statusInfo: Record<string, { name: string; text: string; secret?: t
   counter: { name: 'Konter', text: 'Der nächste Treffer dieses Helden macht so viel mehr Schaden. Endet mit der Runde.' },
   omen: { name: 'Vorahnung', text: 'Nächste Runde gibt es 1 Energie mehr.' },
   nextBlock: { name: 'Zweite Schicht', text: 'Zu Beginn der nächsten Runde kommt so viel Block dazu.' },
+  guarded: { name: 'Abgefangen', text: 'Der nächste Einzelangriff auf diesen Helden trifft stattdessen Orven. Angriffe auf alle gehen durch.' },
+  stand: { name: 'Standfest', text: 'Hält der Block einen Angriff ganz auf, verliert der Angreifer einmal so viel LP. Endet mit der Runde.' },
+  trail: { name: 'Beutespur', text: 'Trifft ein anderer Held als Miren dieses Ziel noch in dieser Runde, holt der Schwächste so viele LP zurück.' },
+  lost: { name: 'Frisch verloren', text: `So viele LP aus der letzten Gegnerphase kann Entzug noch zurückholen, höchstens ${DRAIN_CAP} je Kampf.` },
   corrode: { name: 'Ätzung', text: 'Am Ende der Spielerphase so viel LP-Verlust durch Block hindurch. Danach sinkt die Ätzung um 1, maximal 5.' },
   seedHeal: { name: 'Notkeim', text: 'Heilt einmal sofort nach einem überlebten Angriff, der LP kostet. Verfällt am Rundenende.' },
   renew: { name: 'Keimung', text: 'Heilt zu Beginn der nächsten Runde. Nur der höchste Wert zählt, gefallene Helden stehen nicht auf.' },

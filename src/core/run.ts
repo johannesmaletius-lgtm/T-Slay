@@ -73,6 +73,9 @@ export type Screen = 'map' | 'battle' | 'reward' | 'rest' | 'event' | 'shop' | '
 /** `kurz` sind 23 Orte, `expedition` 39. */
 export type RunMode = 'kurz' | 'expedition';
 
+/** Mehr Wasser fangen Helden je Welt nicht auf. */
+export const SALVAGE_WORLD = 9;
+
 export interface RunState {
   version: number;
   /** Unverwechselbar je Run, hat mit den Würfeln nichts zu tun. Fehlt in Ständen vor P15. */
@@ -103,6 +106,8 @@ export interface RunState {
   quest?: { id: string; n: number; done?: boolean };
   /** Boss dieser Welt, bei der Ankunft festgelegt. Fehlt in älteren Ständen. */
   bossEncounter?: string[];
+  /** Von Helden aufgefangenes Wasser in dieser Welt, höchstens `SALVAGE_WORLD`. */
+  salvaged?: number;
   water: number;
   battle: BattleState | null;
   battleTier: Tier | null;
@@ -360,7 +365,9 @@ export function finishBattle(run: RunState): RunState {
   }
   const base = tier === 'boss' ? 60 : tier === 'elite' ? 38 : 18 + randInt(r, 8);
   const long = r.mode === 'expedition';
-  const water = Math.round(base * (long ? expeditionLoot.water : 1) * (r.relics.includes('karawanenmarke') ? 4 / 3 : 1)) + (b.loot ?? 0)
+  const salvage = Math.min(b.flags['salvage'] ?? 0, SALVAGE_WORLD - (r.salvaged ?? 0));
+  if (salvage > 0) r.salvaged = (r.salvaged ?? 0) + salvage;
+  const water = salvage + Math.round(base * (long ? expeditionLoot.water : 1) * (r.relics.includes('karawanenmarke') ? 4 / 3 : 1)) + (b.loot ?? 0)
     + (r.relics.includes('tropfenfaenger') && b.heroes.every((h) => h.hp > 0) ? 6 : 0) + (r.contract !== 'drakaren' ? 0 : tier === 'elite' ? 15 : tier === 'boss' ? 0 : -5);
   r.water += water;
   r.stats.waterEarned += water;
@@ -411,10 +418,16 @@ export const canEcho = (r: RunState, skillId: string): boolean => {
   return (def.maxUsesPerBattle ?? 2) > 1 && echoes(def);
 };
 
+/** Billiger werden kann nur, was etwas kostet. Der Gegenimpuls bleibt immer bei vier. */
+const canLighten = (r: RunState, skillId: string): boolean => {
+  const def = resolveSkill(skillId, r.upgrades)!;
+  return def.cost > 0 && !def.effects.some((fx) => fx.type === 'reflectIntent');
+};
+
 /** `taken` liegt schon als Karte aus. */
 function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {
   const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h)).filter((s) => !r.mods?.[s.id] && !taken.includes(s.id)));
-  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => (m.id !== 'nachhall' || canEcho(r, s.id)) && (m.id !== 'leicht' || !resolveSkill(s.id, r.upgrades)!.effects.some((fx) => fx.type === 'reflectIntent')))).id }));
+  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => (m.id !== 'nachhall' || canEcho(r, s.id)) && (m.id !== 'leicht' || canLighten(r, s.id)))).id }));
 }
 
 /** Was ein Tausch bewirkt: `off` liegt gerade im Platz, `on` kommt hinein. `back` heißt zurück zur Starttechnik. */
@@ -439,7 +452,7 @@ function swapSkill(r: RunState, id: string): void {
   if (r.mods) delete r.mods[swap.off];
 }
 
-const signatures: Record<string, string> = { kael: 'kael_schildtausch', nyra: 'nyra_sandlaeuferin', veyr: 'veyr_vorahnung', sera: 'sera_stromernte', ilyan: 'ilyan_rueckenwand', rask: 'rask_nietenstoss', talia: 'talia_schutzsalbe', zahir: 'zahir_keilruf' };
+const signatures: Record<string, string> = { kael: 'kael_schildtausch', nyra: 'nyra_sandlaeuferin', veyr: 'veyr_vorahnung', sera: 'sera_stromernte', ilyan: 'ilyan_rueckenwand', rask: 'rask_nietenstoss', talia: 'talia_schutzsalbe', zahir: 'zahir_keilruf', orven: 'orven_kran', jarek: 'jarek_duell', miren: 'miren_splitter', neris: 'neris_spule' };
 /** Unabhängiger RNG: optionale Beute verändert keine andere Auslage. */
 function offerPracticeSwaps(r: RunState): Boon[] {
   const won = r.wins ?? 0, stage = Math.floor(won / 2), pool = learnable(r);
@@ -521,7 +534,7 @@ export const equipped = (r: RunState, skillId: string): boolean => r.team.some((
 export const canUpgrade = (r: RunState, upgradeId: string): boolean => { const { skillId } = upgradeById[upgradeId]!; return equipped(r, skillId) && !r.upgrades[skillId]; };
 /** Wirkt diese Gravur? */
 export const canEngrave = (r: RunState, m: Engraving): boolean =>
-  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || canEcho(r, m.skillId)) && (m.mod !== 'leicht' || !resolveSkill(m.skillId, r.upgrades)!.effects.some((fx) => fx.type === 'reflectIntent'));
+  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || canEcho(r, m.skillId)) && (m.mod !== 'leicht' || canLighten(r, m.skillId));
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
@@ -601,6 +614,7 @@ export function leaveReward(run: RunState): RunState {
   r.reward = null;
   if (boss) {
     r.act += 1;
+    delete r.salvaged;
     r.pos = null;
     r.path = [];
     drawMap(r);

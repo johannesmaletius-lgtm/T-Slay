@@ -42,7 +42,7 @@ export interface BattleConfig {
   start?: { energy?: number; block?: number };
 }
 
-export type Reason = 'phase' | 'actor' | 'hypnosis' | 'control' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'target' | 'item' | 'sluice';
+export type Reason = 'phase' | 'actor' | 'hypnosis' | 'control' | 'skill' | 'cooldown' | 'uses' | 'energy' | 'life' | 'target' | 'item' | 'sluice';
 
 export const reasonText: Record<Reason, string> = {
   phase: 'Gerade nicht möglich',
@@ -53,6 +53,7 @@ export const reasonText: Record<Reason, string> = {
   cooldown: 'Noch nicht bereit',
   uses: 'In diesem Kampf aufgebraucht',
   energy: 'Zu wenig Energie',
+  life: 'Zu wenig LP für den Preis',
   target: 'Kein gültiges Ziel',
   item: 'Nur ein Gegenstand je Runde',
   sluice: 'Die Schleuse ist schon offen',
@@ -101,10 +102,10 @@ export function cloneSource(s: BattleState, actorId: string): SkillDef | undefin
 /** Nur reine Einzeltreffer ohne Schildverbrauch lassen sich wiederholen. */
 function echoEligible(d: SkillDef): boolean {
   const hits = d.effects.filter((fx) => fx.type === 'damage');
-  return d.target === 'living-enemy' && hits.length > 0 && hits.every((fx) => fx.to !== 'all-enemies' && !fx.shieldSpend);
+  return d.target === 'living-enemy' && hits.length > 0 && !d.effects.some((fx) => fx.type === 'recoil') && hits.every((fx) => fx.to !== 'all-enemies' && !fx.shieldSpend);
 }
 
-const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife', 'reflectIntent']);
+const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife', 'reflectIntent', 'recoil', 'intercept', 'drain', 'trail', 'salvage', 'debt']);
 /** Bei diesen Techniken darf Nachhall nichts verdoppeln. Er wird für sie auch nicht angeboten. */
 export const echoes = (d: SkillDef): boolean => d.id !== 'sera_stromernte' && !d.effects.some((fx) => oncePerCast.has(fx.type));
 
@@ -168,6 +169,7 @@ export function legalTargets(s: BattleState, skillId: string): string[] {
     const giver = alive(s.heroes).find((h) => h.uid === ownerOf[skillId]);
     return giver && giver.hp > 1 ? alive(s.heroes).filter((h) => h.uid !== giver.uid && h.hp < h.maxHp).map((h) => h.uid) : [];
   }
+  if (does('intercept')) return s.flags['guard'] ? [] : alive(s.heroes).filter((h) => h.uid !== ownerOf[skillId]).map((h) => h.uid);
   switch (def?.target) {
     case 'self': {
       const h = alive(s.heroes).find(h => h.uid === ownerOf[skillId]);
@@ -198,6 +200,7 @@ export function validateAction(s: BattleState, a: Action): { ok: boolean; reason
   if (info.usesLeft <= 0) return { ok: false, reason: 'uses' };
   if (!info.ready) return { ok: false, reason: 'cooldown' };
   if (!info.affordable) return { ok: false, reason: 'energy' };
+  if (info.def.effects.some((fx) => fx.type === 'recoil' && hero.hp <= fx.amount)) return { ok: false, reason: 'life' };
   const targets = legalTargets(s, a.skillId);
   const free = info.def.target === 'all-living-allies';
   if (targets.length === 0 || (!free && !targets.includes(a.targetId ?? ''))) return { ok: false, reason: 'target' };
@@ -333,7 +336,9 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     for (const h of s.heroes) h.block = Math.min(h.block, keep);
   }
   let energy = s.maxEnergy + bonusEnergy + (s.flags['vorahnung'] ?? 0) + (s.flags['bankEnergy'] ?? 0);
-  delete s.flags['bankEnergy'];
+  energy = Math.max(0, energy - (s.flags['debt'] ?? 0));
+  for (const key of ['bankEnergy', 'debt', 'guard', 'guardBy', 'guardMark']) delete s.flags[key];
+  for (const key of Object.keys(s.flags)) if ([STAND, TRAIL, TRAIL_BY].some((x) => key.startsWith(x))) delete s.flags[key];
   for (const u of [...s.heroes, ...s.enemies]) if (u.control && u.control.round < s.round) wake(ev, u);
   s.flags['vorahnung'] = 0;
   if (s.round === 1 && has(s, 'windkompass')) energy += relicEvent(ev, 'windkompass');
@@ -580,6 +585,16 @@ export const RENEW = 'renew:';
 export const RALLY = 'rally:';
 export const RALLY_BY = 'rallyBy:';
 export const SEED_HEAL = 'seedHeal:';
+/** Standfest: LP-Verlust für den ersten Angreifer, den der Block ganz aufhält. */
+export const STAND = 'stand:';
+/** Beutespur auf einem Gegner und wer sie gelegt hat (Platz + 1). */
+export const TRAIL = 'trail:';
+export const TRAIL_BY = 'trailBy:';
+/** LP, die ein Held in der letzten Gegnerphase verloren hat und die Entzug noch zurückholen kann. */
+export const LOST = 'lost:';
+/** Mehr als so viele LP holt Entzug je Kampf nicht zurück. */
+export const DRAIN_CAP = 8;
+export const SALVAGE_CAP = 3;
 export const CORRODE_CAP = 5;
 /** Energiesaat: so viel wartet höchstens auf die nächste Runde. */
 export const BANK_CAP = 2;
@@ -773,7 +788,7 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
   u.block = 0;
   delete u.airborne;
   if (u.side === 'hero') delete u.cloaked;
-  for (const key of [CORRODE, RENEW, RALLY, RALLY_BY, NEXT_BLOCK, SEED_HEAL]) delete s.flags[key + u.uid];
+  for (const key of [CORRODE, RENEW, RALLY, RALLY_BY, NEXT_BLOCK, SEED_HEAL, STAND, TRAIL, TRAIL_BY, LOST]) delete s.flags[key + u.uid];
   if (u.side === 'hero') {
     u.wound = 0;
     u.jam = false;
@@ -841,7 +856,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     case 'cloneHit':
       // Nur der Treffer selbst, keine Zusatzwirkung und keine Energie zurück.
       for (const hit of cloneSource(s, actor.uid)?.effects ?? []) {
-        if (hit.type === 'damage' && s.phase === 'player') applyEffect(s, ev, actor, { ...hit, killEnergy: undefined, rupture: undefined, chain: undefined }, target, false, shields);
+        if (hit.type === 'damage' && s.phase === 'player') applyEffect(s, ev, actor, { ...hit, killEnergy: undefined, rupture: undefined, chain: undefined, opener: undefined, afterGuard: undefined, burst: undefined }, target, false, shields);
       }
       return;
     case 'stun':
@@ -853,6 +868,32 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     }
     case 'bankEnergy':
       s.flags['bankEnergy'] = Math.min(BANK_CAP, (s.flags['bankEnergy'] ?? 0) + fx.amount);
+      return;
+    case 'recoil':
+    case 'drain':
+      // Preis und Entzug rechnet `useSkill` einmal je Einsatz ab.
+      return;
+    case 'intercept':
+      if (target?.side !== 'hero' || target.uid === actor.uid || s.flags['guard']) return;
+      s.flags['guard'] = target.slot + 1;
+      s.flags['guardBy'] = actor.slot + 1;
+      if (fx.mark) s.flags['guardMark'] = 1;
+      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: 'guarded', value: 1 });
+      return;
+    case 'stand':
+      s.flags[STAND + actor.uid] = fx.amount;
+      ev.push({ type: 'statusApplied', targetId: actor.uid, statusId: 'stand', value: fx.amount });
+      return;
+    case 'trail':
+      if (target?.side !== 'enemy' || target.hp <= 0) return;
+      s.flags[TRAIL + target.uid] = fx.amount;
+      s.flags[TRAIL_BY + target.uid] = actor.slot + 1;
+      ev.push({ type: 'statusApplied', targetId: target.uid, statusId: 'trail', value: fx.amount });
+      return;
+    case 'salvage':
+      return;
+    case 'debt':
+      s.flags['debt'] = Math.max(s.flags['debt'] ?? 0, fx.amount);
       return;
     case 'shareLife':
       if (target?.side === 'hero') shareLife(s, ev, actor, target, fx.amount);
@@ -901,6 +942,12 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'rally' });
         }
         if (chained) raw += fx.chain!;
+        if (fx.opener && !e.hitBy?.length) raw += fx.opener;
+        if (fx.afterGuard && s.flags['caught'] === s.round - 1) raw += fx.afterGuard;
+        if (fx.burst && s.flags['bankEnergy']) {
+          raw += fx.burst * s.flags['bankEnergy'];
+          delete s.flags['bankEnergy'];
+        }
         if (fx.direct && actor.counter) {
           raw += actor.counter;
           delete actor.counter;
@@ -1093,6 +1140,35 @@ function gainEnergy(s: BattleState, ev: BattleEvent[], amount: number): void {
   ev.push({ type: 'energy', amount, energy: s.energy });
 }
 
+/** Eigene LP als Preis. Kein Treffer: Block, Notkeim und Letzter Atem bleiben unberührt. */
+function payLife(s: BattleState, ev: BattleEvent[], u: HeroUnit, amount: number): void {
+  u.hp -= amount;
+  s.stats.hpLost += amount;
+  ev.push({ type: 'damage', sourceId: u.uid, targetId: u.uid, raw: amount, blocked: 0, amount, hp: u.hp, block: u.block, cause: 'transfer' });
+}
+
+function mend(ev: BattleEvent[], u: HeroUnit, most: number): number {
+  const amount = Math.min(most, u.maxHp - u.hp);
+  if (u.hp <= 0 || amount <= 0) return 0;
+  u.hp += amount;
+  ev.push({ type: 'healed', targetId: u.uid, amount, hp: u.hp });
+  return amount;
+}
+
+/** Entzug sucht den Schwächsten unter denen, die gerade erst LP verloren haben. */
+const lowestHurt = (s: BattleState): HeroUnit | undefined =>
+  alive(s.heroes).filter((h) => s.flags[LOST + h.uid] && h.hp < h.maxHp).sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0];
+
+/** Entzug holt nur zurück, was in der letzten Gegnerphase verloren ging. */
+function recover(s: BattleState, ev: BattleEvent[], u: HeroUnit | undefined, most: number): void {
+  const fresh = u ? s.flags[LOST + u.uid] ?? 0 : 0;
+  if (!u || !fresh) return;
+  const n = mend(ev, u, Math.min(most, fresh, DRAIN_CAP - (s.flags['drained'] ?? 0)));
+  if (!n) return;
+  s.flags['drained'] = (s.flags['drained'] ?? 0) + n;
+  if (fresh === n) delete s.flags[LOST + u.uid]; else s.flags[LOST + u.uid] = fresh - n;
+}
+
 export interface UseResult extends StepResult {
   ok: boolean;
   reason?: Reason;
@@ -1134,9 +1210,36 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   const shields = new Map(alive(s.enemies).map((e) => [e.uid, e.block]));
   const repeat = s.mods?.[a.skillId] === 'nachhall' && st.uses === 1 && st.readyRound === s.round;
   const comboEligible = info.cost > 0 && !repeat && !info.def.effects.some((fx) => fx.type === 'cloneHit');
+  const price = info.def.effects.find((fx) => fx.type === 'recoil');
+  if (price) payLife(s, ev, actor, price.amount);
+  /** Wen vorher schon ein anderer getroffen hat und wer hier Wasser bringt, steht vor dem ersten Treffer fest. */
+  const followed = new Set(s.enemies.filter((e) => e.hitBy?.some((id) => id !== actor.uid)).map((e) => e.uid));
+  const original = new Set(s.enemies.filter((e) => !e.caller && !e.reborn).map((e) => e.uid));
+  const hunted = s.enemies.filter((e) => s.flags[TRAIL + e.uid] && s.flags[TRAIL_BY + e.uid] !== actor.slot + 1).map((e) => ({ uid: e.uid, amount: s.flags[TRAIL + e.uid]! }));
+  const from = ev.length;
   for (const fx of info.def.effects) {
     if (s.phase !== 'player') break;
     applyEffect(s, ev, actor, fx, target, group, shields, comboEligible);
+  }
+  // Abschluss einmal je Einsatz, auch wenn der letzte Treffer den Kampf schon entschieden hat.
+  const lost = new Map<string, number>(), fell = new Set<string>();
+  for (const x of ev.slice(from)) {
+    if (x.type === 'damage' && x.cause === 'skill' && x.sourceId === actor.uid && x.amount > 0) lost.set(x.targetId, (lost.get(x.targetId) ?? 0) + x.amount);
+    if (x.type === 'defeated') fell.add(x.targetId);
+  }
+  const taken = [...lost.values()].reduce((n, x) => n + x, 0);
+  for (const fx of info.def.effects) {
+    if (fx.type === 'drain') recover(s, ev, fx.to === 'self' ? actor : lowestHurt(s), Math.min(taken, fx.amount + ([...lost.keys()].some((id) => followed.has(id)) ? fx.chain ?? 0 : 0)));
+    if (fx.type === 'recoil' && fx.refund && target && fell.has(target.uid)) mend(ev, actor, fx.amount);
+    if (fx.type === 'salvage' && [...lost.keys()].some((id) => original.has(id) && (!fx.last || fell.has(id)))) s.flags['salvage'] = Math.min(SALVAGE_CAP, Math.max(s.flags['salvage'] ?? 0, fx.amount));
+  }
+  if (comboEligible) for (const x of hunted) {
+    const n = lost.get(x.uid);
+    if (!n) continue;
+    delete s.flags[TRAIL + x.uid];
+    delete s.flags[TRAIL_BY + x.uid];
+    ev.push({ type: 'statusRemoved', targetId: x.uid, statusId: 'trail' });
+    recover(s, ev, lowestHurt(s), Math.min(n, x.amount));
   }
   if (echoEligible(info.def) && ev.some((x) => x.type === 'damage' && x.sourceId === actor.uid && x.cause === 'skill')) {
     actor.lastStrike = { round: s.round, skillId: a.skillId, order: Object.values(s.stats.usesBySkill).reduce((n, x) => n + x, 0) };
@@ -1327,13 +1430,25 @@ export function endRound(state: BattleState): StepResult {
       if (s.phase !== 'player') return { state: s, events: ev };
     }
   }
+  if (s.heroes.some((h) => skillsOf(s, h.defId).some((k) => k.effects.some((fx) => fx.type === 'drain')))) {
+    for (const h of s.heroes) {
+      const n = ev.reduce((a, x) => a + (x.type === 'damage' && x.targetId === h.uid && x.cause !== 'transfer' ? x.amount : 0), 0);
+      if (n && h.hp > 0) s.flags[LOST + h.uid] = n; else delete s.flags[LOST + h.uid];
+    }
+  }
   beginRound(s, ev, bonus);
   return { state: s, events: ev };
 }
 
 function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent): void {
   const strike = (target: HeroUnit | EnemyUnit, { damage, rider, woundAdd, woundCap = Infinity }: Extract<Intent, { kind: 'attack' | 'sweep' }>) => {
+    const held = target.block;
     const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack', false, false, it.kind === 'sweep' ? 'area' : it.kind === 'attack' && it.reflected ? 'other' : 'targeted');
+    const stand = s.flags[STAND + target.uid];
+    if (stand && held > 0 && lost === 0 && target.side === 'hero' && !target.cloaked && damage > 0 && e.hp > 0) {
+      delete s.flags[STAND + target.uid];
+      s.stats.damageByHero[target.uid] = (s.stats.damageByHero[target.uid] ?? 0) + hurt(s, ev, target.uid, e, stand, 'relic');
+    }
     if ((lost > 0 || rider === 'sleep') && target.side === 'hero' && target.hp > 0 && rider) {
       if (rider === 'stun' || rider === 'sleep') return controlUnit(s, ev, target, rider);
       if (rider === 'wound') target.wound = woundAdd ? Math.min(woundCap, target.wound + woundAdd) : WOUND_TICKS;
@@ -1344,9 +1459,18 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
   ev.push({ type: 'enemyActed', actorId: e.uid, kind: it.kind, ...('targetId' in it && { targetId: it.targetId }), ...('heavy' in it && it.heavy && { heavy: true }) });
   switch (it.kind) {
     case 'attack': {
-      const target = unitById(s, it.targetId);
+      let target = unitById(s, it.targetId);
+      const by = s.heroes[(s.flags['guardBy'] ?? 0) - 1];
+      const caught = !it.reflected && !!target && target.slot + 1 === s.flags['guard'] && target.side === 'hero' && !!by && by.hp > 0 && !by.airborne && !by.cloaked;
+      if (caught) {
+        ev.push({ type: 'guarded', actorId: by!.uid, sourceId: e.uid, targetId: target!.uid });
+        target = by!;
+        delete s.flags['guard'];
+        s.flags['caught'] = s.round;
+      }
       if (target && target.hp > 0) {
         strike(target, it);
+        if (caught && s.flags['guardMark'] && s.phase === 'player') setMark(ev, e, by!.uid);
         // Ohne die eigene Verstärkung, denn wer den Schlag wiederholt, zählt seine dazu.
         e.lastStrike = { round: s.round, damage: Math.max(0, it.damage - e.strength) };
       }

@@ -13,12 +13,26 @@ export type StatusId = 'marked' | 'wound' | 'jam';
 export type Effect =
   | { type: 'cloneHit' }
   | { type: 'stun' | 'sleep' }
+  /** LP-Preis vor dem ersten Treffer. Block hilft nicht; mit `refund` kommt er zurück, wenn das Ziel fällt. */
+  | { type: 'recoil'; amount: number; refund?: true }
+  /** Der nächste Einzelangriff dieser Runde auf das Ziel trifft den Handelnden. `mark` kennzeichnet den Angreifer. */
+  | { type: 'intercept'; mark?: true }
+  /** Hält der eigene Block in dieser Runde einen Angriff ganz auf, verliert der Angreifer einmal so viel LP. */
+  | { type: 'stand'; amount: number }
+  /** Holt LP zurück, die der Empfänger in der letzten Gegnerphase verloren hat, höchstens so viel, wie die Gegner jetzt verlieren. */
+  | { type: 'drain'; amount: number; to: 'self' | 'lowest'; chain?: number }
+  /** Der nächste Treffer eines anderen Helden auf dieses Ziel holt bis zu so viele LP für den Schwächsten zurück. */
+  | { type: 'trail'; amount: number }
+  /** Wasser nach dem Sieg. Je Kampf zählt nur der höchste Wert; mit `last` nur, wenn das Ziel fällt. */
+  | { type: 'salvage'; amount: number; last?: true }
+  /** Nächste Runde so viel Energie weniger. */
+  | { type: 'debt'; amount: number }
   | { type: 'bankEnergy'; amount: number }
   | { type: 'shareLife'; amount: number }
   | { type: 'flight' }
   | { type: 'cloak' }
   | { type: 'removeBlock'; amount: number }
-  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean; shieldSpend?: number; execute?: number; /** Verbraucht bis zu so viele Ätzstufen für je 2 Zusatzschaden. */ rupture?: number }
+  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean; shieldSpend?: number; execute?: number; /** Verbraucht bis zu so viele Ätzstufen für je 2 Zusatzschaden. */ rupture?: number; /** Zuschlag, wenn das Ziel in dieser Runde noch niemand getroffen hat. */ opener?: number; /** Zuschlag, wenn der Handelnde in der letzten Gegnerphase abgefangen hat. */ afterGuard?: number; /** Verbraucht gespeicherte Energie für je so viel Zusatzschaden. */ burst?: number }
   /** Eigener Block wandert zum Ziel, höchstens so viel, wie da ist. Auf sich selbst geschieht nichts. */
   | { type: 'transferBlock'; amount: number }
   /** Das Ziel bekommt zu Beginn der nächsten Runde einmal Block. Mehrfach zählt nur der höchste Wert. */
@@ -326,6 +340,8 @@ export type BattleEvent =
   | { type: 'reaction'; actorId: string; kind: Reaction['kind']; amount: number }
   | { type: 'ordered'; actorId: string; skillId: string }
   | { type: 'loot'; targetId: string; amount: number }
+  /** `actorId` fängt den Angriff von `sourceId` auf `targetId` ab. */
+  | { type: 'guarded'; actorId: string; sourceId: string; targetId: string }
   | { type: 'relic'; relicId: string }
   | { type: 'itemUsed'; itemId: string; targetId?: string }
   | { type: 'sluice'; targetId: string; less: number; cost: number }

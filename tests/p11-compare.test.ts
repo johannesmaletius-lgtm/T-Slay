@@ -40,10 +40,10 @@ describe('Vorher und Nachher in Worten', () => {
     expect(bad('veyr_fragment_a')).toEqual(['−1 Schaden']);
     expect(bad('veyr_redirect_b')).toEqual(['Entfällt: Umlenken auf den stärksten Block', '+2 Energie']);
   });
-  test('jede der 164 Verbesserungen verbessert etwas, Nachteile haben nur diese vier', () => {
-    expect(upgrades).toHaveLength(176);
+  test('jede der 224 Verbesserungen verbessert etwas, Nachteile haben nur diese', () => {
+    expect(upgrades).toHaveLength(224);
     for (const u of upgrades) expect(good(u.id).length, u.id).toBeGreaterThan(0);
-    expect(upgrades.filter((u) => bad(u.id).length).map((u) => u.id).sort()).toEqual(['kael_bastion_a', 'kael_cover_b', 'veyr_fragment_a', 'veyr_redirect_b']);
+    expect(upgrades.filter((u) => bad(u.id).length).map((u) => u.id).sort()).toEqual(['jarek_salve_b', 'jarek_streu_b', 'kael_bastion_a', 'kael_cover_b', 'neris_druck_b', 'neris_kond_b', 'neris_ventil_b', 'orven_rad_b', 'veyr_fragment_a', 'veyr_redirect_b']);
   });
   test('jeder Punkt bleibt kurz genug für eine Karte, auch beim Tausch', () => {
     const swaps = alternatives.flatMap((a) => [skillChanges(skillById[a.replaces]!, skillById[a.id]!), skillChanges(skillById[a.id]!, skillById[a.replaces]!)]).flat();

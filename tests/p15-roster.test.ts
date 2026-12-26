@@ -19,20 +19,20 @@ const withOwner = (skillId: string) => { const owner = ownerOf[skillId]!; return
 const play = (s: BattleState, skillId: string, targetId: string) => { const r = useSkill(s, { actorId: ownerOf[skillId]!, skillId, targetId }); if (!r.ok) throw new Error(`${skillId}: ${r.reason}`); return r; };
 const hero = (s: BattleState, id: string) => s.heroes.find((h) => h.uid === id)!;
 
-describe('Acht Helden, achtzig Techniken', () => {
-  test('je Held drei Starttechniken und sieben zum Umlernen', () => {
-    expect(ids).toEqual(['kael', 'nyra', 'veyr', 'sera', 'ilyan', 'rask', 'talia', 'zahir']);
+describe('Zwölf Helden, 112 Techniken', () => {
+  test('je Held drei Starttechniken und eigene zum Umlernen', () => {
+    expect(ids).toEqual(['kael', 'nyra', 'veyr', 'sera', 'ilyan', 'rask', 'talia', 'zahir', 'orven', 'jarek', 'miren', 'neris']);
     for (const h of heroes) {
       expect(h.skills, h.id).toHaveLength(3);
       const own = alternatives.filter((a) => a.hero === h.id);
-      expect(own, h.id).toHaveLength(({kael:8,nyra:9,veyr:8,sera:9,ilyan:7,rask:7,talia:8,zahir:8} as Record<string,number>)[h.id]!);
+      expect(own, h.id).toHaveLength(({kael:8,nyra:9,veyr:8,sera:9,ilyan:7,rask:7,talia:8,zahir:8,orven:3,jarek:3,miren:3,neris:3} as Record<string,number>)[h.id]!);
       // Jeder Platz hat eine Wahl, sonst wäre er für immer gleich.
       expect(new Set(own.map((a) => a.replaces)), h.id).toEqual(new Set(h.skills.map((s) => s.id)));
     }
-    expect(Object.keys(skillById)).toHaveLength(88);
-    expect(upgrades).toHaveLength(176);
-    expect(new Set(upgrades.map((u) => u.id)).size).toBe(176);
-    expect(new Set(Object.values(skillById).map((s) => s.name)).size).toBe(88);
+    expect(Object.keys(skillById)).toHaveLength(112);
+    expect(upgrades).toHaveLength(224);
+    expect(new Set(upgrades.map((u) => u.id)).size).toBe(224);
+    expect(new Set(Object.values(skillById).map((s) => s.name)).size).toBe(112);
   });
   test('jede Technik nennt ihren Helden und hat zwei Verbesserungen', () => {
     for (const id of Object.keys(skillById)) {
@@ -46,10 +46,10 @@ describe('Acht Helden, achtzig Techniken', () => {
   });
   test('Bild, Porträt, Fraktion und ein eigenes Zeichen für jede Technik', () => {
     for (const id of ids) for (const part of ['idle-01', 'portrait']) expect(manifest).toHaveProperty([`hero/${id}/${part}`]);
-    expect(ids.map((id) => factionId(id))).toEqual(['collas', 'drakaren', 'mutanten', 'drakaren', 'collas', 'varr', 'kraeuterfrauen', 'ozai']);
+    expect(ids.map((id) => factionId(id))).toEqual(['collas', 'drakaren', 'mutanten', 'drakaren', 'collas', 'varr', 'kraeuterfrauen', 'ozai', 'collas', 'varr', 'wildnis', 'drakaren']);
     for (const id of Object.keys(skillById)) expect(icon(id), id).not.toBe(icon('unbekannt'));
   });
-  test('alle 246 Fassungen lassen sich einsetzen, die Vorschau stimmt', () => {
+  test('alle 336 Fassungen lassen sich einsetzen, die Vorschau stimmt', () => {
     for (const id of Object.keys(skillById)) for (const variant of [null, 'a', 'b'] as const) {
       const learned = altById[id] ? [id] : [], s = fight(withOwner(id), learned, variant ? { [id]: variant } : {});
       expect(loadout(ownerOf[id]!, learned).map((x) => x.id)).toContain(id);
@@ -65,8 +65,9 @@ describe('Acht Helden, achtzig Techniken', () => {
       }
     }
   });
-  test('keine neue Verbesserung hat einen Nachteil', () => {
-    for (const u of upgrades.slice(32)) {
+  test('keine neue Verbesserung hat einen Nachteil, außer den bewusst anderen B-Fassungen aus P27', () => {
+    const trade = ['orven_rad_b', 'jarek_salve_b', 'jarek_streu_b', 'neris_kond_b', 'neris_druck_b', 'neris_ventil_b'];
+    for (const u of upgrades.slice(32).filter((x) => !trade.includes(x.id))) {
       const c = skillChanges(skillById[u.skillId]!, resolveSkill(u.skillId, { [u.skillId]: u.variant })!);
       expect(c.length, u.id).toBeGreaterThan(0);
       expect(c.filter((x) => !x.good), u.id).toEqual([]);

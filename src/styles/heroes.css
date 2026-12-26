@@ -22,7 +22,7 @@
 .stand-name small { font-size: 11.5px; color: var(--ash); }
 .stand.on .stand-name { border-color: var(--acc); }
 .stand.on .figure img, .stand.on .figure svg, .stand:hover .figure img { filter: none; }
-.bench { display: grid; grid-template-columns: repeat(8, minmax(0, 76px)); gap: 10px; }
+.bench { display: grid; grid-template-columns: repeat(12, minmax(0, 72px)); gap: 8px; }
 .bench .face-tab { width: auto; }
 .bench .face-tab .portrait { opacity: 0.55; }
 .bench .face-tab.in .portrait, .bench .face-tab.on .portrait, .bench .face-tab:hover .portrait { opacity: 1; }
@@ -74,9 +74,8 @@
   .team-screen .foot { position: sticky; gap: 6px; }
   .team-screen .foot .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
   .team-screen .foot .cta.text { position: absolute; top: 0; right: var(--pad); width: auto; min-height: 40px; padding: 8px 0; font-size: 13px; }
-  .bench { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
-  .bench .face-tab { grid-template-columns: 44px 1fr; align-items: center; text-align: left; gap: 7px; }
-  .bench .lock { top: 11px; left: 11px; font-size: 22px; }
+  .bench { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px; }
+  .bench .face-tab { gap: 2px; font-size: 11px; }
   .hero-page { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
   .hero-page > .figure { grid-row: 1; position: static; }
   .slots { grid-column: 1 / 3; }
@@ -94,10 +93,14 @@
   .team-screen .head h1 { font-size: 26px; }
   .team-screen .content { gap: 22px; align-items: start; }
   .stage-side { gap: 10px; }
-  .stand { height: 150px; }
+  .team-screen .head p { max-width: none; font-size: 12.5px; }
+  .stand { height: 122px; }
   /* Die Lücke gehört zum Knopf: So bleibt er auch auf 667 px mindestens 40 px breit. */
-  .bench { gap: 0; }
-  .bench .face-tab { padding-inline: 3px; }
+  .bench { grid-template-columns: repeat(6, minmax(0, 52px)); gap: 0; }
+  .bench .face-tab { padding: 0 3px 3px; }
+  /* Der Name steht rechts groß, sobald man jemanden antippt. */
+  .bench .face-tab span { display: none; }
+  .bench .lock { top: calc(50% - 12px); }
   .hero-info { min-height: 0; }
   .hero-info h2 { font-size: 24px; }
   .lesson .cards { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }

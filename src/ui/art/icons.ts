@@ -137,6 +137,16 @@ const drawings: Record<string, string> = {
   corrode: p('M32 4L51 34Q57 54 32 58Q7 54 13 34Z', ACC) + l('M22 40L42 40M25 47L39 47', 4),
   renew: p('M32 56V24Q10 10 8 24Q10 43 32 40Q54 37 56 10Q32 10 32 32Z', ACC),
   seedHeal: p('M31 55V31Q12 32 9 15Q29 11 33 27Q37 12 55 9Q56 28 36 33V55Z', ACC) + p('M42 37H49V43H55V50H49V56H42V50H36V43H42Z'),
+  // Arm greift nach dem Pfeil, Schild hält ihn, Tropfen wandert zurück.
+  intercept: p('M4 26H26V18L42 32L26 46V38H4Z', ACC) + p('M44 8L60 14V34C60 46 54 53 44 58V48C50 44 51 40 51 33V20L44 17Z'),
+  stand: p('M32 4L54 12V30C54 44 46 54 32 60C18 54 10 44 10 30V12ZM32 14L19 19V30C19 39 24 46 32 50Z') + p('M38 22H46V42H38Z', ACC),
+  recoil: p('M32 8C44 24 52 32 52 42A20 18 0 0 1 12 42C12 32 20 24 32 8Z') + p('M20 38H44V46H20Z', ACC),
+  drain: p('M6 8L22 14L18 30ZM58 8L42 14L46 30Z') + p('M32 22C40 34 46 39 46 47A14 13 0 0 1 18 47C18 39 24 34 32 22Z', ACC),
+  trail: c(18, 46, 9) + c(40, 28, 7) + c(55, 12, 5) + p('M6 24L12 18L18 24L12 30ZM28 54L34 48L40 54L34 60Z', ACC),
+  salvage: p('M8 30H56L50 58H14ZM17 38L20 50H44L47 38Z') + p('M32 4C37 11 40 15 40 19A8 8 0 0 1 24 19C24 15 27 11 32 4Z', ACC),
+  debt: p('M36 3L12 35H28L22 61L48 27H32Z') + p('M42 44H62V52H42Z', ACC),
+  lost: p('M32 6C44 22 52 31 52 41A20 18 0 0 1 12 41C12 31 20 22 32 6ZM32 20C25 29 20 35 20 41A12 11 0 0 0 44 41C44 35 39 29 32 20Z') + p('M29 32H35V40H42V46H29Z', ACC),
+  guarded: p('M4 26H26V18L42 32L26 46V38H4Z', ACC) + p('M44 8L60 14V34C60 46 54 53 44 58V48C50 44 51 40 51 33V20L44 17Z'),
   rally: p('M6 38L32 10L58 38L49 47L32 29L15 47Z', ACC),
   nextBlock: p('M28 4L51 12V24A19 19 0 0 0 27 55C12 48 5 40 5 28V12Z') + ring(43, 43, 13, 6, ACC) + l('M43 35V44H50', 5, ACC),
   multiply: c(13, 32, 10) + l('M25 27L38 19M25 37L38 45', 5) + c(49, 15, 10, ACC) + c(49, 49, 10, ACC),
@@ -264,6 +274,7 @@ const fallback = `<g fill="currentColor">${p('M32 6L58 32L32 58L6 32ZM32 19L19 3
 function effectGlyph(fx: Effect): string {
   switch (fx.type) {
     case 'cloneHit': case 'stun': case 'sleep': case 'shareLife': return fx.type;
+    case 'recoil': case 'intercept': case 'stand': case 'drain': case 'trail': case 'salvage': case 'debt': return fx.type;
     case 'bankEnergy': return 'energy';
     case 'flight': return 'flight';
     case 'cloak': return 'cloak';

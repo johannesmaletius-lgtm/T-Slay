@@ -13,11 +13,11 @@ const fresh: Standing = { wins: 0, unlocked: 0, best: 0 };
 const ended = (screen: 'won' | 'lost', more: Partial<R.RunState> = {}): R.RunState => ({ ...R.newRun({ seed: 'ende', id: 'run-1' }), screen, ...more });
 
 describe('Mit jedem gewonnenen Run kommt jemand dazu', () => {
-  test('Ilyan, Rask, Talia, Zahir, dann niemand mehr', () => {
+  test('Ilyan, Rask, Talia, Zahir, dann die vier aus P27, dann niemand mehr', () => {
     let m = fresh;
     const came: (string | null)[] = [];
-    for (let i = 0; i < 6; i++) { const s = settle(m, ended('won', { id: `run-${i}` })); m = s.meta; came.push(s.hero); }
-    expect(came).toEqual(['ilyan', 'rask', 'talia', 'zahir', null, null]);
+    for (let i = 0; i < 10; i++) { const s = settle(m, ended('won', { id: `run-${i}` })); m = s.meta; came.push(s.hero); }
+    expect(came).toEqual(['ilyan', 'rask', 'talia', 'zahir', 'orven', 'jarek', 'miren', 'neris', null, null]);
     expect(openHeroes(m.wins)).toEqual(heroes.map((h) => h.id));
   });
   test('Länge und Härtegrad sind egal', () => {
@@ -34,8 +34,8 @@ describe('Mit jedem gewonnenen Run kommt jemand dazu', () => {
     expect(again).toEqual({ meta: once, grade: null, hero: null });
   });
   test('wer schon früher gewonnen hat, bekommt die Helden sofort', () => {
-    expect([0, 1, 3, 4, 90].map((n) => openHeroes(n).length)).toEqual([4, 5, 7, 8, 8]);
-    expect(unlockOrder.map((id) => winsMissing(id, 1))).toEqual([0, 1, 2, 3]);
+    expect([0, 1, 3, 4, 90].map((n) => openHeroes(n).length)).toEqual([4, 5, 7, 8, 12]);
+    expect(unlockOrder.map((id) => winsMissing(id, 1))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(winsMissing('kael', 0)).toBe(0);
   });
   test('Stände ohne Kennung bekommen eine feste, zwei verschiedene Runs nie dieselbe', () => {
@@ -84,7 +84,7 @@ describe('Vier verschiedene Helden', () => {
     expect(id).toBe('abc');
     expect(rest).toEqual(R.newRun({ seed: 'gleich' }));
   });
-  test('alle 70 Teams können aufbrechen, speichern und kämpfen', () => {
+  test('alle 495 Teams können aufbrechen, speichern und kämpfen', () => {
     const ids = heroes.map((h) => h.id);
     let n = 0;
     ids.forEach((a, i) => ids.slice(i + 1).forEach((b, j) => ids.slice(i + j + 2).forEach((c, k) => ids.slice(i + j + k + 3).forEach((d) => {
@@ -93,10 +93,10 @@ describe('Vier verschiedene Helden', () => {
       r = R.enterNode(r, R.availableNodes(r)[0]!);
       expect(r.battle!.heroes.map((h) => h.uid)).toEqual(team);
       expect(loadRun(serializeRun(r))).toEqual(r);
-      expect(R.learnable(r)).toHaveLength(team.reduce((n,id)=>n+({kael:8,nyra:9,veyr:8,sera:9,ilyan:7,rask:7,talia:8,zahir:8} as Record<string,number>)[id]!,0));
+      expect(R.learnable(r)).toHaveLength(team.reduce((n,id)=>n+({kael:8,nyra:9,veyr:8,sera:9,ilyan:7,rask:7,talia:8,zahir:8,orven:3,jarek:3,miren:3,neris:3} as Record<string,number>)[id]!,0));
       n++;
     }))));
-    expect(n).toBe(70);
+    expect(n).toBe(495);
   });
 });
 

@@ -101,7 +101,7 @@ describe('P23: Acht verschiedene Spielweisen', () => {
       expect(describeSkill(k)).not.toMatch(/spiegel/i);
       expect(skillBrief(k).length).toBeGreaterThan(0);
     }
-    expect(upgrades).toHaveLength(176);
+    expect(upgrades).toHaveLength(224);
     for (const u of upgrades) expect(u.text, u.id).toMatch(/[^.]\.$/);
     expect(skillChanges(skillById.rask_aetzkeil!,resolveSkill('rask_aetzkeil',{rask_aetzkeil:'b'})!)).toContainEqual({good:true,text:'+1 Ätzung'});
     expect(enemies.map(e=>e.name+' '+e.line).join(' ')).not.toMatch(/spiegel/i);

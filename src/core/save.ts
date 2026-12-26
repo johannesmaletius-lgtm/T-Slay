@@ -9,8 +9,8 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW } from './battle';
-import { SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
+import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP } from './battle';
+import { SALVAGE_WORLD, SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
   return JSON.stringify(r);
@@ -34,11 +34,17 @@ const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o[
 const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
 /** Ein Vermerk für die nächste Runde gehört immer einem Helden aus diesem Kampf. */
 const isFlags = (v: unknown, heroes: unknown, enemies: unknown): boolean => isCounter(v) && Object.entries(v as Record<string, number>).every(([k, n]) => {
-  const prefix = [NEXT_BLOCK, RENEW, RALLY, RALLY_BY, SEED_HEAL, CORRODE].find((x) => k.startsWith(x));
+  const prefix = [NEXT_BLOCK, RENEW, RALLY, RALLY_BY, SEED_HEAL, CORRODE, STAND, TRAIL_BY, TRAIL, LOST].find((x) => k.startsWith(x));
   if (k === 'bankEnergy') return int(n, 1, BANK_CAP);
   if (k === 'teamCombo') return int(n, 1);
-  if (prefix === RALLY_BY && !int(n, 1, (heroes as unknown[]).length)) return false;
-  return !prefix || (int(n, 1, prefix === CORRODE ? CORRODE_CAP : 99) && ((prefix === CORRODE ? enemies : heroes) as { uid: string }[]).some((h) => k === prefix + h.uid));
+  if (k === 'guard' || k === 'guardBy') return int(n, 1, (heroes as unknown[]).length);
+  if (k === 'guardMark') return n === 1;
+  if (k === 'debt') return int(n, 1, 2);
+  if (k === 'drained') return int(n, 1, DRAIN_CAP);
+  if (k === 'salvage') return int(n, 1, SALVAGE_CAP);
+  if (k === 'caught') return int(n, 1);
+  if ((prefix === RALLY_BY || prefix === TRAIL_BY) && !int(n, 1, (heroes as unknown[]).length)) return false;
+  return !prefix || (int(n, 1, prefix === CORRODE ? CORRODE_CAP : 99) && (([CORRODE, TRAIL, TRAIL_BY].includes(prefix) ? enemies : heroes) as { uid: string }[]).some((h) => k === prefix + h.uid));
 });
 const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.every((k) => int(v[k])) && ['energyByHero', 'usesBySkill', 'damageByHero'].every((k) => isCounter(v[k]));
 
@@ -100,7 +106,7 @@ function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
   const team = r['team'], map = r['map'], maxHp = r['maxHp'], hp = r['hp'];
   if (!isTeam(team) || !isMap(map) || !isOpt(r['id'], (x) => typeof x === 'string' && x !== '')) return false;
-  if (!isOpt(r['wins'], (x) => int(x))) return false;
+  if (!isOpt(r['wins'], (x) => int(x)) || !isOpt(r['salvaged'], (x) => int(x, 0, SALVAGE_WORLD))) return false;
   if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
   if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;

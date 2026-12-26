@@ -671,6 +671,22 @@
   "w": 240,
   "h": 240
  },
+ "hero/jarek/idle-01": {
+  "path": "hero/jarek/idle-01.webp",
+  "colorPath": "hero/jarek/idle-01-color.webp",
+  "dayPath": "hero/jarek/idle-01-day.webp",
+  "inkPath": "hero/jarek/idle-01-ink.webp",
+  "w": 302.4,
+  "h": 410
+ },
+ "hero/jarek/portrait": {
+  "path": "hero/jarek/portrait.webp",
+  "colorPath": "hero/jarek/portrait-color.webp",
+  "dayPath": "hero/jarek/portrait-day.webp",
+  "inkPath": "hero/jarek/portrait-ink.webp",
+  "w": 240,
+  "h": 240
+ },
  "hero/kael/idle-01": {
   "path": "hero/kael/idle-01.webp",
   "colorPath": "hero/kael/idle-01-color.webp",
@@ -697,6 +713,38 @@
   "w": 240,
   "h": 240
  },
+ "hero/miren/idle-01": {
+  "path": "hero/miren/idle-01.webp",
+  "colorPath": "hero/miren/idle-01-color.webp",
+  "dayPath": "hero/miren/idle-01-day.webp",
+  "inkPath": "hero/miren/idle-01-ink.webp",
+  "w": 272.9,
+  "h": 280
+ },
+ "hero/miren/portrait": {
+  "path": "hero/miren/portrait.webp",
+  "colorPath": "hero/miren/portrait-color.webp",
+  "dayPath": "hero/miren/portrait-day.webp",
+  "inkPath": "hero/miren/portrait-ink.webp",
+  "w": 240,
+  "h": 240
+ },
+ "hero/neris/idle-01": {
+  "path": "hero/neris/idle-01.webp",
+  "colorPath": "hero/neris/idle-01-color.webp",
+  "dayPath": "hero/neris/idle-01-day.webp",
+  "inkPath": "hero/neris/idle-01-ink.webp",
+  "w": 202.7,
+  "h": 395
+ },
+ "hero/neris/portrait": {
+  "path": "hero/neris/portrait.webp",
+  "colorPath": "hero/neris/portrait-color.webp",
+  "dayPath": "hero/neris/portrait-day.webp",
+  "inkPath": "hero/neris/portrait-ink.webp",
+  "w": 240,
+  "h": 240
+ },
  "hero/nyra/idle-01": {
   "path": "hero/nyra/idle-01.webp",
   "colorPath": "hero/nyra/idle-01-color.webp",
@@ -720,6 +768,22 @@
   "colorPath": "hero/nyra/portrait-color.webp",
   "dayPath": "hero/nyra/portrait-day.webp",
   "inkPath": "hero/nyra/portrait-ink.webp",
+  "w": 240,
+  "h": 240
+ },
+ "hero/orven/idle-01": {
+  "path": "hero/orven/idle-01.webp",
+  "colorPath": "hero/orven/idle-01-color.webp",
+  "dayPath": "hero/orven/idle-01-day.webp",
+  "inkPath": "hero/orven/idle-01-ink.webp",
+  "w": 333.5,
+  "h": 440
+ },
+ "hero/orven/portrait": {
+  "path": "hero/orven/portrait.webp",
+  "colorPath": "hero/orven/portrait-color.webp",
+  "dayPath": "hero/orven/portrait-day.webp",
+  "inkPath": "hero/orven/portrait-ink.webp",
   "w": 240,
   "h": 240
  },
