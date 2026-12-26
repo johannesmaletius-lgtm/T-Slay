@@ -30,6 +30,7 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'status': return fx.to === 'all-enemies' ? 'Markiert alle Gegner.' : 'Markiert das Ziel.';
     case 'cleanse': return fx.count > 1 ? 'Entfernt Wunde und Störung.' : 'Entfernt Wunde oder Störung.';
     case 'reduceIntentDamage': return `Angriff −${fx.amount}, Fläche −${fx.sweepAmount ?? SWEEP_DISRUPT}.${fx.stripRider ? ' Ohne Zusatzeffekt.' : ''}`;
+    case 'reflectIntent': return 'Der ausgewählte Einzelangriff trifft den Angreifer selbst. Kein Schaden oder Zusatzeffekt für die Helden. Vier Energie, auch mit Federleicht.';
     case 'redirectIntent': return `Lenkt einen Angriff auf den Helden mit dem meisten Block. Er erhält ${fx.blockBonus} dazu.`;
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).`;
     case 'renew': return `Nächste Runde +${fx.amount} LP (stärkste Heilung zählt).`;
@@ -79,6 +80,7 @@ function effectShort(fx: Effect, group: boolean): string {
     case 'nextBlock': return `Nächste Runde ${fx.amount} Block`;
     case 'brace': return `Konter mit +${fx.amount}`;
     case 'foresee': return '+1 Energie bei Fall oder Abbruch';
+    case 'reflectIntent': return 'Einzelangriff auf Angreifer zurück';
     case 'redirectIntent': return 'Umlenken auf den stärksten Block';
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen' : ''}`;
     case 'renew': return `+${fx.amount} LP nächste Runde`;
@@ -111,6 +113,7 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
     case 'status': return [one('marked', fx.to === 'all-enemies' ? 'alle' : 'Marke')];
     case 'cleanse': return [one('sera_clean', fx.count > 1 ? 'reinigt beides' : 'reinigt')];
     case 'reduceIntentDamage': return [one('veyr_disrupt', `−${fx.amount}/−${fx.sweepAmount ?? SWEEP_DISRUPT}`, fx.stripRider && 'ohne Status')];
+    case 'reflectIntent': return [one('veyr_redirect', 'Angriff zurück')];
     case 'redirectIntent': return [one('veyr_redirect', 'umlenken'), one('block', `+${fx.blockBonus}`)];
     case 'corrode': return [one('corrode', `+${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}`)];
     case 'renew': return [one('renew', `+${fx.amount} danach`)];
@@ -207,7 +210,7 @@ export function intentSentence(s: BattleState, it: Intent): string {
   const name = (id: string) => [...s.heroes, ...s.enemies].find((u) => u.uid === id)?.name ?? '';
   const deeper = (x: Deepens) => ` und verlängert die Wunde um ${x.woundAdd} Runden, höchstens auf ${x.woundCap}, wenn LP verloren gehen`;
   switch (it.kind) {
-    case 'attack': return `${it.echo?'kopiert '+it.echo+' und ':''}${it.store?'lädt 3 Energie und ':''}${it.release?'entlädt seine Ladung und ':''}greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : it.rider==='sleep' ? ' und schläfert auch durch Block ein' : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
+    case 'attack': if (it.reflected) return `trifft sich selbst mit ${it.damage} Schaden`; return `${it.echo?'kopiert '+it.echo+' und ':''}${it.store?'lädt 3 Energie und ':''}${it.release?'entlädt seine Ladung und ':''}greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : it.rider==='sleep' ? ' und schläfert auch durch Block ein' : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
     case 'sweep': return `trifft alle Helden mit ${it.damage} Schaden${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}`) : ''}`;
     case 'block': return `erhält ${it.amount} Block`;
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;

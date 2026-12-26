@@ -413,7 +413,7 @@ export const canEcho = (r: RunState, skillId: string): boolean => {
 /** `taken` liegt schon als Karte aus. */
 function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {
   const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h)).filter((s) => !r.mods?.[s.id] && !taken.includes(s.id)));
-  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => m.id !== 'nachhall' || canEcho(r, s.id))).id }));
+  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => (m.id !== 'nachhall' || canEcho(r, s.id)) && (m.id !== 'leicht' || !resolveSkill(s.id, r.upgrades)!.effects.some((fx) => fx.type === 'reflectIntent')))).id }));
 }
 
 /** Was ein Tausch bewirkt: `off` liegt gerade im Platz, `on` kommt hinein. `back` heißt zurück zur Starttechnik. */
@@ -520,7 +520,7 @@ export const equipped = (r: RunState, skillId: string): boolean => r.team.some((
 export const canUpgrade = (r: RunState, upgradeId: string): boolean => { const { skillId } = upgradeById[upgradeId]!; return equipped(r, skillId) && !r.upgrades[skillId]; };
 /** Wirkt diese Gravur? */
 export const canEngrave = (r: RunState, m: Engraving): boolean =>
-  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || canEcho(r, m.skillId));
+  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || canEcho(r, m.skillId)) && (m.mod !== 'leicht' || !resolveSkill(m.skillId, r.upgrades)!.effects.some((fx) => fx.type === 'reflectIntent'));
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];

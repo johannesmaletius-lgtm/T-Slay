@@ -133,7 +133,7 @@ export function loadRun(text: string | null): RunState | null {
           enemy.name = current.name;
           Object.assign(r.battle.defs[enemy.uid]!, { name: current.name, line: current.line });
         }
-        if (enemy.intent?.kind === 'attack' && enemy.intent.targetId.startsWith('e')) {
+        if (enemy.intent?.kind === 'attack' && enemy.intent.targetId.startsWith('e') && !(enemy.intent.reflected === true && enemy.intent.targetId === enemy.uid)) {
           const target = r.battle.heroes.find((h) => h.uid === (enemy.intent as { origTargetId?: string }).origTargetId && h.hp > 0) ?? r.battle.heroes.find((h) => h.hp > 0);
           if (target) { enemy.intent.targetId = target.uid; delete enemy.intent.origTargetId; }
         }

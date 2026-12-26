@@ -38,7 +38,7 @@ describe('Vorher und Nachher in Worten', () => {
     expect(bad('kael_cover_b')).toEqual(['−1 Block']);
     expect(bad('kael_bastion_a')).toEqual(['−1 Block für alle']);
     expect(bad('veyr_fragment_a')).toEqual(['−1 Schaden']);
-    expect(bad('veyr_redirect_b')).toEqual(['Entfällt: Umlenken auf den stärksten Block']);
+    expect(bad('veyr_redirect_b')).toEqual(['Entfällt: Umlenken auf den stärksten Block', '+2 Energie']);
   });
   test('jede der 164 Verbesserungen verbessert etwas, Nachteile haben nur diese vier', () => {
     expect(upgrades).toHaveLength(176);

@@ -34,6 +34,7 @@ export type Effect =
   | { type: 'cleanse'; count: number }
   | { type: 'reduceIntentDamage'; amount: number; sweepAmount?: number; stripRider?: boolean }
   | { type: 'redirectIntent'; targetRule: string; blockBonus: number }
+  | { type: 'reflectIntent' }
   | { type: 'corrode'; amount: number; to?: 'all-enemies' }
   | { type: 'renew'; amount: number }
   | { type: 'rally'; amount: number }
@@ -147,7 +148,7 @@ export interface EnemyDef {
 }
 
 export type Intent =
-  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; bonus?: Bonus; tracks?: boolean; order?: string; echo?: string; store?: true; release?: true } & Deepens
+  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; reflected?: true; bonus?: Bonus; tracks?: boolean; order?: string; echo?: string; store?: true; release?: true } & Deepens
   | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number; targetId: string }

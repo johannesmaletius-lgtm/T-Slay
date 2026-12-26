@@ -91,11 +91,12 @@ describe('P23: Acht verschiedene Spielweisen', () => {
     expect(play(x,'rask_aetzkeil','e0').enemies[0]!.hp).toBe(83);
     expect(endRound(n).state.flags[RALLY+'nyra']).toBeUndefined();
   });
-  test('alle drei Fassungen jeder Technik haben keine Reflexion, Rollen und Kurzinfos bleiben vorhanden', () => {
+  test('nur Veyrs Gegenimpuls reflektiert für vier Energie, Rollen und Kurzinfos bleiben vorhanden', () => {
     expect(Object.keys(heroIdentity)).toEqual(heroes.map(h=>h.id));
     for (const id of Object.keys(skillById)) for (const v of [undefined,'a','b'] as const) {
       const k=resolveSkill(id,v?{[id]:v}:{})!;
-      expect(k.effects.some(x=>String(x.type)==='reflectIntent')).toBe(false);
+      expect(k.effects.some(x=>String(x.type)==='reflectIntent')).toBe(id === 'veyr_redirect' && v === 'b');
+      if (id === 'veyr_redirect' && v === 'b') expect(k.cost).toBe(4);
       expect(k.name).not.toMatch(/spiegel/i);
       expect(describeSkill(k)).not.toMatch(/spiegel/i);
       expect(skillBrief(k).length).toBeGreaterThan(0);
@@ -119,6 +120,15 @@ describe('P23: Acht verschiedene Spielweisen', () => {
     expect(loaded.battle!.enemies.map(e=>e.name)).toEqual(['Fährtensucher','Sandvogtin']);
     expect(loaded.battle!.enemies[0]!.intent).toMatchObject({kind:'attack',targetId:'sera'});
     expect(loaded.upgrades).toEqual({veyr_redirect:'b'});
+  });
+  test('ein neuer Gegenimpuls bleibt nach Laden erhalten und reflektiert genau einmal', () => {
+    let r=R.newRun({seed:'reflect',mode:'expedition'}); r=R.enterNode(r,R.availableNodes(r)[0]!);
+    const s=createBattle({seed:321,team:r.team,enemies:[enemyById.spiegelspaeher!,enemyById.spiegelrichterin!],upgrades:{veyr_redirect:'b'}}).state;
+    s.enemies[0]!.intent={kind:'attack',targetId:'sera',damage:12}; s.enemies[1]!.intent={kind:'rest'};
+    const n=play(s,'veyr_redirect','e0'); r.battle=n; r.upgrades={veyr_redirect:'b'};
+    const loaded=loadRun(serializeRun(r))!; expect(loaded.battle!.enemies[0]!.intent).toMatchObject({kind:'attack',targetId:'e0',reflected:true});
+    expect(forecast(loaded.battle!)['sera']!.loss).toBe(0);
+    expect(forecast(loaded.battle!)['e0']!.loss).toBe(12);
   });
   test('die Vorschau zeigt den vollen Treffer, auch wenn danach die Keimung heilt', () => {
     const s=fight(['talia','kael','nyra','sera'],[],[{...probe,script:[{kind:'attack',damage:12}]}]);

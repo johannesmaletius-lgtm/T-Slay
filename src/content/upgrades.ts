@@ -27,7 +27,7 @@ export const upgrades: UpgradeDef[] = [
   u('veyr_disrupt', 'a', 'Rauschen', 'Angriff −9 (Fläche −5). Wunde und Störung entfallen.', { effects: [{ type: 'reduceIntentDamage', amount: 9, sweepAmount: 5, stripRider: true }, { type: 'foresee' }] }),
   u('veyr_disrupt', 'b', 'Rückkopplung', 'Angriff −5 und das Ziel ist markiert.', { effects: [{ type: 'reduceIntentDamage', amount: 5 }, { type: 'status', statusId: 'marked', stacks: 1 }, { type: 'foresee' }] }),
   u('veyr_redirect', 'a', 'Kurzer Weg', 'Kostet nur 1 Energie.', { cost: 1 }),
-  u('veyr_redirect', 'b', 'Zeitfenster', 'Schwächt den Angriff um 18 und markiert das Ziel.', { effects: [{ type: 'reduceIntentDamage', amount: 18 }, { type: 'status', statusId: 'marked' }] }),
+  u('veyr_redirect', 'b', 'Gegenimpuls', 'Der gewählte gegnerische Einzelangriff trifft vollständig seinen Angreifer statt das Team. Kostet 4 Energie.', { cost: 4, effects: [{ type: 'reflectIntent' }] }),
 
   u('sera_pulse', 'a', 'Druckwelle', '7 statt 4 Schaden.', { effects: [dmg(7), { type: 'block', amount: 3, to: 'lowest-ally' }] }),
   u('sera_pulse', 'b', 'Kreislauf', 'Wer die wenigsten LP hat, erhält 5 statt 3 Block.', { effects: [dmg(4), { type: 'block', amount: 5, to: 'lowest-ally' }] }),

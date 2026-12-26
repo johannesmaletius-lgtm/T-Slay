@@ -9,7 +9,7 @@ export const heroes: HeroDef[] = [...roster.heroes, ...p15.newHeroes] as unknown
 export const heroIdentity: Record<string, string> = {
   kael: 'Deckung stellen und Angriffe auf vorbereitete Schilde lenken. Mit Schildbrecher und Schildramme wird eigener Block zum Angriff.',
   nyra: 'Marken vorbereiten, geschwächte Feinde jagen und mit dem Todesstoß Energie zurückholen.',
-  veyr: 'Absichten verändern und den richtigen Moment vorhersagen. Macht gegnerische Angriffe schwächer, nicht zu eigenen Angriffen.',
+  veyr: 'Absichten verändern und den richtigen Moment vorhersagen. Schwächt gegnerische Angriffe oder lenkt einen kräftigen Einzelschlag zurück auf den Angreifer.',
   sera: 'Akut heilen, Zustände entfernen und den Energievorrat mit Druckreserve wieder auffüllen.',
   ilyan: 'Vorhandenen Block dahin verschieben, wo er gebraucht wird, und die nächste Runde vorbereiten.',
   rask: 'Ätzung aufbauen. Seine indirekten Treffer lassen Marken für andere stehen; Ätzung arbeitet am Rundenende weiter.',

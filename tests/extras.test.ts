@@ -50,21 +50,33 @@ describe('Verbesserungen', () => {
     const s = intent(up('veyr_disrupt', 'a'), 0, { kind: 'attack', targetId: 'sera', damage: 12, rider: 'wound' });
     expect(act(s, 'veyr_disrupt', 'e0').enemies[0]!.intent).toEqual({ kind: 'attack', targetId: 'sera', damage: 3 });
   });
-  test('Zeitfenster schwächt und markiert, aber der Gegner behält sein Ziel', () => {
-    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy()]), 0, { kind: 'attack', targetId: 'sera', damage: 20 });
+  test('Gegenimpuls verbraucht alle vier Energie, lenkt nur den ausgewählten Angriff auf seinen Angreifer', () => {
+    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy()]), 0, { kind: 'attack', targetId: 'sera', damage: 20, rider: 'wound', tracks: true });
     const after = act(s, 'veyr_redirect', 'e0');
-    expect(after.enemies[0]).toMatchObject({ marked: true, intent: { kind: 'attack', targetId: 'sera', damage: 2 } });
+    expect(after.energy).toBe(0);
+    expect(after.enemies[0]!.intent).toMatchObject({ kind: 'attack', targetId: 'e0', damage: 20, reflected: true });
     const n = endRound(after).state;
-    expect([hero(n, 'sera').hp, n.enemies[1]!.hp]).toEqual([28, 40]);
+    expect([hero(n, 'sera').hp, hero(n, 'sera').wound, n.enemies[0]!.hp, n.enemies[1]!.hp]).toEqual([hero(s, 'sera').hp, 0, 20, 40]);
   });
-  test('Zeitfenster lässt auch alleinstehende Feinde nicht auf sich selbst einschlagen', () => {
+  test('Gegenimpuls ist auch mit Federleicht nicht billiger und ohne 4 Energie nicht nutzbar', () => {
     const s = intent(up('veyr_redirect', 'b'), 0, { kind: 'attack', targetId: 'sera', damage: 12 });
-    expect(endRound(act(s, 'veyr_redirect', 'e0')).state.enemies[0]!.hp).toBe(40);
+    s.mods = {veyr_redirect:'leicht'}; s.energy=3;
+    expect(skillInfo(s,'veyr_redirect').cost).toBe(4);
+    expect(useSkill(s,{actorId:'veyr',skillId:'veyr_redirect',targetId:'e0'})).toMatchObject({ok:false,reason:'energy'});
+    s.energy=4; expect(endRound(act(s,'veyr_redirect','e0')).state.enemies[0]!.hp).toBe(28);
   });
-  test('Zeitfenster behält sein Ziel, wenn ein anderer Gegner fällt', () => {
-    const s = intent(up('veyr_redirect', 'b', [dummy(), dummy({ maxHp: 4 })]), 0, { kind: 'attack', targetId: 'veyr', damage: 12 });
-    const n = act(act(s, 'veyr_redirect', 'e0'), 'sera_pulse', 'e1');
-    expect(n.enemies[0]!.intent).toMatchObject({ targetId: 'veyr' });
+  test('Gegenimpuls reflektiert keinen Flächenangriff und hat keine Kampf-Einsatzgrenze', () => {
+    const s = intent(up('veyr_redirect','b'),0,{kind:'sweep',damage:15});
+    expect(useSkill(s,{actorId:'veyr',skillId:'veyr_redirect',targetId:'e0'})).toMatchObject({ok:false,reason:'target'});
+    expect(skillInfo(s,'veyr_redirect').usesLeft).toBe(Infinity);
+  });
+  test('Gegenimpuls wird nach zwei vollen Runden Abklingzeit wieder für vier Energie bereit', () => {
+    const s = up('veyr_redirect','b',[dummy({maxHp:100,script:[{kind:'attack',damage:1}]})]);
+    let n=act(s,'veyr_redirect','e0');
+    n=endRound(n).state; expect(skillInfo(n,'veyr_redirect').ready).toBe(false);
+    n=endRound(n).state; expect(skillInfo(n,'veyr_redirect').ready).toBe(false);
+    n=endRound(n).state; expect(skillInfo(n,'veyr_redirect').ready).toBe(true);
+    expect(act(n,'veyr_redirect','e0').energy).toBe(0);
   });
   test('Kühlung macht gesperrte Fähigkeit früher bereit, nie zweimal pro Runde', () => {
     let s = up('sera_clean', 'b');

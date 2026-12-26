@@ -104,7 +104,7 @@ function echoEligible(d: SkillDef): boolean {
   return d.target === 'living-enemy' && hits.length > 0 && hits.every((fx) => fx.to !== 'all-enemies' && !fx.shieldSpend);
 }
 
-const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife']);
+const oncePerCast = new Set<Effect['type']>(['flight', 'cloak', 'cloneHit', 'stun', 'sleep', 'bankEnergy', 'shareLife', 'reflectIntent']);
 /** Bei diesen Techniken darf Nachhall nichts verdoppeln. Er wird für sie auch nicht angeboten. */
 export const echoes = (d: SkillDef): boolean => d.id !== 'sera_stromernte' && !d.effects.some((fx) => oncePerCast.has(fx.type));
 
@@ -151,7 +151,7 @@ export function skillInfo(s: BattleState, skillId: string): SkillInfo {
   const owner = ownerOf[skillId]!;
   const st = s.skills[skillId] ?? { readyRound: 0, usedRound: 0, uses: 0 };
   const hero = s.heroes.find((h) => h.uid === owner);
-  const cost = Math.max(0, def.cost - (s.mods?.[skillId] === 'leicht' && st.uses === 0 ? 1 : 0)) + (hero?.jam ? 1 : 0);
+  const cost = Math.max(0, def.cost - (s.mods?.[skillId] === 'leicht' && st.uses === 0 && !def.effects.some((fx) => fx.type === 'reflectIntent') ? 1 : 0)) + (hero?.jam ? 1 : 0);
   const usedNow = st.usedRound === s.round;
   const lockedRounds = Math.max(0, st.readyRound - s.round);
   const usesLeft = def.maxUsesPerBattle === undefined ? Infinity : Math.max(0, def.maxUsesPerBattle - st.uses);
@@ -161,6 +161,7 @@ export function skillInfo(s: BattleState, skillId: string): SkillInfo {
 export function legalTargets(s: BattleState, skillId: string): string[] {
   const def = resolveSkill(skillId, s.upgrades);
   const does = (type: Effect['type']) => !!def?.effects.some((fx) => fx.type === type);
+  if (does('reflectIntent')) return alive(s.enemies).filter((e) => e.intent?.kind === 'attack' && !e.intent.reflected && s.heroes.some((h) => h.uid === (e.intent as { targetId: string }).targetId && h.hp > 0)).map((e) => e.uid);
   if (does('cloneHit') && !cloneSource(s, ownerOf[skillId]!)) return [];
   if (does('sleep')) return alive(s.enemies).filter((e) => controllable(e, s.round)).map((e) => e.uid);
   if (does('shareLife')) {
@@ -653,7 +654,7 @@ function retargetCloak(s: BattleState, ev: BattleEvent[]): void {
   const seen = new Set(visibleHeroes(s).map((h) => h.uid));
   for (const e of alive(s.enemies)) {
     const it = e.intent;
-    if (it?.kind === 'attack' && !seen.has(it.targetId)) {
+    if (it?.kind === 'attack' && !it.reflected && !seen.has(it.targetId)) {
       const to = lowestVisible(s);
       const { origTargetId: _drop, ...rest } = it;
       setIntent(ev, e, to ? { ...rest, targetId: to.uid } : { kind: 'rest', hidden: true }, 'retarget');
@@ -1010,6 +1011,13 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       gainBlock(ev, to, fx.blockBonus);
       return;
     }
+    case 'reflectIntent': {
+      if (target?.side !== 'enemy' || target.intent?.kind !== 'attack' || target.intent.reflected) return;
+      const { tracks: _tracks, order: _order, bonus: _bonus, rider: _rider, woundAdd: _woundAdd, woundCap: _woundCap, origTargetId: _orig, ...it } = target.intent;
+      // Die sichtbare Gegenreaktion fixiert den Angriff und seinen aktuellen Bonus. Kein Heldenstatus wird übertragen.
+      setIntent(ev, target, { ...it, damage: it.damage + bonusOf(s, target), targetId: target.uid, origTargetId: it.targetId, reflected: true }, 'redirected');
+      return;
+    }
     case 'corrode': {
       const list = fx.to === 'all-enemies' ? alive(s.enemies) : target?.side === 'enemy' && target.hp > 0 ? [target] : [];
       for (const e of list) {
@@ -1281,7 +1289,7 @@ export function endRound(state: BattleState): StepResult {
 
 function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent): void {
   const strike = (target: HeroUnit | EnemyUnit, { damage, rider, woundAdd, woundCap = Infinity }: Extract<Intent, { kind: 'attack' | 'sweep' }>) => {
-    const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack', false, false, it.kind === 'sweep' ? 'area' : 'targeted');
+    const lost = hurt(s, ev, e.uid, target, target.side === 'hero' ? facedDamage(s, e, damage) : damage, 'attack', false, false, it.kind === 'sweep' ? 'area' : it.kind === 'attack' && it.reflected ? 'other' : 'targeted');
     if ((lost > 0 || rider === 'sleep') && target.side === 'hero' && target.hp > 0 && rider) {
       if (rider === 'stun' || rider === 'sleep') return controlUnit(s, ev, target, rider);
       if (rider === 'wound') target.wound = woundAdd ? Math.min(woundCap, target.wound + woundAdd) : WOUND_TICKS;

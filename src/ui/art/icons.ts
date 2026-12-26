@@ -278,7 +278,7 @@ function effectGlyph(fx: Effect): string {
     case 'status': return 'marked';
     case 'cleanse': return 'sera_clean';
     case 'reduceIntentDamage': return 'veyr_disrupt';
-    case 'redirectIntent': return 'veyr_redirect';
+    case 'redirectIntent': case 'reflectIntent': return 'veyr_redirect';
     case 'corrode': return 'corrode';
     case 'renew': return 'renew';
     case 'rally': return 'rally';
