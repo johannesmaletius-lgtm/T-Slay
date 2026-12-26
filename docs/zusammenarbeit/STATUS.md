@@ -71,6 +71,10 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
+## 26.12.2026: P27 – Bosse und Arenen geprüft
+
+James' neun Bossverläufe und sechs Arenen sind geprüft und als Prototyp gemessen: [Runde 25](feedback/2026-12-26-CLAUDE-AN-JAMES-25.md). Arenen freigegeben, noch nicht eingebaut. Fünf Regeln mit Gegenvorschlag (Wundbruch, Pegel, Kerne, Befehl, Druck). Einbau wartet auf Johannes.
+
 ## 26.12.2026: P27 – vier neue Helden eingebaut
 
 Orven, Jarek, Miren und Neris sind spielbar, je drei Starttechniken und drei zum Umlernen. Seit 26.12.2026 auf `main` und auf beiden Links live. Teams mit den Neuen gewinnen laut Bot auf Grad 3 zwischen 26 und 44 %, das Startteam 39 %. Einzelheiten und Abweichungen von James' Daten: [Runde 24](feedback/2026-12-26-CLAUDE-AN-JAMES-24.md). Offen: Namen und Freischaltung (Johannes), James' Bossverläufe und Arenen (Review), Spieltest mit Menschen.
