@@ -133,10 +133,10 @@ describe('Wurzelmantel schützt zweimal', () => {
     expect(hero(e, 'nyra')).toMatchObject({ hp: 0, block: 0 });
     expect(e.flags).not.toHaveProperty([NEXT]);
   });
-  test('ändert nichts an dem, was diese Runde trifft', () => {
+  test('Notkeim heilt nach einem nicht tödlichen Treffer, Vorschau zeigt Nettoverlust', () => {
     const s = play(fight(id, undefined, { script: [{ kind: 'sweep', damage: 9 }] }), id, 'nyra').state;
     const f = forecast(s), e = endRound(s).state;
-    expect(f['nyra']!.loss).toBe(4);
+    expect(f['nyra']!.loss).toBe(0);
     for (const h of alive(e.heroes)) expect(h.hp).toBe(hero(s, h.uid).hp - f[h.uid]!.loss);
   });
   test('überlebt Speichern und Laden, unsinnige Einträge werden abgelehnt', () => {
@@ -169,13 +169,13 @@ describe('Vorschau, Texte und Testspieler', () => {
   test('ganze Sätze', () => {
     expect(ids.map((id) => describeSkill(skillById[id]!))).toEqual([
       'Entfernt 1 Block. 3 Schaden durch den Block hindurch. Indirekt: Eine Marke wirkt nicht und bleibt.',
-      'Verschiebt bis zu 6 eigenen Block auf einen anderen Helden. 4 Block.',
-      '5 Block. Nächste Runde noch einmal 3 Block. Selbst 2 Block.',
+      'Verschiebt bis zu 6 eigenen Block auf einen anderen Helden. 4 Block. Nächste Runde noch einmal 3 Block.',
+      '5 Block. Nächste Runde noch einmal 3 Block. Selbst 2 Block. Notkeim: Nach dem ersten überlebten Angriff mit LP-Verlust sofort +4 LP. Verfällt am Rundenende.',
     ]);
     expect(ids.map((id) => skillMeta(skillById[id]!))).toEqual(['1 Energie · jede Runde', '1 Energie · 1 Runde Pause', '1 Energie · 1 Runde Pause']);
   });
   test('Kurzform', () => {
-    expect(ids.map((id) => skillBrief(skillById[id]!).map((x) => x.text))).toEqual([['−1', '3 durch Block', 'bleibt'], ['6 weiter', '+4'], ['+5', '+3 danach', '+2 selbst']]);
+    expect(ids.map((id) => skillBrief(skillById[id]!).map((x) => x.text))).toEqual([['−1', '3 durch Block', 'bleibt'], ['6 weiter', '+4', '+3 danach'], ['+5', '+3 danach', '+2 selbst', 'Notkeim +4']]);
     for (const id of ids) for (const x of skillBrief(skillById[id]!)) expect(icon(x.icon), x.icon).not.toBe(icon('unbekannt'));
   });
   test('Vorahnung nennt auch kurz den Abbruch', () => expect(skillBrief(skillById['veyr_vorahnung']!).map((x) => x.text).join(' ')).toMatch(/Abbruch/));

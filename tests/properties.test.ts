@@ -25,14 +25,15 @@ describe('Testmatrix P1', () => {
     expect(hero(s, 'sera').block).toBe(12);
     expect(forecast(s)['sera']!.loss).toBe(7);
   });
-  test('A3: gesperrte Fähigkeiten, Reinigung vor Tick, Heilung einmalig', () => {
+  test('A3: gesperrte Fähigkeiten, Reinigung vor Tick, Heilung mit Pause', () => {
     let s = scenarios.a3!();
     expect([skillInfo(s, 'nyra_trail').ready, skillInfo(s, 'kael_cover').ready]).toEqual([false, false]);
     s = go(go(s, 'sera_clean', 'sera'), 'sera_reserve', 'sera');
     expect([hero(s, 'sera').hp, hero(s, 'sera').wound]).toEqual([25, 0]);
     s = endRound(s).state;
     expect(skillInfo(s, 'nyra_trail').ready).toBe(true);
-    expect(skillInfo(s, 'sera_reserve').usesLeft).toBe(0);
+    expect(skillInfo(s, 'sera_reserve').usesLeft).toBe(1);
+    expect(skillInfo(s, 'sera_reserve').ready).toBe(false);
   });
 });
 

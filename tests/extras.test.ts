@@ -85,9 +85,11 @@ describe('Verbesserungen', () => {
     expect(skillInfo(s, 'nyra_flurry').ready).toBe(false);
     expect(skillInfo(endRound(s).state, 'nyra_flurry').ready).toBe(true);
   });
-  test('Notration geht zweimal', () => {
+  test('Notration geht dreimal mit einer Runde Pause', () => {
     let s = act(up('sera_reserve', 'b'), 'sera_reserve', 'kael');
-    s = act(endRound(s).state, 'sera_reserve', 'kael');
+    expect(skillInfo(endRound(s).state, 'sera_reserve').ready).toBe(false);
+    s = act(endRound(endRound(s).state).state, 'sera_reserve', 'kael');
+    s = act(endRound(endRound(s).state).state, 'sera_reserve', 'kael');
     expect(skillInfo(endRound(s).state, 'sera_reserve').usesLeft).toBe(0);
   });
 });

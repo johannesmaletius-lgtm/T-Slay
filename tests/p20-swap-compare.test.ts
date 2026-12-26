@@ -40,7 +40,7 @@ describe('Vorher/Nachher für den tatsächlich ausgerüsteten Platz', () => {
     const rows = comparisonRows(x.old, x.next);
     expect(rows[0]!.before).toContain('Energie');
     expect(rows[0]!.after).toContain('Energie');
-    expect(rows[2]!.before).toBe('1× je Kampf');
+    expect(rows[2]!.before).toBe('2× je Kampf');
     expect(rows[2]!.after).toBe('2× je Kampf');
     const y = swapComparison(r, 'nyra_sandlaeuferin')!;
     expect(comparisonRows(y.old, y.next)[1]).toEqual({ label:'Pause', before:'Keine Pause', after:'Keine Pause' });

@@ -124,7 +124,7 @@ describe('Reaktionen auf Treffer', () => {
   test('Parade: der zweite Treffer desselben Helden verliert 3, einmal je Runde', () => {
     const s = rich({ reacts: { kind: 'parry', less: 3 } });
     expect(hits(s, 'nyra_cut', 'nyra_flurry').enemies[0]!.hp).toBe(100 - 6 - 8);
-    expect(hits(s, 'nyra_cut', 'kael_breach', 'nyra_flurry').enemies[0]!.hp).toBe(100 - 6 - 5 - 11);
+    expect(hits(s, 'nyra_cut', 'kael_breach', 'nyra_flurry').enemies[0]!.hp).toBe(100 - 6 - 5 - 13);
     expect(hits(s, 'nyra_cut', 'nyra_flurry', 'nyra_trail').enemies[0]!.hp).toBe(100 - 6 - 8 - 2);
   });
   test('Vorschau sagt dasselbe voraus und verändert nichts', () => {

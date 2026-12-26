@@ -371,7 +371,13 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     if (e.storedEnergy && !scriptOf(s, e).some((m) => m.kind === 'attack' && m.release)) discharge(ev, e);
     ev.push({ type: 'intentChanged', actorId: e.uid, intent: e.intent, reason: 'planned' });
   }
-  for (const h of s.heroes) delete h.brace;
+  for (const h of s.heroes) {
+    delete h.brace;
+    if (s.flags[SEED_HEAL + h.uid]) {
+      delete s.flags[SEED_HEAL + h.uid];
+      ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'seedHeal' });
+    }
+  }
   settleHypnosis(s, ev, true);
   const shaken = s.heroes[(s.flags['fuge'] ?? 0) - 1];
   if (shaken) {
@@ -572,6 +578,8 @@ export const NEXT_BLOCK = 'nextBlock:';
 export const CORRODE = 'corrode:';
 export const RENEW = 'renew:';
 export const RALLY = 'rally:';
+export const RALLY_BY = 'rallyBy:';
+export const SEED_HEAL = 'seedHeal:';
 export const CORRODE_CAP = 5;
 /** Energiesaat: so viel wartet höchstens auf die nächste Runde. */
 export const BANK_CAP = 2;
@@ -585,9 +593,10 @@ function gainBlock(ev: BattleEvent[], u: Unit, amount: number): void {
   ev.push({ type: 'block', targetId: u.uid, amount, block: u.block });
 }
 
-function setMark(ev: BattleEvent[], e: EnemyUnit): void {
+function setMark(ev: BattleEvent[], e: EnemyUnit, by?: string): void {
   if (e.hp <= 0) return;
   e.marked = true;
+  if (by) e.markedBy = by; else delete e.markedBy;
   ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'marked', value: 1 });
 }
 
@@ -693,6 +702,14 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
   }
   if (u.side === 'hero') {
     s.stats.hpLost += amount;
+    const seed = s.flags[SEED_HEAL + u.uid] ?? 0;
+    if (cause === 'attack' && amount > 0 && u.hp > 0 && seed) {
+      delete s.flags[SEED_HEAL + u.uid];
+      ev.push({ type: 'statusRemoved', targetId: u.uid, statusId: 'seedHeal' });
+      const heal = Math.min(seed, u.maxHp - u.hp);
+      u.hp += heal;
+      if (heal) ev.push({ type: 'healed', targetId: u.uid, amount: heal, hp: u.hp });
+    }
     if (cause === 'attack' && blocked > 0 && u.block === 0) {
       if (has(s, 'schutzfuge') && !s.flags['fuge'] && u.hp > 0) s.flags['fuge'] = s.heroes.indexOf(u) + 1;
       const by = u.brace && s.heroes.find((h) => h.uid === u.brace!.by && h.hp > 0);
@@ -724,6 +741,7 @@ function rise(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
   const { hp, strength } = s.defs[e.uid]!.rebirth!;
   e.maxHp = Math.ceil((e.maxHp * hp) / 100);
   Object.assign(e, { hp: e.maxHp, strength: e.strength + strength, block: 0, marked: false, lostThisRound: 0, step: 0, phase: 0, reborn: true });
+  delete e.markedBy;
   delete e.foreseen;
   discharge(ev, e);
   if (s.flags[CORRODE + e.uid]) {
@@ -740,6 +758,7 @@ function retreat(ev: BattleEvent[], e: EnemyUnit): void {
   e.block = 0;
   delete e.airborne;
   e.marked = false;
+  delete e.markedBy;
   ev.push({ type: 'retreated', targetId: e.uid });
   setIntent(ev, e, null, 'defeated');
 }
@@ -754,12 +773,13 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
   u.block = 0;
   delete u.airborne;
   if (u.side === 'hero') delete u.cloaked;
-  for (const key of [CORRODE, RENEW, RALLY, NEXT_BLOCK]) delete s.flags[key + u.uid];
+  for (const key of [CORRODE, RENEW, RALLY, RALLY_BY, NEXT_BLOCK, SEED_HEAL]) delete s.flags[key + u.uid];
   if (u.side === 'hero') {
     u.wound = 0;
     u.jam = false;
   } else {
     u.marked = false;
+    delete u.markedBy;
   }
   ev.push({ type: 'defeated', targetId: u.uid });
   if (u.side === 'enemy') {
@@ -816,12 +836,12 @@ function checkEnd(s: BattleState, ev: BattleEvent[]): boolean {
 
 // ---------- Spieleraktion ----------
 
-function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean, shields: Map<string, number>): void {
+function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Effect, target: HeroUnit | EnemyUnit | undefined, group: boolean, shields: Map<string, number>, allowCombo = false): void {
   switch (fx.type) {
     case 'cloneHit':
       // Nur der Treffer selbst, keine Zusatzwirkung und keine Energie zurück.
       for (const hit of cloneSource(s, actor.uid)?.effects ?? []) {
-        if (hit.type === 'damage' && s.phase === 'player') applyEffect(s, ev, actor, { ...hit, killEnergy: undefined }, target, false, shields);
+        if (hit.type === 'damage' && s.phase === 'player') applyEffect(s, ev, actor, { ...hit, killEnergy: undefined, rupture: undefined, chain: undefined }, target, false, shields);
       }
       return;
     case 'stun':
@@ -857,6 +877,17 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
         if (e.hp <= 0 || s.phase !== 'player') continue;
         if (e.airborne && fx.to !== 'all-enemies') { hurt(s, ev, actor.uid, e, fx.amount, 'skill', false, false, 'targeted'); continue; }
         let raw = fx.amount;
+        const chained = !!fx.chain && !!e.hitBy?.some((id) => id !== actor.uid);
+        const alliedMark = !!fx.direct && !fx.keepMark && e.marked && !!e.markedBy && e.markedBy !== actor.uid;
+        const rallied = !!fx.direct && !!s.flags[RALLY + actor.uid] && !!s.flags[RALLY_BY + actor.uid] && s.heroes[s.flags[RALLY_BY + actor.uid]! - 1]?.uid !== actor.uid;
+        if (fx.rupture) {
+          const key = CORRODE + e.uid, acid = s.flags[key] ?? 0, spend = Math.min(acid, fx.rupture);
+          if (spend) {
+            raw += spend * 2;
+            if (acid === spend) { delete s.flags[key]; ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'corrode' }); }
+            else { s.flags[key] = acid - spend; ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'corrode', value: acid - spend }); }
+          }
+        }
         if (fx.shieldSpend) {
           const used = Math.min(actor.block, fx.shieldSpend);
           actor.block -= used; raw += used;
@@ -866,9 +897,10 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
         if (fx.direct && s.flags[RALLY + actor.uid]) {
           raw += s.flags[RALLY + actor.uid]!;
           delete s.flags[RALLY + actor.uid];
+          delete s.flags[RALLY_BY + actor.uid];
           ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'rally' });
         }
-        if (fx.chain && e.hitBy?.some((id) => id !== actor.uid)) raw += fx.chain;
+        if (chained) raw += fx.chain!;
         if (fx.direct && actor.counter) {
           raw += actor.counter;
           delete actor.counter;
@@ -879,6 +911,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           raw += has(s, 'klingenoel') ? MARK_BONUS_OIL : MARK_BONUS;
           if (!fx.keepMark) {
             e.marked = false;
+            delete e.markedBy;
             ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'marked' });
             const off = has(s, 'aetzschluessel') ? Math.min(4, e.block) : 0;
             if (off) {
@@ -900,9 +933,16 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           raw = Math.max(0, raw - less);
           ev.push({ type: 'reaction', actorId: e.uid, kind: r.kind, amount: less });
         }
+        const hadBlock = e.block;
         const lost = hurt(s, ev, actor.uid, e, raw, 'skill', marked, fx.pierceBlock, fx.to === 'all-enemies' ? 'area' : 'targeted');
+        const contact = lost > 0 || (raw > 0 && hadBlock > 0 && !fx.pierceBlock);
+        if (allowCombo && contact && (chained || alliedMark || rallied) && (s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3) && s.phase === 'player') {
+          s.flags['teamCombo'] = s.round;
+          s.energy += 1;
+          ev.push({ type: 'energy', amount: 1, energy: s.energy, combo: { actorId: actor.uid, targetId: e.uid } });
+        }
         s.stats.damageByHero[actor.uid] = (s.stats.damageByHero[actor.uid] ?? 0) + lost;
-        if (lost > 0 && !e.hitBy?.includes(actor.uid)) (e.hitBy ??= []).push(actor.uid);
+        if (contact && !e.hitBy?.includes(actor.uid)) (e.hitBy ??= []).push(actor.uid);
         if (e.hp > 0 && e.block === 0 && (shields.get(e.uid) ?? 0) > 0 && has(s, 'bruchstein')) {
           shields.delete(e.uid);
           relicEvent(ev, 'bruchstein');
@@ -957,7 +997,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
     case 'status': {
       if (fx.statusId !== 'marked') return;
       const list = fx.to === 'all-enemies' ? alive(s.enemies) : target?.side === 'enemy' ? [target] : [];
-      list.forEach((e) => setMark(ev, e));
+      list.forEach((e) => setMark(ev, e, actor.uid));
       return;
     }
     case 'brace':
@@ -1027,10 +1067,12 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       }
       return;
     }
+    case 'seedHeal':
     case 'renew':
     case 'rally': {
       if (target?.side !== 'hero' || target.hp <= 0) return;
-      const key = (fx.type === 'renew' ? RENEW : RALLY) + target.uid;
+      const key = (fx.type === 'renew' ? RENEW : fx.type === 'seedHeal' ? SEED_HEAL : RALLY) + target.uid;
+      if (fx.type === 'rally' && fx.amount >= (s.flags[key] ?? 0)) s.flags[RALLY_BY + target.uid] = actor.slot + 1;
       s.flags[key] = Math.max(s.flags[key] ?? 0, fx.amount);
       ev.push({ type: 'statusApplied', targetId: target.uid, statusId: fx.type, value: s.flags[key]! });
       return;
@@ -1090,9 +1132,11 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   }
   /** Block vor der Fähigkeit: so zählt auch eine separate Blockentfernung als gebrochener Schild. */
   const shields = new Map(alive(s.enemies).map((e) => [e.uid, e.block]));
+  const repeat = s.mods?.[a.skillId] === 'nachhall' && st.uses === 1 && st.readyRound === s.round;
+  const comboEligible = info.cost > 0 && !repeat && !info.def.effects.some((fx) => fx.type === 'cloneHit');
   for (const fx of info.def.effects) {
     if (s.phase !== 'player') break;
-    applyEffect(s, ev, actor, fx, target, group, shields);
+    applyEffect(s, ev, actor, fx, target, group, shields, comboEligible);
   }
   if (echoEligible(info.def) && ev.some((x) => x.type === 'damage' && x.sourceId === actor.uid && x.cause === 'skill')) {
     actor.lastStrike = { round: s.round, skillId: a.skillId, order: Object.values(s.stats.usesBySkill).reduce((n, x) => n + x, 0) };
@@ -1223,7 +1267,7 @@ export function endRound(state: BattleState): StepResult {
   for (const h of s.heroes) {
     delete h.counter;
     if (s.flags[RALLY + h.uid]) {
-      delete s.flags[RALLY + h.uid]; ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'rally' });
+      delete s.flags[RALLY + h.uid]; delete s.flags[RALLY_BY + h.uid]; ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'rally' });
     }
   }
   s.energy = 0;

@@ -37,16 +37,16 @@ describe('Lernbare Fähigkeiten', () => {
     expect(validateAction(neu, { actorId: 'nyra', skillId: 'nyra_cut', targetId: 'e0' }).ok).toBe(false);
   });
 
-  test('Standhalten: bricht ein Angriff den Block, trifft Kael danach einmal 4 härter', () => {
+  test('Standhalten: bricht ein Angriff den Block, trifft Kael danach einmal 7 härter', () => {
     let s = start([hits(9)]);
     s = act(s, 'kael_standhalten', 'kael');
     expect(hero(s, 'kael').block).toBe(6);
     s = endRound(s).state;
     expect(hero(s, 'kael').hp).toBe(38 - 3);
-    expect(hero(s, 'kael').counter).toBe(4);
+    expect(hero(s, 'kael').counter).toBe(7);
     const hp = s.enemies[0]!.hp;
     s = act(s, 'kael_breach', 'e0');
-    expect(hp - s.enemies[0]!.hp).toBe(9);
+    expect(hp - s.enemies[0]!.hp).toBe(12);
     expect(hero(s, 'kael').counter).toBeUndefined();
   });
 
@@ -55,7 +55,7 @@ describe('Lernbare Fähigkeiten', () => {
     s = endRound(s).state;
     expect(hero(s, 'kael').counter).toBeUndefined();
     let t = endRound(act(start([hits(9)]), 'kael_standhalten', 'kael')).state;
-    expect(hero(t, 'kael').counter).toBe(4);
+    expect(hero(t, 'kael').counter).toBe(7);
     t = endRound(t).state;
     expect(hero(t, 'kael').counter).toBeUndefined();
   });
@@ -90,12 +90,12 @@ describe('Lernbare Fähigkeiten', () => {
 
   test('Auswaschen heilt mehr, wenn es etwas zu entfernen gibt', () => {
     const s = start([hits(5)], { hp: { kael: 20 } });
-    expect(hero(act(s, 'sera_kondensat', 'kael'), 'kael').hp).toBe(23);
+    expect(hero(act(s, 'sera_kondensat', 'kael'), 'kael').hp).toBe(24);
     const w = structuredClone(s);
     hero(w, 'kael').wound = 2;
     hero(w, 'kael').jam = true;
     const after = hero(act(w, 'sera_kondensat', 'kael'), 'kael');
-    expect(after).toMatchObject({ hp: 26, wound: 0, jam: true });
+    expect(after).toMatchObject({ hp: 29, wound: 0, jam: true });
   });
 });
 

@@ -11,7 +11,7 @@ import type { NodeType } from '../core/map';
 
 function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
   switch (fx.type) {
-    case 'cloneHit': return 'Wiederholt den Schaden des letzten Einzeltreffers eines anderen Helden.';
+    case 'cloneHit': return 'Wiederholt den Einzeltreffer eines anderen Helden ohne Ketten- oder Ätzbruchbonus und ohne Energierückgabe.';
     case 'stun': return 'Verliert das Ziel dabei LP, setzt es einmal aus. Danach ist es kurz geschützt.';
     case 'sleep': return 'Ziel setzt einmal aus, auch durch Block. Nicht bei Flug und nicht kurz nach dem letzten Aussetzer.';
     case 'bankEnergy': return `Nächste Runde +${fx.amount} Energie (maximal 2 gespeichert).`;
@@ -19,7 +19,7 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'flight': return 'Fliegt bis zum Rundenende. Einzelangriffe verfehlen; Flächenschaden erzwingt die Landung. Wunden wirken weiter.';
     case 'cloak': return 'Bis zum Rundenende unsichtbar und gegen jeden Schaden geschützt. Gegner wählen ein anderes Ziel oder setzen aus.';
     case 'removeBlock': return `Entfernt ${fx.amount} Block.`;
-    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon verletzt hat.` : ''}${fx.shieldSpend ? ` Verbraucht bis zu ${fx.shieldSpend} eigenen Block als Zusatzschaden.` : ''}${fx.execute ? ` +${fx.execute} bei höchstens einem Drittel LP.` : ''}`;
+    case 'damage': return `${fx.amount} Schaden${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}${fx.pierceBlock ? ' durch den Block hindurch' : ''}.${fx.direct === false ? ' Indirekt: Eine Marke wirkt nicht und bleibt.' : fx.keepMark ? ' Die Marke bleibt.' : ''}${fx.killEnergy ? ` Fällt das Ziel: +${fx.killEnergy} Energie.` : ''}${fx.chain ? ` +${fx.chain}, wenn ein anderer Held es in dieser Runde schon getroffen hat (Block zählt).` : ''}${fx.shieldSpend ? ` Verbraucht bis zu ${fx.shieldSpend} eigenen Block als Zusatzschaden.` : ''}${fx.execute ? ` +${fx.execute} bei höchstens einem Drittel LP.` : ''}${fx.rupture ? ` Ätzbruch: verbraucht bis zu ${fx.rupture} Ätzung für je +2 Schaden.` : ''}`;
     case 'block': return fx.to === 'self' ? `Selbst ${fx.amount} Block.` : fx.to === 'lowest-ally' ? `Schwächster Held: ${fx.amount} Block.` : group ? `${fx.amount} Block für alle.` : `${fx.amount} Block.`;
     case 'transferBlock': return `Verschiebt bis zu ${fx.amount} eigenen Block auf einen anderen Helden.`;
     case 'nextBlock': return `Nächste Runde noch einmal ${fx.amount} Block${group ? ' für alle' : ''}.`;
@@ -33,6 +33,7 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'reflectIntent': return 'Der ausgewählte Einzelangriff trifft den Angreifer selbst. Kein Schaden oder Zusatzeffekt für die Helden. Vier Energie, auch mit Federleicht.';
     case 'redirectIntent': return `Lenkt einen Angriff auf den Helden mit dem meisten Block. Er erhält ${fx.blockBonus} dazu.`;
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).`;
+    case 'seedHeal': return `Notkeim: Nach dem ersten überlebten Angriff mit LP-Verlust sofort +${fx.amount} LP. Verfällt am Rundenende.`;
     case 'renew': return `Nächste Runde +${fx.amount} LP (stärkste Heilung zählt).`;
     case 'rally': return `Nächster direkter Treffer des Helden +${fx.amount} in dieser Runde (stärkster Befehl zählt).`;
     case 'reduceCooldown': return `Abklingzeiten des Ziels −${fx.amount}.`;
@@ -83,6 +84,7 @@ function effectShort(fx: Effect, group: boolean): string {
     case 'reflectIntent': return 'Einzelangriff auf Angreifer zurück';
     case 'redirectIntent': return 'Umlenken auf den stärksten Block';
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen' : ''}`;
+    case 'seedHeal': return `Notkeim +${fx.amount} LP`;
     case 'renew': return `+${fx.amount} LP nächste Runde`;
     case 'rally': return `Nächster direkter Treffer +${fx.amount}`;
     default: return effectText(fx, group).replace(/\.$/, '');
@@ -102,7 +104,7 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
     case 'flight': return [one('flight', 'fliegt · Fläche holt herunter')];
     case 'cloak': return [one('cloak', 'unsichtbar · immun')];
     case 'damage': return [
-      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`, !!fx.shieldSpend && `bis +${fx.shieldSpend} aus Block`, !!fx.execute && `+${fx.execute} bei ≤⅓ LP`),
+      one('attack', `${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}${fx.pierceBlock ? ' durch Block' : ''}`, !!fx.chain && `+${fx.chain} Kette`, !!fx.shieldSpend && `bis +${fx.shieldSpend} aus Block`, !!fx.execute && `+${fx.execute} bei ≤⅓ LP`, !!fx.rupture && `Ätzbruch ${fx.rupture}×2`),
       ...(fx.killEnergy ? [one('energy', `+${fx.killEnergy} bei Fall`)] : []),
     ];
     case 'removeBlock': return [one('block', `−${fx.amount}`)];
@@ -116,6 +118,7 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
     case 'reflectIntent': return [one('veyr_redirect', 'Angriff zurück')];
     case 'redirectIntent': return [one('veyr_redirect', 'umlenken'), one('block', `+${fx.blockBonus}`)];
     case 'corrode': return [one('corrode', `+${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}`)];
+    case 'seedHeal': return [one('seedHeal', `Notkeim +${fx.amount}`)];
     case 'renew': return [one('renew', `+${fx.amount} danach`)];
     case 'rally': return [one('rally', `+${fx.amount} Treffer`)];
     case 'brace': return [one('brace', `Konter +${fx.amount}`)];
@@ -157,7 +160,8 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
         add(loose ? 'Marke wirkt nicht' : 'Verbraucht die Marke', false);
       } else flag(x.keepMark, y.keepMark, 'Die Marke bleibt');
       num(x.killEnergy ?? 0, y.killEnergy ?? 0, 'Energie, wenn das Ziel fällt');
-      num(x.chain ?? 0, y.chain ?? 0, 'Schaden bei verletztem Ziel');
+      num(x.chain ?? 0, y.chain ?? 0, 'Schaden durch Kette');
+      num(x.rupture ?? 0, y.rupture ?? 0, 'Ätzstufen für Ätzbruch');
       num(x.execute ?? 0, y.execute ?? 0, 'Schaden bei höchstens einem Drittel LP');
       num(x.shieldSpend ?? 0, y.shieldSpend ?? 0, 'Schaden aus eigenem Block');
       if ((x.shieldSpend ?? 0) !== (y.shieldSpend ?? 0)) add(
@@ -175,7 +179,7 @@ export function skillChanges(a: SkillDef, b: SkillDef): SkillChange[] {
     else if (x.type === 'corrode' && y.type === 'corrode') { num(x.amount, y.amount, 'Ätzung'); flag(wide(x), wide(y), 'Ätzung an allen Gegnern'); }
     else if (x.type === 'cleanse' && y.type === 'cleanse') flag(x.count > 1, y.count > 1, 'Entfernt beide Zustände');
     else if (x.type === 'redirectIntent' && y.type === 'redirectIntent') num(x.blockBonus, y.blockBonus, 'Block beim Umlenken');
-    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie',bankEnergy:'Energie nächste Runde',shareLife:'LP übertragbar', reduceCooldown: 'kürzere Pausen', corrode: 'Ätzung', renew: 'LP nächste Runde', rally: 'Schaden des nächsten Treffers' }[y.type as string] ?? '');
+    else if ('amount' in x && 'amount' in y) num(x.amount, y.amount, { removeBlock: 'Block entfernt', transferBlock: 'Block verschiebbar', nextBlock: 'Block nächste Runde', brace: 'Konter', energy: 'Energie',bankEnergy:'Energie nächste Runde',shareLife:'LP übertragbar', reduceCooldown: 'kürzere Pausen', corrode: 'Ätzung', renew: 'LP nächste Runde', seedHeal: 'Notkeim-Heilung', rally: 'Schaden des nächsten Treffers' }[y.type as string] ?? '');
   }
   for (const x of open) add(`Entfällt: ${effectShort(x, a.target === 'all-living-allies')}`, false);
   if (a.cost !== b.cost) add(`${b.cost < a.cost ? '−' : '+'}${Math.abs(b.cost - a.cost)} Energie`, b.cost < a.cost);
@@ -251,6 +255,7 @@ export const statusInfo: Record<string, { name: string; text: string; secret?: t
   omen: { name: 'Vorahnung', text: 'Nächste Runde gibt es 1 Energie mehr.' },
   nextBlock: { name: 'Zweite Schicht', text: 'Zu Beginn der nächsten Runde kommt so viel Block dazu.' },
   corrode: { name: 'Ätzung', text: 'Am Ende der Spielerphase so viel LP-Verlust durch Block hindurch. Danach sinkt die Ätzung um 1, maximal 5.' },
+  seedHeal: { name: 'Notkeim', text: 'Heilt einmal sofort nach einem überlebten Angriff, der LP kostet. Verfällt am Rundenende.' },
   renew: { name: 'Keimung', text: 'Heilt zu Beginn der nächsten Runde. Nur der höchste Wert zählt, gefallene Helden stehen nicht auf.' },
   rally: { name: 'Befehl', text: 'Der nächste direkte Treffer erhält so viel Zusatzschaden. Nicht stapelbar, verfällt am Rundenende.' },
   hypnosis: { name: 'Unter Einfluss', text: 'Handelt in dieser Runde nicht selbst. Reinigen befreit den Helden.', secret: true },

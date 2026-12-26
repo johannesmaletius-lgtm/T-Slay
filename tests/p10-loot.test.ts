@@ -127,7 +127,7 @@ describe('P20 freiwillige Techniktausche', () => {
   const bad={...w,reward:{...w.reward!,boons:[{kind:'water',amount:10}]}};expect(loadRun(JSON.stringify(bad))).toBeNull();
  });
  test('frühe Angebote decken die vier verschiedenen Identitätstechniken ab',()=>{
-  const offers=[1,3].flatMap(wins=>win(fresh({wins})).reward!.boons).map(b=>b.kind==='skill'?b.id:'');expect(new Set(offers)).toEqual(new Set(['kael_schildtausch','nyra_nachtklinge','veyr_phasenriss','sera_quellspiegel']));
+  const offers=[1,3].flatMap(wins=>win(fresh({wins})).reward!.boons).map(b=>b.kind==='skill'?b.id:'');expect(new Set(offers)).toEqual(new Set(['kael_schildtausch','nyra_sandlaeuferin','veyr_vorahnung','sera_stromernte']));
  });
  test('Gravur kollidiert nicht mit freiwilligem Tausch',()=>{
   const w=win(fresh({wins:1,upgrades:full,water:200,quest:{id:'vorrat',n:0}}));

@@ -76,8 +76,8 @@ describe('Acht Helden, achtzig Techniken', () => {
 
 describe('Texte zu den neuen Techniken', () => {
   test('beim Konter steht, wer zurückschlägt', () => {
-    expect(describeSkill(skillById['kael_standhalten']!)).toBe('6 Block. Bricht ein Angriff ihn, trifft Kael danach einmal mit +4.');
-    expect(describeSkill(skillById['ilyan_schutzgewebe']!)).toBe('Verschiebt bis zu 4 eigenen Block auf einen anderen Helden. 5 Block.');
+    expect(describeSkill(skillById['kael_standhalten']!)).toBe('6 Block. Bricht ein Angriff ihn, trifft Kael danach einmal mit +7.');
+    expect(describeSkill(skillById['ilyan_schutzgewebe']!)).toBe('Verschiebt bis zu 4 eigenen Block auf einen anderen Helden. 5 Block. Nächste Runde noch einmal 2 Block.');
   });
   test('indirekter Schaden sagt, was mit der Marke passiert', () => {
     expect(describeSkill(skillById['rask_schlacke']!)).toBe('3 Schaden an allen Gegnern. Indirekt: Eine Marke wirkt nicht und bleibt. +1 Ätzung an allen Gegnern. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).');
@@ -127,7 +127,7 @@ describe('Zusammenspiel über Fraktionen hinweg', () => {
     s = play(s, 'rask_aetzspur', 'e0').state;
     expect(s.enemies[0]!.marked).toBe(true);
     const cut = play(s, 'nyra_cut', 'e0');
-    expect(cut.events).toContainEqual(expect.objectContaining({ type: 'damage', raw: 10, marked: true }));
+    expect(cut.events).toContainEqual(expect.objectContaining({ type: 'damage', raw: 11, marked: true }));
     expect(play(cut.state, 'zahir_eidklinge', 'e0').events).toContainEqual(expect.objectContaining({ type: 'damage', raw: 8 }));
   });
   test('Deckung legt den Schild, Formation lenkt den Angriff dorthin', () => {

@@ -40,7 +40,7 @@ function value(s: BattleState): number {
   return v;
 }
 
-const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.items, s.itemRound, s.flags, s.hypnosis, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam, h.brace, h.counter, h.airborne, h.cloaked, h.control, h.lastStrike]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.intent, e.lastHitBy, e.reacted, e.hitBy, e.foreseen, e.airborne, e.control]), s.skills]);
+const key = (s: BattleState) => JSON.stringify([s.facing, s.turn, s.energy, s.items, s.itemRound, s.flags, s.hypnosis, s.heroes.map((h) => [h.hp, h.block, h.wound, h.jam, h.brace, h.counter, h.airborne, h.cloaked, h.control, h.lastStrike]), s.enemies.map((e) => [e.hp, e.block, e.marked, e.markedBy, e.intent, e.lastHitBy, e.reacted, e.hitBy, e.foreseen, e.airborne, e.control]), s.skills]);
 
 interface Round { end: BattleState; plan: Step[]; turn?: Flank }
 

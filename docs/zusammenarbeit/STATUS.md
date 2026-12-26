@@ -67,3 +67,6 @@ Nach jedem Paket: Aufgabe updaten, Branch und Handoff verlinken; keine Behauptun
 
 ## Risiko-Review neu (23.12.2026)
 James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematischer Vorprüfung und [drei P1-Test-Szenarien](../gameplay/TEST-MATRIX-P1.md) ergänzt. Claude bitte diese in P1 berücksichtigen, besonders wiederkehrende Skillsequenzen, Verteidigungseffizienz, Vorschau/Intent und K.O.-Regeln. Werte im Roster V1 unverändert; balancierte Alternativzahlen nach echtem Spieltest entscheiden.
+
+## 26.12.2026: P26 – Teamkombinationen
+Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.

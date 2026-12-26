@@ -9,7 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RENEW } from './battle';
+import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW } from './battle';
 import { SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
@@ -34,8 +34,10 @@ const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o[
 const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
 /** Ein Vermerk für die nächste Runde gehört immer einem Helden aus diesem Kampf. */
 const isFlags = (v: unknown, heroes: unknown, enemies: unknown): boolean => isCounter(v) && Object.entries(v as Record<string, number>).every(([k, n]) => {
-  const prefix = [NEXT_BLOCK, RENEW, RALLY, CORRODE].find((x) => k.startsWith(x));
+  const prefix = [NEXT_BLOCK, RENEW, RALLY, RALLY_BY, SEED_HEAL, CORRODE].find((x) => k.startsWith(x));
   if (k === 'bankEnergy') return int(n, 1, BANK_CAP);
+  if (k === 'teamCombo') return int(n, 1);
+  if (prefix === RALLY_BY && !int(n, 1, (heroes as unknown[]).length)) return false;
   return !prefix || (int(n, 1, prefix === CORRODE ? CORRODE_CAP : 99) && ((prefix === CORRODE ? enemies : heroes) as { uid: string }[]).some((h) => k === prefix + h.uid));
 });
 const isStats = (v: unknown, numbers: string[]): boolean => isObj(v) && numbers.every((k) => int(v[k])) && ['energyByHero', 'usesBySkill', 'damageByHero'].every((k) => isCounter(v[k]));
@@ -81,7 +83,8 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     && dict(b['skills'], (x, k) => Object.hasOwn(skillById, k) && isObj(x) && typeof x['readyRound'] === 'number' && int(x['uses']))
     && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
     && (b['loot'] === undefined || int(b['loot']))
-    && (b['enemies'] as Obj[]).every((u) => reborn(u) && bond(u)) && isOpt(b['learned'], isLearned) && isOpt(b['hypnosis'], held)
+    && (b['enemies'] as Obj[]).every((u) => reborn(u) && bond(u) && isOpt(u['markedBy'], (id) => u['marked'] === true && team.includes(id)))
+    && isOpt((b['flags'] as Obj)?.teamCombo, (n) => int(n, 1, round)) && isOpt(b['learned'], isLearned) && isOpt(b['hypnosis'], held)
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
     && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x)) && isOpt(b['sluiceRound'], (x) => int(x))
     && int(b['round'], 1) && int(b['energy']) && int(b['maxEnergy']) && typeof b['rng'] === 'number'

@@ -489,11 +489,12 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
   const tabs: [string, () => HTMLElement][] = [
     ['Regeln', () => h('div.rules',
       h('p', h('b', 'Vier Energie, ein Team. '), 'Jede Runde habt ihr vier Energie zusammen. Wer handelt und in welcher Reihenfolge, ist frei. Jede Fähigkeit geht normalerweise einmal pro Runde. Nachhall ist eine Ausnahme.'),
+      h('p', h('b', 'Zusammenspiel. '), 'Verbraucht eine fremde Marke, nutzt eine Kette oder einen Kampfbefehl eines anderen Helden: +1 Energie auf einen bezahlten Treffer. Danach zwei Runden Pause. Die Schadensboni funktionieren weiterhin.'),
       h('p', h('b', 'Alles liegt offen. '), 'Gegner zeigen, was sie tun und wen es trifft. Nichts wird verdeckt gewürfelt. Die Zahl über euren Helden ist der Verlust, wenn ihr jetzt beendet.'),
       h('p', h('b', 'Block '), 'fängt Schaden ab und verfällt zu Beginn der nächsten Runde. Wunden und Störung wirken nur, wenn der Treffer LP kostet.'),
       h('p', h('b', 'Schwere Schläge '), 'laden eine Runde auf. Verliert der Gegner in dieser Zeit genug LP, bricht der Schlag ab.'),
       h('p', h('b', 'Blick '), 'lässt sich in manchen Kämpfen mit den Pfeilen drehen. Beobachtet dabei die Zahlen über euren Helden.'),
-      h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 1 LP zurück.'),
+      h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 15 % seiner maximalen LP zurück (aufgerundet).'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere vom selben Platz. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
       h('p', h('b', 'Neue Helden '), 'kommen mit jedem ganz gewonnenen Run dazu: erst Ilyan, dann Rask, Talia und Zahir. Vor dem Aufbruch wählt ihr vier und stellt sie auf.'),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),

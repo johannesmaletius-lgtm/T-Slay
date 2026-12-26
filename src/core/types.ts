@@ -18,7 +18,7 @@ export type Effect =
   | { type: 'flight' }
   | { type: 'cloak' }
   | { type: 'removeBlock'; amount: number }
-  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean; shieldSpend?: number; execute?: number }
+  | { type: 'damage'; amount: number; direct?: boolean; to?: 'target' | 'all-enemies'; keepMark?: boolean; killEnergy?: number; chain?: number; /** Geht am Block vorbei, der Block bleibt stehen. */ pierceBlock?: boolean; shieldSpend?: number; execute?: number; /** Verbraucht bis zu so viele Ätzstufen für je 2 Zusatzschaden. */ rupture?: number }
   /** Eigener Block wandert zum Ziel, höchstens so viel, wie da ist. Auf sich selbst geschieht nichts. */
   | { type: 'transferBlock'; amount: number }
   /** Das Ziel bekommt zu Beginn der nächsten Runde einmal Block. Mehrfach zählt nur der höchste Wert. */
@@ -37,6 +37,8 @@ export type Effect =
   | { type: 'reflectIntent' }
   | { type: 'corrode'; amount: number; to?: 'all-enemies' }
   | { type: 'renew'; amount: number }
+  /** Heilt einmal sofort nach einem überlebten Angriff, der LP kostet; verfällt am Rundenende. */
+  | { type: 'seedHeal'; amount: number }
   | { type: 'rally'; amount: number }
   | { type: 'reduceCooldown'; amount: number };
 
@@ -194,6 +196,8 @@ export interface HeroUnit extends Unit {
 export interface EnemyUnit extends Unit {
   side: 'enemy';
   marked: boolean;
+  /** Urheber der Marke (nur Heldenmarken, Relikte haben keinen Urheber). */
+  markedBy?: string;
   lastStrike?: { round: number; damage: number };
   storedEnergy?: number;
   strength: number;
@@ -310,7 +314,7 @@ export type BattleEvent =
   | { type: 'statusApplied'; targetId: string; statusId: string; value: number }
   | { type: 'statusRemoved'; targetId: string; statusId: string }
   | { type: 'intentChanged'; actorId: string; intent: Intent | null; reason: 'planned' | 'weakened' | 'redirected' | 'retarget' | 'broken' | 'defeated' }
-  | { type: 'energy'; amount: number; energy: number }
+  | { type: 'energy'; amount: number; energy: number; combo?: { actorId: string; targetId: string } }
   | { type: 'storm'; damage: number }
   | { type: 'spawned'; targetId: string; callerId: string }
   | { type: 'retreated'; targetId: string }

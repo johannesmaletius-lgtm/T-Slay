@@ -57,12 +57,12 @@ describe('Ablauf', () => {
     const first = R.availableNodes(fresh())[0]!;
     expect(R.enterNode(fresh(), first).screen).toBe('battle');
   });
-  test('Sieg: LP bleiben, Ausgefallene kehren mit 1 LP zurück, Beute nur einmal', () => {
+  test('Sieg: LP bleiben, Ausgefallene kehren mit 15 % LP zurück, Beute nur einmal', () => {
     let r = R.enterNode(fresh(), R.availableNodes(fresh())[0]!);
     r.battle!.heroes[0]!.hp = 20;
     r.battle!.heroes[2]!.hp = 0;
     r = win(r);
-    expect([r.hp['kael'], r.hp['veyr'], r.screen]).toEqual([20, 1, 'reward']);
+    expect([r.hp['kael'], r.hp['veyr'], r.screen]).toEqual([20, 4, 'reward']);
     const water = r.water;
     expect(water).toBeGreaterThan(0);
     expect(R.finishBattle(r).water).toBe(water);

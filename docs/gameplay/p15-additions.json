@@ -52,7 +52,7 @@
             },
             {
               "type": "block",
-              "amount": 2,
+              "amount": 3,
               "to": "self"
             }
           ]
@@ -71,6 +71,10 @@
             {
               "type": "block",
               "amount": 5
+            },
+            {
+              "type": "nextBlock",
+              "amount": 2
             }
           ]
         },
@@ -209,6 +213,10 @@
               "type": "block",
               "amount": 2,
               "to": "self"
+            },
+            {
+              "type": "seedHeal",
+              "amount": 4
             }
           ]
         },
@@ -216,7 +224,7 @@
           "id": "talia_heilkranz",
           "name": "Heilkranz",
           "cost": 2,
-          "cooldown": 0,
+          "cooldown": 2,
           "target": "living-ally",
           "effects": [
             {
@@ -233,7 +241,7 @@
               "count": 1
             }
           ],
-          "maxUsesPerBattle": 1
+          "maxUsesPerBattle": 2
         }
       ]
     },
@@ -273,7 +281,7 @@
             },
             {
               "type": "block",
-              "amount": 3
+              "amount": 4
             }
           ]
         },
@@ -291,6 +299,10 @@
             {
               "type": "reduceCooldown",
               "amount": 1
+            },
+            {
+              "type": "rally",
+              "amount": 3
             }
           ]
         }
@@ -334,7 +346,7 @@
           "type": "damage",
           "amount": 3,
           "direct": true,
-          "chain": 3
+          "chain": 4
         },
         {
           "type": "block",
@@ -360,6 +372,10 @@
           "type": "block",
           "amount": 3,
           "to": "self"
+        },
+        {
+          "type": "nextBlock",
+          "amount": 2
         }
       ],
       "hero": "kael",
@@ -504,7 +520,8 @@
           "type": "damage",
           "amount": 8,
           "direct": true,
-          "chain": 5
+          "chain": 5,
+          "rupture": 2
         }
       ],
       "hero": "nyra",
@@ -742,6 +759,10 @@
         {
           "type": "block",
           "amount": 2
+        },
+        {
+          "type": "nextBlock",
+          "amount": 2
         }
       ],
       "maxUsesPerBattle": 1,
@@ -849,6 +870,10 @@
         {
           "type": "block",
           "amount": 4
+        },
+        {
+          "type": "nextBlock",
+          "amount": 3
         }
       ],
       "hero": "ilyan",
@@ -939,7 +964,8 @@
         {
           "type": "damage",
           "amount": 5,
-          "direct": true
+          "direct": true,
+          "rupture": 3
         }
       ],
       "hero": "rask",
@@ -1128,6 +1154,10 @@
         {
           "type": "cleanse",
           "count": 1
+        },
+        {
+          "type": "seedHeal",
+          "amount": 3
         }
       ],
       "hero": "talia",
@@ -1220,7 +1250,8 @@
         {
           "type": "damage",
           "amount": 9,
-          "direct": true
+          "direct": true,
+          "rupture": 2
         },
         {
           "type": "block",
@@ -1242,7 +1273,8 @@
           "type": "damage",
           "amount": 5,
           "direct": true,
-          "to": "all-enemies"
+          "to": "all-enemies",
+          "chain": 2
         }
       ],
       "hero": "zahir",
@@ -1275,6 +1307,10 @@
         {
           "type": "rally",
           "amount": 4
+        },
+        {
+          "type": "block",
+          "amount": 2
         }
       ],
       "hero": "zahir",
@@ -1365,7 +1401,7 @@
       "skillId": "kael_ankerstoss",
       "variant": "a",
       "name": "Ankerstoß · Meisterschaft",
-      "text": "+2 Schaden bei verletztem Ziel",
+      "text": "+2 Kettenschaden",
       "patch": {
         "effects": [
           {
@@ -1376,7 +1412,7 @@
             "type": "damage",
             "amount": 3,
             "direct": true,
-            "chain": 5
+            "chain": 6
           },
           {
             "type": "block",
@@ -1402,7 +1438,7 @@
             "type": "damage",
             "amount": 3,
             "direct": true,
-            "chain": 3
+            "chain": 4
           },
           {
             "type": "block",
@@ -1428,6 +1464,10 @@
             "type": "block",
             "amount": 3,
             "to": "self"
+          },
+          {
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -1448,6 +1488,10 @@
             "type": "block",
             "amount": 5,
             "to": "self"
+          },
+          {
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -1687,14 +1731,15 @@
       "skillId": "nyra_rudelstoss",
       "variant": "a",
       "name": "Rudelstoß · Meisterschaft",
-      "text": "+3 Schaden bei verletztem Ziel",
+      "text": "+3 Schaden durch Kette",
       "patch": {
         "effects": [
           {
             "type": "damage",
             "amount": 8,
             "direct": true,
-            "chain": 8
+            "chain": 8,
+            "rupture": 2
           }
         ]
       }
@@ -1711,7 +1756,8 @@
             "type": "damage",
             "amount": 10,
             "direct": true,
-            "chain": 5
+            "chain": 5,
+            "rupture": 2
           }
         ]
       }
@@ -2098,6 +2144,10 @@
           {
             "type": "block",
             "amount": 2
+          },
+          {
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -2117,6 +2167,10 @@
           {
             "type": "block",
             "amount": 4
+          },
+          {
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -2165,7 +2219,7 @@
           },
           {
             "type": "block",
-            "amount": 2,
+            "amount": 3,
             "to": "self"
           }
         ]
@@ -2186,7 +2240,7 @@
           },
           {
             "type": "block",
-            "amount": 5,
+            "amount": 6,
             "to": "self"
           }
         ]
@@ -2197,7 +2251,7 @@
       "skillId": "ilyan_schutzgewebe",
       "variant": "a",
       "name": "Schutzgewebe · Meisterschaft",
-      "text": "Bis zu 6 eigenen Block weitergeben, danach 6 Block",
+      "text": "Bis zu 6 Block weitergeben, 6 Block sofort und 2 nächste Runde",
       "patch": {
         "effects": [
           {
@@ -2207,6 +2261,10 @@
           {
             "type": "block",
             "amount": 6
+          },
+          {
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -2216,7 +2274,7 @@
       "skillId": "ilyan_schutzgewebe",
       "variant": "b",
       "name": "Schutzgewebe · Verfeinerung",
-      "text": "Bis zu 4 eigenen Block weitergeben, danach 8 Block",
+      "text": "Bis zu 4 Block weitergeben, 8 Block sofort und 2 nächste Runde",
       "patch": {
         "effects": [
           {
@@ -2226,6 +2284,10 @@
           {
             "type": "block",
             "amount": 8
+          },
+          {
+            "type": "nextBlock",
+            "amount": 2
           }
         ]
       }
@@ -2422,6 +2484,10 @@
           {
             "type": "block",
             "amount": 4
+          },
+          {
+            "type": "nextBlock",
+            "amount": 3
           }
         ]
       }
@@ -2441,6 +2507,10 @@
           {
             "type": "block",
             "amount": 6
+          },
+          {
+            "type": "nextBlock",
+            "amount": 3
           }
         ]
       }
@@ -2754,7 +2824,8 @@
           {
             "type": "damage",
             "amount": 7,
-            "direct": true
+            "direct": true,
+            "rupture": 3
           }
         ]
       }
@@ -2770,7 +2841,8 @@
           {
             "type": "damage",
             "amount": 5,
-            "direct": true
+            "direct": true,
+            "rupture": 3
           },
           {
             "type": "block",
@@ -3048,6 +3120,10 @@
             "type": "block",
             "amount": 2,
             "to": "self"
+          },
+          {
+            "type": "seedHeal",
+            "amount": 4
           }
         ]
       }
@@ -3252,6 +3328,10 @@
           {
             "type": "cleanse",
             "count": 1
+          },
+          {
+            "type": "seedHeal",
+            "amount": 3
           }
         ]
       }
@@ -3413,7 +3493,7 @@
       "skillId": "zahir_gegenbefehl",
       "variant": "a",
       "name": "Kampfbefehl · Meisterschaft",
-      "text": "Der nächste direkte Treffer des Ziels erhält +9, dazu 3 Block",
+      "text": "Nächster direkter Treffer +9, dazu 4 Block",
       "patch": {
         "effects": [
           {
@@ -3422,7 +3502,7 @@
           },
           {
             "type": "block",
-            "amount": 3
+            "amount": 4
           }
         ]
       }
@@ -3432,7 +3512,7 @@
       "skillId": "zahir_gegenbefehl",
       "variant": "b",
       "name": "Kampfbefehl · Verfeinerung",
-      "text": "Der nächste direkte Treffer des Ziels erhält +6, dazu 6 Block",
+      "text": "Nächster direkter Treffer +6, dazu 7 Block",
       "patch": {
         "effects": [
           {
@@ -3441,7 +3521,7 @@
           },
           {
             "type": "block",
-            "amount": 6
+            "amount": 7
           }
         ]
       }
@@ -3461,6 +3541,10 @@
           {
             "type": "reduceCooldown",
             "amount": 1
+          },
+          {
+            "type": "rally",
+            "amount": 3
           }
         ]
       }
@@ -3528,7 +3612,8 @@
           {
             "type": "damage",
             "amount": 12,
-            "direct": true
+            "direct": true,
+            "rupture": 2
           },
           {
             "type": "block",
@@ -3549,7 +3634,8 @@
           {
             "type": "damage",
             "amount": 9,
-            "direct": true
+            "direct": true,
+            "rupture": 2
           },
           {
             "type": "block",
@@ -3571,7 +3657,8 @@
             "type": "damage",
             "amount": 6,
             "direct": true,
-            "to": "all-enemies"
+            "to": "all-enemies",
+            "chain": 2
           }
         ]
       }
@@ -3588,7 +3675,8 @@
             "type": "damage",
             "amount": 5,
             "direct": true,
-            "to": "all-enemies"
+            "to": "all-enemies",
+            "chain": 2
           },
           {
             "type": "block",
@@ -3642,12 +3730,16 @@
       "skillId": "zahir_keilruf",
       "variant": "a",
       "name": "Keilruf · Meisterschaft",
-      "text": "Nächster direkter Treffer des Ziels +6",
+      "text": "Nächster direkter Treffer des Ziels +6, 2 Block",
       "patch": {
         "effects": [
           {
             "type": "rally",
             "amount": 6
+          },
+          {
+            "type": "block",
+            "amount": 2
           }
         ]
       }
@@ -3657,7 +3749,7 @@
       "skillId": "zahir_keilruf",
       "variant": "b",
       "name": "Keilruf · Verfeinerung",
-      "text": "Nächster direkter Treffer +4, dazu 3 Block",
+      "text": "Nächster direkter Treffer +4, dazu 3 Block, 2 Block",
       "patch": {
         "effects": [
           {
@@ -3667,6 +3759,10 @@
           {
             "type": "block",
             "amount": 3
+          },
+          {
+            "type": "block",
+            "amount": 2
           }
         ]
       }

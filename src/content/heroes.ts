@@ -7,13 +7,13 @@ import type { HeroDef, SkillDef } from '../core/types';
 export const heroes: HeroDef[] = [...roster.heroes, ...p15.newHeroes] as unknown as HeroDef[];
 /** Ein Satz pro Held erklärt den eigentlichen Spielplan, nicht die bloße Rolle. */
 export const heroIdentity: Record<string, string> = {
-  kael: 'Deckung stellen und Angriffe auf vorbereitete Schilde lenken. Mit Schildbrecher und Schildramme wird eigener Block zum Angriff.',
-  nyra: 'Marken vorbereiten, geschwächte Feinde jagen und mit dem Todesstoß Energie zurückholen.',
-  veyr: 'Absichten verändern und den richtigen Moment vorhersagen. Schwächt gegnerische Angriffe oder lenkt einen kräftigen Einzelschlag zurück auf den Angreifer.',
-  sera: 'Akut heilen, Zustände entfernen und den Energievorrat mit Druckreserve wieder auffüllen.',
+  kael: 'Deckung stellen, gegnerische Schläge abfangen und nach gebrochenem Schild kontern. Eigener Block wird mit Schildbrecher zum Angriff.',
+  nyra: 'Marken vorbereiten, in die Angriffe anderer einsteigen und geschwächte oder angeätzte Gegner erledigen.',
+  veyr: 'Angriffe entschärfen, Vorhersagen erfüllen und mit Fragmentstoß Marken für das Team stehen lassen.',
+  sera: 'Zweimal je Kampf akut retten, Zustände entfernen und mit erlernten Techniken Energie gewinnen.',
   ilyan: 'Vorhandenen Block dahin verschieben, wo er gebraucht wird, und die nächste Runde vorbereiten.',
-  rask: 'Ätzung aufbauen. Seine indirekten Treffer lassen Marken für andere stehen; Ätzung arbeitet am Rundenende weiter.',
-  talia: 'Vor dem nächsten Schlag vorsorgen. Heilung keimt erst in der nächsten Runde; verletzte Helden müssen bis dahin überleben.',
+  rask: 'Ätzung aufbauen. Seine indirekten Treffer lassen Marken für andere stehen; Ätzung arbeitet am Rundenende weiter oder wird von Nyra und anderen Spezialisten für Ätzbruch verbraucht.',
+  talia: 'Vor dem nächsten Schlag vorsorgen: Notkeime heilen nach einem überlebten Treffer, Heilkranz heilt sofort und in der Folgerunde.',
   zahir: 'Andere Helden zum entscheidenden Treffer anspornen und ihre Pausen verkürzen. Reihenfolge ist seine Stärke.',
 };
 export const teamEnergy: number = roster.teamEnergyPerRound;

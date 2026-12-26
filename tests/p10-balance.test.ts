@@ -38,7 +38,7 @@ describe('Gegner der Expedition werden von Welt zu Welt stärker', () => {
   test('Härtegrade kommen obendrauf', () => {
     const push = R.expeditionFoes[2]!.boss, step = R.difficultySteps.expedition, b = start('expedition', 2, 'boss', 5), base = enemyById[b.enemies[0]!.defId]!;
     expect(b.enemies[0]!.maxHp).toBe(Math.round(base.maxHp * push.hp * step.hp * step.boss));
-    expect(hits(b.defs['e0']!)).toEqual(hits(base).map((n) => n + push.damage + step.damage));
+    expect(hits(b.defs['e0']!)).toEqual(hits(base).map((n) => n + push.damage + step.damage + (step.hardDamage ?? 0) + (step.hardBossDamage ?? 0)));
   });
   test('der kurze Run kennt keinen Zuschlag', () => {
     for (const [act] of worlds.entries()) for (const type of ['battle', 'elite', 'boss'] as const) for (const e of start('kurz', act, type).enemies) expect(e.maxHp).toBe(enemyById[e.defId]!.maxHp);

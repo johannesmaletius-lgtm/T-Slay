@@ -80,12 +80,16 @@ describe('Cooldown nach Kampfvertrag', () => {
     s = endRound(s).state;
     expect(skillInfo(s, 'kael_bastion').ready).toBe(true);
   });
-  test('Letzte Reserve nur einmal je Kampf', () => {
+  test('Letzte Reserve zweimal je Kampf mit zwei Runden Pause', () => {
     let s = battle();
     hero(s, 'sera').hp = 24;
     s = act(s, 'sera_reserve', 'sera');
     expect(hero(s, 'sera').hp).toBe(30);
     s = endRound(endRound(s).state).state;
+    expect(validateAction(s, { actorId: 'sera', skillId: 'sera_reserve', targetId: 'kael' }).reason).toBe('cooldown');
+    s = act(endRound(s).state, 'sera_reserve', 'kael');
+    expect(skillInfo(s, 'sera_reserve').usesLeft).toBe(0);
+    s = endRound(endRound(endRound(s).state).state).state;
     expect(validateAction(s, { actorId: 'sera', skillId: 'sera_reserve', targetId: 'kael' }).reason).toBe('uses');
   });
 });

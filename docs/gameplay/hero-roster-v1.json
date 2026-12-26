@@ -40,6 +40,10 @@
             {
               "type": "block",
               "amount": 8
+            },
+            {
+              "type": "brace",
+              "amount": 3
             }
           ]
         },
@@ -75,7 +79,8 @@
             {
               "type": "damage",
               "amount": 6,
-              "direct": true
+              "direct": true,
+              "chain": 1
             }
           ]
         },
@@ -109,7 +114,9 @@
               "type": "damage",
               "amount": 11,
               "direct": true,
-              "execute": 3
+              "execute": 3,
+              "chain": 2,
+              "rupture": 2
             }
           ]
         }
@@ -132,7 +139,8 @@
             {
               "type": "damage",
               "amount": 5,
-              "direct": true
+              "direct": true,
+              "keepMark": true
             }
           ]
         },
@@ -215,8 +223,8 @@
           "id": "sera_reserve",
           "name": "Letzte Reserve",
           "cost": 2,
-          "cooldown": 0,
-          "maxUsesPerBattle": 1,
+          "cooldown": 2,
+          "maxUsesPerBattle": 2,
           "target": "living-ally",
           "effects": [
             {

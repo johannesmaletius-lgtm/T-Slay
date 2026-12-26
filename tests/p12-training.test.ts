@@ -90,17 +90,17 @@ describe('Einführung: Kampf', () => {
     const early = use(at('absicht'), 'nyra_cut', 'e0');
     expect(fight(goTo(early, early.i + 1)).energy).toBe(4);
     const half = at('marke');
-    expect(fight(goTo(half, half.i + 1)).energy).toBe(0);
+    expect(fight(goTo(half, half.i + 1)).energy).toBe(1);
     // Deckung nie benutzt, also macht sie auch keine Pause.
     const other = end(at('runde')), s = structuredClone(fight(other));
     delete s.skills['kael_cover'];
     expect(skillInfo(fight(goTo(report(other, { state: s }), other.i + 1)), 'kael_cover').lockedRounds).toBe(1);
   });
-  test('erst markieren, dann schlagen: genau 11 Schaden mit der letzten Energie', () => {
+  test('erst markieren, dann schlagen: genau 11 Schaden und eine Energie zurück', () => {
     let d = at('marke');
     const hp = fight(d).enemies[0]!.hp;
     d = use(use(d, 'nyra_trail', 'e0'), 'kael_breach', 'e0');
-    expect([hp - fight(d).enemies[0]!.hp, fight(d).energy, d.done]).toEqual([11, 0, true]);
+    expect([hp - fight(d).enemies[0]!.hp, fight(d).energy, d.done]).toEqual([11, 1, true]);
     expect(d.say).toMatch(/4 Schaden mehr/);
     const other = use(at('marke'), 'nyra_flurry', 'e0');
     expect(other.done).toBe(true);

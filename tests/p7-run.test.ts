@@ -210,12 +210,12 @@ describe('Nebenaufgaben und Gravuren', () => {
   test('Gravuren gehen nur auf Fähigkeiten, die etwas davon haben', () => {
     for (let i = 0; i < 60; i++) {
       const r = win(at('elite', { ...forced('unversehrt'), rng: i * 31 + 5 }));
-      for (const m of r.reward!.mods!) if (m.mod === 'nachhall') expect(m.skillId).not.toBe('sera_reserve');
+      for (const m of r.reward!.mods!) if (m.mod === 'nachhall') expect(R.canEngrave(r, m)).toBe(true);
     }
   });
 
   // Wer die Technik zweimal einsetzen kann, hat etwas vom Nachhall. Es zählt die gelernte Fassung, nicht die Grundfassung.
-  const twice: [skill: string, learned: string[]][] = [['sera_reserve', []], ['sera_kreislaufritual', ['sera_kreislaufritual']]];
+  const twice: [skill: string, learned: string[]][] = [['sera_kreislaufritual', ['sera_kreislaufritual']]];
   test.each(twice)('Nachhall auf %s erst mit der Verbesserung auf zwei Einsätze', (skillId, learned) => {
     const echo = { skillId, mod: 'nachhall' as const };
     const plain = { ...fresh(), learned }, better = { ...plain, upgrades: { [skillId]: 'b' as const } };

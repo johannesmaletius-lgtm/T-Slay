@@ -26,8 +26,8 @@ export interface Push { hp: number; damage: number }
  */
 export const expeditionFoes: { foe: Push; boss: Push }[] = [
   { foe: { hp: 1.05, damage: 1 }, boss: { hp: 1, damage: 0 } },
-  { foe: { hp: 1.13, damage: 3 }, boss: { hp: 1.1, damage: 1 } },
-  { foe: { hp: 1.24, damage: 5 }, boss: { hp: 1.15, damage: 3 } },
+  { foe: { hp: 1.13, damage: 5 }, boss: { hp: 1.1, damage: 3 } },
+  { foe: { hp: 1.24, damage: 7 }, boss: { hp: 1.15, damage: 6 } },
 ];
 /** Beute in der Expedition. Sie hat fast doppelt so viele Kämpfe, deshalb ist jeder einzelne sparsamer. */
 export const expeditionLoot = {
@@ -120,11 +120,11 @@ export interface RunState {
   stats: { battles: number; rounds: number; waterEarned: number; hpLost: number; energyByHero: Record<string, number>; usesBySkill: Record<string, number>; damageByHero: Record<string, number> };
 }
 
-export interface DifficultySteps { hp: number; rest: number; damage: number; price: number; boss: number }
+export interface DifficultySteps { hp: number; rest: number; damage: number; price: number; boss: number; hardDamage?: number; hardBossDamage?: number }
 /** Was die Härtegrade 1 bis 5 der Reihe nach ändern. Der lange Weg verstärkt jeden Schritt, deshalb sind sie dort kleiner. */
 export const difficultySteps: Record<RunMode, DifficultySteps> = {
   kurz: { hp: 1.1, rest: 0.25, damage: 1, price: 1.25, boss: 1.2 },
-  expedition: { hp: 1.05, rest: 0.3, damage: 2, price: 1.25, boss: 1.1 },
+  expedition: { hp: 1.05, rest: 0.3, damage: 1, price: 1.25, boss: 1.1, hardDamage: 1, hardBossDamage: 1 },
 };
 /** Die Meistergrade 6 bis 10, nur in der Expedition. Jeder ist eine eigene Regel, keiner erhöht LP oder Schaden. */
 export const maxDifficulty: Record<RunMode, number> = { kurz: 5, expedition: 10 };
@@ -142,7 +142,7 @@ export function difficultyText(mode: RunMode): string[] {
     `Lager heilen ${pct(s.rest)} statt ${pct(REST)}`,
     `Alle Angriffe machen ${s.damage} Schaden mehr`,
     'Karawanen verlangen ein Viertel mehr',
-    `Bosse haben weitere ${pct(s.boss - 1)} LP`,
+    `Bosse haben weitere ${pct(s.boss - 1)} LP${s.hardDamage ? `, alle Angriffe +${s.hardDamage} Schaden, Bosse zusätzlich +${s.hardBossDamage ?? 0}` : ''}`,
     `Ihr startet mit ${m.water} statt ${START_WATER} Wasser`,
     `In Elitekämpfen beginnen Gegner mit ${m.block} Block mehr`,
     'In der Festung warten schwerere Gruppen',
@@ -270,7 +270,7 @@ const eachMove = (d: EnemyDef, change: (m: Move) => Move): EnemyDef => ({ ...d, 
 function scaleDef(d: EnemyDef, difficulty: number, tough: number, more: number, step: DifficultySteps): EnemyDef {
   if (difficulty <= 0 && tough === 1 && more === 0) return d;
   const factor = tough * (difficulty >= 1 ? step.hp : 1) * (difficulty >= 5 && d.tier === 'boss' ? step.boss : 1);
-  const extra = more + (difficulty >= 3 ? step.damage : 0);
+  const extra = more + (difficulty >= 3 ? step.damage : 0) + (difficulty >= 5 ? (step.hardDamage ?? 0) + (d.tier === 'boss' ? (step.hardBossDamage ?? 0) : 0) : 0);
   const harder = (m: Move): Move => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: m.damage + extra } : m.kind === 'hypnosis' ? { ...m, instead: m.instead + extra, more: (m.more ?? 0) + extra } : m);
   return {
     ...eachMove(d, harder), maxHp: Math.round(d.maxHp * factor),
@@ -347,7 +347,8 @@ export function finishBattle(run: RunState): RunState {
     r.screen = 'lost';
     return r;
   }
-  for (const h of b.heroes) r.hp[h.uid] = Math.max(1, h.hp);
+  // Wer den Kampf überlebt, behält die tatsächlichen LP. Gefallene stehen erst danach mit einem kleinen Notvorrat auf.
+  for (const h of b.heroes) r.hp[h.uid] = h.hp > 0 ? h.hp : Math.max(1, Math.ceil(h.maxHp * 0.15));
   if (b.items) r.items = b.items;
   if (r.relics.includes('tiefenflasche')) healAll(r, 3);
   const tier = r.battleTier!;
@@ -438,7 +439,7 @@ function swapSkill(r: RunState, id: string): void {
   if (r.mods) delete r.mods[swap.off];
 }
 
-const signatures: Record<string, string> = { kael: 'kael_schildtausch', nyra: 'nyra_nachtklinge', veyr: 'veyr_phasenriss', sera: 'sera_quellspiegel', ilyan: 'ilyan_nadelwurf', rask: 'rask_schmelzkern', talia: 'talia_samenwind', zahir: 'zahir_siegelstoss' };
+const signatures: Record<string, string> = { kael: 'kael_schildtausch', nyra: 'nyra_sandlaeuferin', veyr: 'veyr_vorahnung', sera: 'sera_stromernte', ilyan: 'ilyan_rueckenwand', rask: 'rask_nietenstoss', talia: 'talia_schutzsalbe', zahir: 'zahir_keilruf' };
 /** Unabhängiger RNG: optionale Beute verändert keine andere Auslage. */
 function offerPracticeSwaps(r: RunState): Boon[] {
   const won = r.wins ?? 0, stage = Math.floor(won / 2), pool = learnable(r);

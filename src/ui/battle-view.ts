@@ -1,5 +1,5 @@
 import {
-  HYPNOSIS, NEXT_BLOCK, CORRODE, RENEW, RALLY, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
+  HYPNOSIS, NEXT_BLOCK, CORRODE, RENEW, RALLY, SEED_HEAL, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
@@ -617,6 +617,7 @@ export class BattleView {
       if (u.brace) list.push(['brace', '']);
       if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
       if (this.s.flags[RALLY + u.uid]) list.push(['rally', `+${this.s.flags[RALLY + u.uid]}`]);
+      if (this.s.flags[SEED_HEAL + u.uid]) list.push(['seedHeal', `+${this.s.flags[SEED_HEAL + u.uid]}`, 'Notkeim: heilt beim ersten überlebten Treffer mit LP-Verlust']);
       if (this.s.flags[RENEW + u.uid]) list.push(['renew', `+${this.s.flags[RENEW + u.uid]}`]);
       if (this.s.flags[NEXT_BLOCK + u.uid]) list.push(['nextBlock', `+${this.s.flags[NEXT_BLOCK + u.uid]}`]);
       if (u.uid === 'veyr' && this.s.flags['vorahnung']) list.push(['omen st-due', '+1']);
@@ -717,6 +718,7 @@ export class BattleView {
       if (after.control && !u.control) lines.push('setzt aus');
       if (!after.control && after.hp > 0 && (u.controlWard ?? 0) >= this.s.round && effects.some((fx) => fx.type === 'stun' || fx.type === 'sleep')) lines.push('kurz geschützt');
       if (banked) lines.push(banked);
+      if (p.events!.some((x) => x.type === 'energy' && x.combo)) lines.push('<b>Kombi +1 Energie</b>');
       if (u.airborne && !after.airborne && after.hp > 0) lines.push('landet');
       if (after.hp > 0 && u.block !== after.block) lines.push(`Block ${u.block} → ${after.block}`);
       const a = u.intent, b = (after as EnemyUnit).intent;
@@ -826,7 +828,7 @@ export class BattleView {
     const over = s.phase !== 'player';
     const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
     this.hud.append(row, skills, h('div.end',
-      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt.${bank ? ` Gespeichert: +${bank} für die nächste Runde.` : ''}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">+${bank}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, ${bank} gespeichert` : ''}` }),
+      h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt. Eine verbrauchte fremde Marke, eine Kette oder ein fremder Kampfbefehl gibt 1 Energie zurück, danach zwei Runden Pause (keine Kopien).${bank ? ` Gespeichert: +${bank} für die nächste Runde.` : ''} ${s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3 ? 'Zusammenspiel bereit.' : `Zusammenspiel: noch ${3 - (s.round - s.flags['teamCombo'])} Runde(n).`}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">+${bank}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, ${bank} gespeichert` : ''}` }),
       h('button.cta', { type: 'button', 'data-key': 'ende', ...help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.'), class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
     if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
@@ -1215,6 +1217,8 @@ export class BattleView {
           if (ev.statusId === 'cloak') u?.root.classList.remove('cloaked');
           break;
         case 'energy':
+          if (ev.combo) { this.float(ev.combo.targetId, 'Kombi +1 Energie', 'big'); await this.wait(220); }
+          break;
         case 'relic':
           break;
       }

@@ -66,8 +66,8 @@ describe('Gravuren nur, wo sie wirken', () => {
     expect(R.canEngrave(r, { skillId: 'kael_cover', mod: 'rand' })).toBe(false);
     expect(R.canEngrave(r, { skillId: 'nyra_cut', mod: 'leicht' })).toBe(false);
     expect(R.canEngrave(r, { skillId: 'kael_schulter', mod: 'quatsch' })).toBe(false);
-    // Nachhall auf einer Technik, die nur einmal je Kampf geht, täte nichts.
-    expect(R.canEngrave(r, { skillId: 'sera_reserve', mod: 'nachhall' })).toBe(false);
+    // Zwei Einsätze der Reserve machen Nachhall sinnvoll.
+    expect(R.canEngrave(r, { skillId: 'sera_reserve', mod: 'nachhall' })).toBe(true);
     expect(R.canEngrave(r, { skillId: 'sera_reserve', mod: 'leicht' })).toBe(true);
     expect(R.canEngrave(r, { skillId: 'kael_schulter', mod: 'nachhall' })).toBe(true);
   });

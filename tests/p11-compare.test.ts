@@ -25,14 +25,14 @@ describe('Vorher und Nachher in Worten', () => {
   test('Preis, Pause und Einsätze zählen mit', () => {
     expect(good('veyr_redirect_a')).toEqual(['−1 Energie']);
     expect(good('veyr_vorahnung_a')).toEqual(['Jede Runde bereit']);
-    expect(good('sera_reserve_b')).toEqual(['2× statt 1× je Kampf']);
+    expect(good('sera_reserve_b')).toEqual(['−1 Runde Pause', '3× statt 2× je Kampf']);
   });
   test('neue Wirkungen und größere Ziele werden genannt', () => {
     expect(good('nyra_cut_b')).toEqual(['Neu: Selbst 4 Block']);
     expect(good('nyra_trail_b')).toEqual(['Markiert alle Gegner']);
-    expect(good('veyr_fragment_b')).toContain('Die Marke bleibt');
+    expect(good('veyr_fragment_b')).toContain('+1 Schaden');
     expect(good('nyra_flurry_b')).toContain('+2 Energie, wenn das Ziel fällt');
-    expect(good('nyra_sandlaeuferin_a')).toEqual(['+4 Schaden bei verletztem Ziel']);
+    expect(good('nyra_sandlaeuferin_a')).toEqual(['+4 Schaden durch Kette']);
   });
   test('Nachteile verschwinden nicht im Text', () => {
     expect(bad('kael_cover_b')).toEqual(['−1 Block']);
