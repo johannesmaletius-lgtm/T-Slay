@@ -1,0 +1,5165 @@
+{
+  "heroes": [
+    {
+      "id": "kael",
+      "displayName": "Kael",
+      "role": "Schildbrecher",
+      "origin": "Küstenwelt / Caladan-inspiriert",
+      "maxHp": 38,
+      "skills": [
+        {
+          "id": "kael_breach",
+          "name": "Schildbrecher",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"removeBlock","amount":3},
+            {"type":"damage","amount":5,"direct":true,"shieldSpend":2}
+          ]
+        },
+        {
+          "id": "kael_cover",
+          "name": "Deckung",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {"type":"block","amount":8},
+            {"type":"brace","amount":3}
+          ]
+        },
+        {
+          "id": "kael_bastion",
+          "name": "Bastion",
+          "cost": 2,
+          "cooldown": 2,
+          "target": "all-living-allies",
+          "effects": [
+            {"type":"block","amount":4}
+          ]
+        }
+      ],
+      "roleId": "tank",
+      "title": "Blockbrecher",
+      "builds": [
+        "Deckung → Schildbrecher",
+        "Ankerstoß + Standhalten"
+      ],
+      "weakness": "Ohne eigenen Block sinkt der Burst.",
+      "displayOrder": [
+        "kael_cover",
+        "kael_breach",
+        "kael_bastion"
+      ]
+    },
+    {
+      "id": "nyra",
+      "displayName": "Nyra",
+      "role": "Dünenläuferin",
+      "origin": "Wüstenwelt / Arrakis-inspiriert",
+      "maxHp": 28,
+      "skills": [
+        {
+          "id": "nyra_cut",
+          "name": "Dünenschnitt",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":6,"direct":true,"chain":1}
+          ]
+        },
+        {
+          "id": "nyra_trail",
+          "name": "Nadelspur",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":2,"direct":true},
+            {"type":"status","statusId":"marked","stacks":1}
+          ]
+        },
+        {
+          "id": "nyra_flurry",
+          "name": "Klingensturm",
+          "cost": 2,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":11,"direct":true,"execute":3,"chain":2,"rupture":2}
+          ]
+        }
+      ],
+      "roleId": "damage",
+      "title": "Spurenjägerin",
+      "builds": [
+        "Nadelspur für andere",
+        "Sandläuferin + Rudelstoß"
+      ],
+      "weakness": "Fremde Treffer können die Marke vorzeitig verbrauchen.",
+      "displayOrder": [
+        "nyra_trail",
+        "nyra_cut",
+        "nyra_flurry"
+      ]
+    },
+    {
+      "id": "veyr",
+      "displayName": "Veyr",
+      "role": "Seher",
+      "origin": "Industriewelt / Giedi-Prime-inspirierter Randbezirk",
+      "maxHp": 25,
+      "skills": [
+        {
+          "id": "veyr_fragment",
+          "name": "Fragmentstoß",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":5,"direct":true,"keepMark":true}
+          ]
+        },
+        {
+          "id": "veyr_disrupt",
+          "name": "Störsignal",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "enemy-with-direct-attack-intent",
+          "effects": [
+            {"type":"reduceIntentDamage","amount":5},
+            {"type":"foresee"}
+          ]
+        },
+        {
+          "id": "veyr_redirect",
+          "name": "Kurswechsel",
+          "cost": 2,
+          "cooldown": 2,
+          "target": "enemy-with-single-target-attack-intent",
+          "effects": [
+            {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":4}
+          ]
+        }
+      ],
+      "roleId": "support",
+      "title": "Absichtsleser",
+      "builds": [
+        "Störsignal + Kurswechsel",
+        "Vorahnung + Gegenimpuls"
+      ],
+      "weakness": "Keine Reflexion gegen Fläche.",
+      "displayOrder": [
+        "veyr_disrupt",
+        "veyr_fragment",
+        "veyr_redirect"
+      ]
+    },
+    {
+      "id": "sera",
+      "displayName": "Sera",
+      "role": "Wassernomadin",
+      "origin": "Wüstenwelt / Wasser-Karawanen",
+      "maxHp": 30,
+      "skills": [
+        {
+          "id": "sera_pulse",
+          "name": "Impuls",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":4,"direct":true},
+            {"type":"block","amount":3,"to":"lowest-ally"}
+          ]
+        },
+        {
+          "id": "sera_clean",
+          "name": "Klarwasser",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {"type":"block","amount":6},
+            {"type":"cleanse","count":1}
+          ]
+        },
+        {
+          "id": "sera_reserve",
+          "name": "Letzte Reserve",
+          "cost": 2,
+          "cooldown": 2,
+          "maxUsesPerBattle": 2,
+          "target": "living-ally",
+          "effects": [
+            {"type":"heal","amount":7}
+          ]
+        }
+      ],
+      "roleId": "healer",
+      "title": "Notversorgung",
+      "builds": [
+        "Klarwasser + Tiefbrunnen",
+        "Stromernte + Notration"
+      ],
+      "weakness": "Wenig Heilung bei verteiltem Schaden.",
+      "displayOrder": [
+        "sera_reserve",
+        "sera_pulse",
+        "sera_clean"
+      ]
+    },
+    {
+      "id": "ilyan",
+      "displayName": "Ilyan",
+      "role": "Schildweber",
+      "origin": "Mareen · Haus Collas",
+      "maxHp": 34,
+      "faction": "collas",
+      "skills": [
+        {
+          "id": "ilyan_fadenspeer",
+          "name": "Fadenspeer",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":4,"direct":true},
+            {"type":"block","amount":3,"to":"self"}
+          ]
+        },
+        {
+          "id": "ilyan_schutzgewebe",
+          "name": "Schutzgewebe",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {"type":"transferBlock","amount":4},
+            {"type":"block","amount":5},
+            {"type":"nextBlock","amount":2}
+          ]
+        },
+        {
+          "id": "ilyan_geflecht",
+          "name": "Schichtgewebe",
+          "cost": 2,
+          "cooldown": 2,
+          "target": "all-living-allies",
+          "effects": [
+            {"type":"block","amount":3},
+            {"type":"nextBlock","amount":2}
+          ]
+        }
+      ],
+      "roleId": "tank",
+      "title": "Formationswache",
+      "builds": [
+        "Schichtgewebe vor Fläche",
+        "Rückenwand + Schildnadel"
+      ],
+      "weakness": "Viel Block verfällt gegen Einzelziele.",
+      "displayOrder": [
+        "ilyan_geflecht",
+        "ilyan_fadenspeer",
+        "ilyan_schutzgewebe"
+      ]
+    },
+    {
+      "id": "rask",
+      "displayName": "Rask",
+      "role": "Ätzschmied",
+      "origin": "Sahr · Haus Varr",
+      "maxHp": 31,
+      "faction": "varr",
+      "skills": [
+        {
+          "id": "rask_aetzkeil",
+          "name": "Ätzkeil",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"removeBlock","amount":3},
+            {"type":"damage","amount":4,"direct":false},
+            {"type":"corrode","amount":2}
+          ]
+        },
+        {
+          "id": "rask_aetzspur",
+          "name": "Ätzspur",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":3,"direct":false},
+            {"type":"status","statusId":"marked","stacks":1},
+            {"type":"corrode","amount":2}
+          ]
+        },
+        {
+          "id": "rask_schlacke",
+          "name": "Schlackefächer",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":3,"direct":false,"to":"all-enemies"},
+            {"type":"corrode","amount":1,"to":"all-enemies"}
+          ]
+        }
+      ],
+      "roleId": "damage",
+      "title": "Ätzer",
+      "builds": [
+        "Ätzspur + Schlackefächer",
+        "Nietenstoß nach Ätzspur"
+      ],
+      "weakness": "Ätzbruch kostet spätere Ticks.",
+      "displayOrder": [
+        "rask_aetzkeil",
+        "rask_aetzspur",
+        "rask_schlacke"
+      ]
+    },
+    {
+      "id": "talia",
+      "displayName": "Talia",
+      "role": "Kräuterhüterin",
+      "origin": "Noctum · Kräuterfrauen",
+      "maxHp": 27,
+      "faction": "kraeuterfrauen",
+      "skills": [
+        {
+          "id": "talia_dorn",
+          "name": "Dornwurf",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":5,"direct":true}
+          ]
+        },
+        {
+          "id": "talia_wurzelmantel",
+          "name": "Wurzelmantel",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {"type":"block","amount":5},
+            {"type":"nextBlock","amount":3},
+            {"type":"block","amount":2,"to":"self"},
+            {"type":"seedHeal","amount":4}
+          ]
+        },
+        {
+          "id": "talia_heilkranz",
+          "name": "Heilkranz",
+          "cost": 2,
+          "cooldown": 2,
+          "target": "living-ally",
+          "effects": [
+            {"type":"heal","amount":5,"afflicted":2},
+            {"type":"renew","amount":5},
+            {"type":"cleanse","count":1},
+            {"type":"groupBloom","amount":2}
+          ],
+          "maxUsesPerBattle": 2
+        }
+      ],
+      "roleId": "healer",
+      "title": "Keimgärtnerin",
+      "builds": [
+        "Wurzelmantel + Heilkranz",
+        "Schutzsalbe + Lebensband"
+      ],
+      "weakness": "Keime retten keinen tödlichen Treffer.",
+      "displayOrder": [
+        "talia_wurzelmantel",
+        "talia_dorn",
+        "talia_heilkranz"
+      ]
+    },
+    {
+      "id": "zahir",
+      "displayName": "Zahir",
+      "role": "Eidbrecher",
+      "origin": "Noctum · Haus Ozai",
+      "maxHp": 30,
+      "faction": "ozai",
+      "skills": [
+        {
+          "id": "zahir_eidklinge",
+          "name": "Eidklinge",
+          "cost": 1,
+          "cooldown": 0,
+          "target": "living-enemy",
+          "effects": [
+            {"type":"damage","amount":5,"direct":true,"chain":3}
+          ]
+        },
+        {
+          "id": "zahir_gegenbefehl",
+          "name": "Kampfbefehl",
+          "cost": 1,
+          "cooldown": 1,
+          "target": "living-ally",
+          "effects": [
+            {"type":"routeBlock","amount":5},
+            {"type":"rally","amount":6},
+            {"type":"block","amount":4}
+          ]
+        },
+        {
+          "id": "zahir_taktgeber",
+          "name": "Taktgeber",
+          "cost": 1,
+          "cooldown": 2,
+          "target": "living-ally",
+          "effects": [
+            {"type":"block","amount":5},
+            {"type":"reduceCooldown","amount":1},
+            {"type":"rally","amount":3}
+          ]
+        }
+      ],
+      "roleId": "support",
+      "title": "Feldkommandant",
+      "builds": [
+        "Kampfbefehl + Taktgeber",
+        "Klonschlag + Keilruf"
+      ],
+      "weakness": "Umlagern öffnet die Deckung des Spenders.",
+      "displayOrder": [
+        "zahir_gegenbefehl",
+        "zahir_eidklinge",
+        "zahir_taktgeber"
+      ]
+    },
+    {
+      "id": "orven",
+      "displayName": "Orven",
+      "maxHp": 43,
+      "origin": "Massiver Bergungsroboter, der nach dem Einsturz einer Brücke weiter ihre Zufahrt bewacht.",
+      "faction": "collas",
+      "role": "Abfangmaschine",
+      "skills": [
+        {
+          "id": "orven_kern",
+          "name": "Panzerkern",
+          "target": "self",
+          "cost": 1,
+          "cooldown": 0,
+          "effects": [
+            {"type":"block","amount":11}
+          ]
+        },
+        {
+          "id": "orven_arm",
+          "name": "Fangarm",
+          "target": "living-ally",
+          "cost": 1,
+          "cooldown": 1,
+          "effects": [
+            {"type":"block","amount":4,"to":"self"},
+            {"type":"intercept","amount":1}
+          ]
+        },
+        {
+          "id": "orven_rad",
+          "name": "Schwungrad",
+          "target": "living-enemy",
+          "cost": 2,
+          "cooldown": 0,
+          "effects": [
+            {"type":"damage","amount":9,"direct":true},
+            {"type":"block","amount":5,"to":"self"}
+          ]
+        }
+      ],
+      "roleId": "tank",
+      "title": "Abfangmaschine",
+      "builds": [
+        "Panzerkern + Fangarm",
+        "Schwungrad + Presskolben"
+      ],
+      "weakness": "Kann keine Fläche abfangen.",
+      "displayOrder": [
+        "orven_kern",
+        "orven_arm",
+        "orven_rad"
+      ]
+    },
+    {
+      "id": "jarek",
+      "displayName": "Jarek",
+      "maxHp": 29,
+      "origin": "Menschliche Söldnerin. Sie löste ihren letzten Vertrag, als man ihr das Ziel verschwieg.",
+      "faction": "varr",
+      "role": "Söldnerin",
+      "skills": [
+        {
+          "id": "jarek_salve",
+          "name": "Doppelsichel",
+          "target": "living-enemy",
+          "cost": 1,
+          "cooldown": 0,
+          "effects": [
+            {"type":"damage","amount":3,"direct":true},
+            {"type":"damage","amount":3,"direct":true}
+          ]
+        },
+        {
+          "id": "jarek_streu",
+          "name": "Sichelbogen",
+          "target": "self",
+          "cost": 2,
+          "cooldown": 1,
+          "effects": [
+            {"type":"damage","amount":6,"direct":true,"to":"all-enemies"}
+          ]
+        },
+        {
+          "id": "jarek_voll",
+          "name": "Vollzug",
+          "target": "living-enemy",
+          "cost": 3,
+          "cooldown": 1,
+          "effects": [
+            {"type":"damage","amount":22,"direct":true},
+            {"type":"recoil","amount":3}
+          ]
+        }
+      ],
+      "roleId": "damage",
+      "title": "Söldnerin",
+      "builds": [
+        "Doppelsichel + Vollzug",
+        "Sichelbogen + Sturmreihe"
+      ],
+      "weakness": "Ein schwerer Hieb lässt kaum Energie für Schutz.",
+      "displayOrder": [
+        "jarek_salve",
+        "jarek_streu",
+        "jarek_voll"
+      ]
+    },
+    {
+      "id": "miren",
+      "displayName": "Miren",
+      "maxHp": 28,
+      "origin": "Vierbeiniges fuchsartiges Alien. Seine Leuchtadern geben geraubte Kraft an das schwächste Rudelmitglied ab.",
+      "faction": "wildnis",
+      "role": "Lebensräuber",
+      "skills": [
+        {
+          "id": "miren_rudel",
+          "name": "Rudelbiss",
+          "target": "living-enemy",
+          "cost": 1,
+          "cooldown": 0,
+          "effects": [
+            {"type":"damage","amount":4,"direct":true},
+            {"type":"drain","amount":2,"recipient":"lowest"}
+          ]
+        },
+        {
+          "id": "miren_haut",
+          "name": "Häutung",
+          "target": "living-enemy",
+          "cost": 1,
+          "cooldown": 1,
+          "effects": [
+            {"type":"damage","amount":3,"direct":true},
+            {"type":"drain","amount":3,"recipient":"self"},
+            {"type":"block","amount":4,"to":"self"}
+          ]
+        },
+        {
+          "id": "miren_nacht",
+          "name": "Nachtjagd",
+          "target": "living-enemy",
+          "cost": 2,
+          "cooldown": 1,
+          "effects": [
+            {"type":"damage","amount":9,"direct":true},
+            {"type":"drain","amount":5,"recipient":"lowest"}
+          ]
+        }
+      ],
+      "roleId": "healer",
+      "title": "Lebensräuber",
+      "builds": [
+        "Rudelbiss + Nachtjagd",
+        "Eigenjagd + Splitterzahn"
+      ],
+      "weakness": "Block verhindert Heilung.",
+      "displayOrder": [
+        "miren_rudel",
+        "miren_haut",
+        "miren_nacht"
+      ]
+    },
+    {
+      "id": "neris",
+      "displayName": "Neris",
+      "maxHp": 26,
+      "origin": "Wasserhändlerin und Karawanentechnikerin. Aus Kühlleitungen baut sie Speicher für den nächsten Marsch.",
+      "faction": "drakaren",
+      "role": "Wasserhändlerin",
+      "skills": [
+        {
+          "id": "neris_kond",
+          "name": "Kondensator",
+          "target": "living-ally",
+          "cost": 1,
+          "cooldown": 1,
+          "maxUsesPerBattle": 2,
+          "effects": [
+            {"type":"block","amount":4},
+            {"type":"bankEnergy","amount":1}
+          ]
+        },
+        {
+          "id": "neris_druck",
+          "name": "Druckstrahl",
+          "target": "living-enemy",
+          "cost": 1,
+          "cooldown": 0,
+          "effects": [
+            {"type":"damage","amount":4,"direct":true},
+            {"type":"salvage","amount":2}
+          ]
+        },
+        {
+          "id": "neris_ventil",
+          "name": "Ventilstoß",
+          "target": "living-enemy",
+          "cost": 2,
+          "cooldown": 1,
+          "effects": [
+            {"type":"damage","amount":8,"direct":true},
+            {"type":"bankEnergy","amount":1}
+          ]
+        }
+      ],
+      "roleId": "support",
+      "title": "Wasserhändlerin",
+      "builds": [
+        "Kondensator + Druckstrahl",
+        "Pufferzelle + Ventilstoß"
+      ],
+      "weakness": "Beute hilft erst nach dem Kampf.",
+      "displayOrder": [
+        "neris_kond",
+        "neris_druck",
+        "neris_ventil"
+      ]
+    }
+  ],
+  "startTeam": [
+    "kael",
+    "nyra",
+    "veyr",
+    "sera"
+  ],
+  "unlockOrder": [
+    "ilyan",
+    "rask",
+    "talia",
+    "zahir",
+    "orven",
+    "jarek",
+    "miren",
+    "neris"
+  ],
+  "alternatives": [
+    {
+      "id": "kael_standhalten",
+      "hero": "kael",
+      "replaces": "kael_cover",
+      "name": "Standhalten",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":6},
+        {"type":"brace","amount":7}
+      ]
+    },
+    {
+      "id": "nyra_sandlaeuferin",
+      "hero": "nyra",
+      "replaces": "nyra_cut",
+      "name": "Sandläuferin",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":5,"direct":true,"chain":3}
+      ]
+    },
+    {
+      "id": "veyr_vorahnung",
+      "hero": "veyr",
+      "replaces": "veyr_fragment",
+      "name": "Vorahnung",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"status","statusId":"marked","stacks":1},
+        {"type":"foresee"}
+      ]
+    },
+    {
+      "id": "sera_kondensat",
+      "hero": "sera",
+      "replaces": "sera_reserve",
+      "name": "Auswaschen",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-ally",
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"heal","amount":4,"afflicted":5},
+        {"type":"cleanse","count":1}
+      ]
+    },
+    {
+      "id": "zahir_klonschlag",
+      "hero": "zahir",
+      "replaces": "zahir_eidklinge",
+      "name": "Klonschlag",
+      "cost": 2,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"cloneHit"}
+      ]
+    },
+    {
+      "id": "kael_betaeubung",
+      "hero": "kael",
+      "replaces": "kael_breach",
+      "name": "Betäubungsschlag",
+      "cost": 2,
+      "cooldown": 3,
+      "maxUsesPerBattle": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":4,"direct":true},
+        {"type":"stun"}
+      ]
+    },
+    {
+      "id": "nyra_schlafpfeil",
+      "hero": "nyra",
+      "replaces": "nyra_flurry",
+      "name": "Schlafpfeil",
+      "cost": 4,
+      "cooldown": 3,
+      "maxUsesPerBattle": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"sleep"}
+      ]
+    },
+    {
+      "id": "sera_stromernte",
+      "hero": "sera",
+      "replaces": "sera_pulse",
+      "name": "Stromernte",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":2,"direct":true},
+        {"type":"energy","amount":1}
+      ]
+    },
+    {
+      "id": "sera_energiesaat",
+      "hero": "sera",
+      "replaces": "sera_clean",
+      "name": "Energiesaat",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":2,"direct":true},
+        {"type":"bankEnergy","amount":2}
+      ]
+    },
+    {
+      "id": "talia_lebensband",
+      "hero": "talia",
+      "replaces": "talia_heilkranz",
+      "name": "Lebensband",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"shareLife","amount":6}
+      ]
+    },
+    {
+      "id": "kael_schildraeumer",
+      "name": "Schildramme",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":5},
+        {"type":"damage","amount":3,"direct":true,"shieldSpend":4}
+      ],
+      "hero": "kael",
+      "replaces": "kael_breach"
+    },
+    {
+      "id": "kael_ankerstoss",
+      "name": "Ankerstoß",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":1},
+        {"type":"damage","amount":3,"direct":true,"chain":4},
+        {"type":"block","amount":2,"to":"self"}
+      ],
+      "hero": "kael",
+      "replaces": "kael_breach"
+    },
+    {
+      "id": "kael_schulter",
+      "name": "Schulter an Schulter",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":5},
+        {"type":"block","amount":3,"to":"self"},
+        {"type":"nextBlock","amount":2}
+      ],
+      "hero": "kael",
+      "replaces": "kael_cover"
+    },
+    {
+      "id": "kael_schildtausch",
+      "name": "Schildtausch",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "enemy-with-single-target-attack-intent",
+      "effects": [
+        {"type":"block","amount":6,"to":"self"},
+        {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":2}
+      ],
+      "hero": "kael",
+      "replaces": "kael_cover"
+    },
+    {
+      "id": "kael_ankerkreis",
+      "name": "Ankerkreis",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "all-living-allies",
+      "effects": [
+        {"type":"block","amount":3}
+      ],
+      "hero": "kael",
+      "replaces": "kael_bastion"
+    },
+    {
+      "id": "kael_haltelinie",
+      "name": "Haltelinie",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":10},
+        {"type":"brace","amount":5}
+      ],
+      "hero": "kael",
+      "replaces": "kael_bastion"
+    },
+    {
+      "id": "nyra_nachtklinge",
+      "name": "Nachtklinge",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":4,"direct":true,"keepMark":true,"killEnergy":1}
+      ],
+      "hero": "nyra",
+      "replaces": "nyra_cut"
+    },
+    {
+      "id": "nyra_tiefschnitt",
+      "name": "Hetzschnitt",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":5,"direct":true,"execute":4}
+      ],
+      "hero": "nyra",
+      "replaces": "nyra_cut"
+    },
+    {
+      "id": "nyra_windruf",
+      "name": "Windruf",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+      ],
+      "hero": "nyra",
+      "replaces": "nyra_trail"
+    },
+    {
+      "id": "nyra_taeuschspur",
+      "name": "Täuschspur",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "enemy-with-direct-attack-intent",
+      "effects": [
+        {"type":"reduceIntentDamage","amount":3,"sweepAmount":1},
+        {"type":"status","statusId":"marked","stacks":1}
+      ],
+      "hero": "nyra",
+      "replaces": "nyra_trail"
+    },
+    {
+      "id": "nyra_rudelstoss",
+      "name": "Rudelstoß",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":8,"direct":true,"chain":5,"rupture":2}
+      ],
+      "hero": "nyra",
+      "replaces": "nyra_flurry"
+    },
+    {
+      "id": "nyra_kreuzwind",
+      "name": "Kreuzwind",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":5,"direct":true,"to":"all-enemies"}
+      ],
+      "hero": "nyra",
+      "replaces": "nyra_flurry"
+    },
+    {
+      "id": "veyr_phasenriss",
+      "name": "Phasenriss",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"foresee"},
+        {"type":"damage","amount":2,"direct":true},
+        {"type":"damage","amount":2,"direct":true}
+      ],
+      "hero": "veyr",
+      "replaces": "veyr_fragment"
+    },
+    {
+      "id": "veyr_hohlbild",
+      "name": "Hohlbild",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":3,"direct":true,"chain":2},
+        {"type":"status","statusId":"marked","stacks":1}
+      ],
+      "hero": "veyr",
+      "replaces": "veyr_fragment"
+    },
+    {
+      "id": "veyr_stillezone",
+      "name": "Stillezone",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "enemy-with-direct-attack-intent",
+      "effects": [
+        {"type":"reduceIntentDamage","amount":3,"sweepAmount":3,"stripRider":true}
+      ],
+      "hero": "veyr",
+      "replaces": "veyr_disrupt"
+    },
+    {
+      "id": "veyr_abschirmung",
+      "name": "Abschirmung",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "enemy-with-direct-attack-intent",
+      "effects": [
+        {"type":"reduceIntentDamage","amount":2,"sweepAmount":1},
+        {"type":"block","amount":4,"to":"lowest-ally"}
+      ],
+      "hero": "veyr",
+      "replaces": "veyr_disrupt"
+    },
+    {
+      "id": "veyr_gedankenfalte",
+      "name": "Gedankenfalte",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":6},
+        {"type":"reduceCooldown","amount":1}
+      ],
+      "hero": "veyr",
+      "replaces": "veyr_redirect"
+    },
+    {
+      "id": "veyr_fernblick",
+      "name": "Fernblick",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":3,"direct":true,"to":"all-enemies"},
+        {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+      ],
+      "hero": "veyr",
+      "replaces": "veyr_redirect"
+    },
+    {
+      "id": "sera_trockenstoss",
+      "name": "Trockenstoß",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":3},
+        {"type":"damage","amount":3,"direct":true}
+      ],
+      "hero": "sera",
+      "replaces": "sera_pulse"
+    },
+    {
+      "id": "sera_quellspiegel",
+      "name": "Druckreserve",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":2,"direct":false},
+        {"type":"energy","amount":3}
+      ],
+      "hero": "sera",
+      "replaces": "sera_pulse",
+      "maxUsesPerBattle": 1
+    },
+    {
+      "id": "sera_salzbad",
+      "name": "Salzbad",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":3},
+        {"type":"cleanse","count":2}
+      ],
+      "hero": "sera",
+      "replaces": "sera_clean"
+    },
+    {
+      "id": "sera_ruhekreis",
+      "name": "Ruhekreis",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "all-living-allies",
+      "effects": [
+        {"type":"block","amount":2}
+      ],
+      "hero": "sera",
+      "replaces": "sera_clean"
+    },
+    {
+      "id": "sera_warmverband",
+      "name": "Wärmender Verband",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "living-ally",
+      "effects": [
+        {"type":"heal","amount":4},
+        {"type":"block","amount":2},
+        {"type":"nextBlock","amount":2}
+      ],
+      "maxUsesPerBattle": 1,
+      "hero": "sera",
+      "replaces": "sera_reserve"
+    },
+    {
+      "id": "sera_kreislaufritual",
+      "name": "Kreislaufritual",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-ally",
+      "effects": [
+        {"type":"heal","amount":4},
+        {"type":"reduceCooldown","amount":1}
+      ],
+      "maxUsesPerBattle": 1,
+      "hero": "sera",
+      "replaces": "sera_reserve"
+    },
+    {
+      "id": "ilyan_nadelwurf",
+      "name": "Nadelwurf",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":3,"direct":true},
+        {"type":"block","amount":2,"to":"self"},
+        {"type":"block","amount":3,"to":"lowest-ally"}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_fadenspeer"
+    },
+    {
+      "id": "ilyan_schildnadel",
+      "name": "Schildnadel",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":2},
+        {"type":"damage","amount":4,"direct":true}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_fadenspeer"
+    },
+    {
+      "id": "ilyan_rampenstich",
+      "name": "Rampenstich",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":9,"direct":true},
+        {"type":"block","amount":4,"to":"self"}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_fadenspeer"
+    },
+    {
+      "id": "ilyan_rueckenwand",
+      "name": "Rückenwand",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"transferBlock","amount":6},
+        {"type":"block","amount":4},
+        {"type":"nextBlock","amount":3}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_schutzgewebe"
+    },
+    {
+      "id": "ilyan_schulterfaden",
+      "name": "Schulterfaden",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":5},
+        {"type":"brace","amount":2}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_schutzgewebe"
+    },
+    {
+      "id": "ilyan_schutzfuge",
+      "name": "Schutzfuge",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":11},
+        {"type":"brace","amount":4}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_geflecht"
+    },
+    {
+      "id": "ilyan_formation",
+      "name": "Formation",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "enemy-with-single-target-attack-intent",
+      "effects": [
+        {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":4}
+      ],
+      "hero": "ilyan",
+      "replaces": "ilyan_geflecht"
+    },
+    {
+      "id": "rask_rostmeissel",
+      "name": "Rostmeißel",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":1},
+        {"type":"damage","amount":3,"direct":false,"pierceBlock":true}
+      ],
+      "hero": "rask",
+      "replaces": "rask_aetzkeil"
+    },
+    {
+      "id": "rask_nietenstoss",
+      "name": "Nietenstoß",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":5,"direct":true,"rupture":3}
+      ],
+      "hero": "rask",
+      "replaces": "rask_aetzkeil"
+    },
+    {
+      "id": "rask_trennschlag",
+      "name": "Trennschlag",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":4},
+        {"type":"damage","amount":8,"direct":true}
+      ],
+      "hero": "rask",
+      "replaces": "rask_aetzkeil"
+    },
+    {
+      "id": "rask_rostrand",
+      "name": "Rostrand",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":2},
+        {"type":"status","statusId":"marked","stacks":1}
+      ],
+      "hero": "rask",
+      "replaces": "rask_aetzspur"
+    },
+    {
+      "id": "rask_nachdruck",
+      "name": "Nachdruck",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":3,"direct":false,"chain":2},
+        {"type":"status","statusId":"marked","stacks":1}
+      ],
+      "hero": "rask",
+      "replaces": "rask_aetzspur"
+    },
+    {
+      "id": "rask_aetzregen",
+      "name": "Ätzregen",
+      "cost": 2,
+      "cooldown": 3,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":2,"direct":false,"to":"all-enemies"},
+        {"type":"corrode","amount":3,"to":"all-enemies"}
+      ],
+      "hero": "rask",
+      "replaces": "rask_schlacke"
+    },
+    {
+      "id": "rask_schmelzkern",
+      "name": "Schmelzkern",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"removeBlock","amount":9},
+        {"type":"damage","amount":5,"direct":false}
+      ],
+      "hero": "rask",
+      "replaces": "rask_schlacke"
+    },
+    {
+      "id": "talia_dornfaden",
+      "name": "Dornfaden",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":3,"direct":true},
+        {"type":"block","amount":2,"to":"lowest-ally"}
+      ],
+      "hero": "talia",
+      "replaces": "talia_dorn"
+    },
+    {
+      "id": "talia_samenwind",
+      "name": "Samenwind",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":1,"direct":false,"to":"all-enemies"},
+        {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+      ],
+      "hero": "talia",
+      "replaces": "talia_dorn"
+    },
+    {
+      "id": "talia_pollenzeichen",
+      "name": "Pollenzeichen",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":2,"direct":false},
+        {"type":"status","statusId":"marked","stacks":1}
+      ],
+      "hero": "talia",
+      "replaces": "talia_dorn"
+    },
+    {
+      "id": "talia_schutzsalbe",
+      "name": "Schutzsalbe",
+      "cost": 1,
+      "cooldown": 1,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":5},
+        {"type":"cleanse","count":1},
+        {"type":"seedHeal","amount":3}
+      ],
+      "hero": "talia",
+      "replaces": "talia_wurzelmantel"
+    },
+    {
+      "id": "talia_nebelblatt",
+      "name": "Nebelblatt",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "all-living-allies",
+      "effects": [
+        {"type":"block","amount":2}
+      ],
+      "hero": "talia",
+      "replaces": "talia_wurzelmantel"
+    },
+    {
+      "id": "talia_balsam",
+      "name": "Keimbalsam",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-ally",
+      "effects": [
+        {"type":"heal","amount":3,"afflicted":1},
+        {"type":"renew","amount":3}
+      ],
+      "maxUsesPerBattle": 1,
+      "hero": "talia",
+      "replaces": "talia_heilkranz"
+    },
+    {
+      "id": "talia_wurzeltrank",
+      "name": "Wurzeltrank",
+      "cost": 2,
+      "cooldown": 0,
+      "target": "living-ally",
+      "effects": [
+        {"type":"block","amount":4},
+        {"type":"renew","amount":8}
+      ],
+      "maxUsesPerBattle": 1,
+      "hero": "talia",
+      "replaces": "talia_heilkranz"
+    },
+    {
+      "id": "zahir_siegelstoss",
+      "name": "Siegelstoß",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "enemy-with-direct-attack-intent",
+      "effects": [
+        {"type":"reduceIntentDamage","amount":2,"sweepAmount":1},
+        {"type":"damage","amount":4,"direct":true}
+      ],
+      "hero": "zahir",
+      "replaces": "zahir_eidklinge"
+    },
+    {
+      "id": "zahir_urteil",
+      "name": "Urteil",
+      "cost": 2,
+      "cooldown": 1,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":9,"direct":true,"rupture":2},
+        {"type":"block","amount":2,"to":"self"}
+      ],
+      "hero": "zahir",
+      "replaces": "zahir_eidklinge"
+    },
+    {
+      "id": "zahir_kollektivschlag",
+      "name": "Kollektivschlag",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-enemy",
+      "effects": [
+        {"type":"damage","amount":5,"direct":true,"to":"all-enemies","chain":2}
+      ],
+      "hero": "zahir",
+      "replaces": "zahir_eidklinge"
+    },
+    {
+      "id": "zahir_widerruf",
+      "name": "Widerruf",
+      "cost": 1,
+      "cooldown": 2,
+      "target": "enemy-with-direct-attack-intent",
+      "effects": [
+        {"type":"reduceIntentDamage","amount":7,"sweepAmount":4,"stripRider":true}
+      ],
+      "hero": "zahir",
+      "replaces": "zahir_gegenbefehl"
+    },
+    {
+      "id": "zahir_keilruf",
+      "name": "Keilruf",
+      "cost": 1,
+      "cooldown": 0,
+      "target": "living-ally",
+      "effects": [
+        {"type":"rally","amount":4},
+        {"type":"block","amount":2}
+      ],
+      "hero": "zahir",
+      "replaces": "zahir_gegenbefehl"
+    },
+    {
+      "id": "zahir_schwurwende",
+      "name": "Schwurwende",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "enemy-with-single-target-attack-intent",
+      "effects": [
+        {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":3}
+      ],
+      "hero": "zahir",
+      "replaces": "zahir_taktgeber"
+    },
+    {
+      "id": "zahir_spiegelurteil",
+      "name": "Schlachtruf",
+      "cost": 2,
+      "cooldown": 2,
+      "target": "living-ally",
+      "effects": [
+        {"type":"rally","amount":7},
+        {"type":"reduceCooldown","amount":1}
+      ],
+      "maxUsesPerBattle": 1,
+      "hero": "zahir",
+      "replaces": "zahir_taktgeber"
+    },
+    {
+      "id": "nyra_duenengleiter",
+      "hero": "nyra",
+      "replaces": "nyra_trail",
+      "name": "Dünengleiter",
+      "cost": 2,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "target": "self",
+      "effects": [
+        {"type":"flight"}
+      ]
+    },
+    {
+      "id": "veyr_camouflage",
+      "hero": "veyr",
+      "replaces": "veyr_disrupt",
+      "name": "Camouflage-Mantel",
+      "cost": 2,
+      "cooldown": 3,
+      "maxUsesPerBattle": 1,
+      "target": "self",
+      "effects": [
+        {"type":"cloak"}
+      ]
+    },
+    {
+      "id": "orven_platte",
+      "name": "Verbundplatte",
+      "target": "self",
+      "cost": 2,
+      "cooldown": 1,
+      "effects": [
+        {"type":"block","amount":17},
+        {"type":"nextBlock","amount":5}
+      ],
+      "hero": "orven",
+      "replaces": "orven_kern"
+    },
+    {
+      "id": "orven_feder",
+      "name": "Stahlfeder",
+      "target": "self",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"block","amount":7},
+        {"type":"brace","amount":5}
+      ],
+      "hero": "orven",
+      "replaces": "orven_kern"
+    },
+    {
+      "id": "orven_schub",
+      "name": "Druckschub",
+      "target": "self",
+      "cost": 1,
+      "cooldown": 1,
+      "effects": [
+        {"type":"block","amount":8},
+        {"type":"nextBlock","amount":6}
+      ],
+      "hero": "orven",
+      "replaces": "orven_kern"
+    },
+    {
+      "id": "orven_buegel",
+      "name": "Haltebügel",
+      "target": "living-ally",
+      "cost": 2,
+      "cooldown": 1,
+      "effects": [
+        {"type":"block","amount":5},
+        {"type":"block","amount":9,"to":"self"},
+        {"type":"intercept","amount":1}
+      ],
+      "hero": "orven",
+      "replaces": "orven_arm"
+    },
+    {
+      "id": "orven_kran",
+      "name": "Notkran",
+      "target": "living-ally",
+      "cost": 1,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"block","amount":10,"to":"self"},
+        {"type":"intercept","amount":1}
+      ],
+      "hero": "orven",
+      "replaces": "orven_arm"
+    },
+    {
+      "id": "orven_kolben",
+      "name": "Presskolben",
+      "target": "living-enemy",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":4,"direct":true},
+        {"type":"block","amount":3,"to":"self"}
+      ],
+      "hero": "orven",
+      "replaces": "orven_rad"
+    },
+    {
+      "id": "orven_hammer",
+      "name": "Fallhammer",
+      "target": "living-enemy",
+      "cost": 3,
+      "cooldown": 1,
+      "effects": [
+        {"type":"damage","amount":16,"direct":true},
+        {"type":"block","amount":8,"to":"self"}
+      ],
+      "hero": "orven",
+      "replaces": "orven_rad"
+    },
+    {
+      "id": "jarek_stich",
+      "name": "Spitzenstoß",
+      "target": "living-enemy",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":7,"direct":true}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_salve"
+    },
+    {
+      "id": "jarek_serie",
+      "name": "Dreierserie",
+      "target": "living-enemy",
+      "cost": 2,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":4,"direct":true},
+        {"type":"damage","amount":4,"direct":true},
+        {"type":"damage","amount":5,"direct":true}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_salve"
+    },
+    {
+      "id": "jarek_lauf",
+      "name": "Laufschnitt",
+      "target": "living-enemy",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":5,"direct":true},
+        {"type":"block","amount":3,"to":"self"}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_salve"
+    },
+    {
+      "id": "jarek_sturm",
+      "name": "Sturmreihe",
+      "target": "self",
+      "cost": 3,
+      "cooldown": 1,
+      "effects": [
+        {"type":"damage","amount":9,"direct":true,"to":"all-enemies"}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_streu"
+    },
+    {
+      "id": "jarek_breit",
+      "name": "Doppelbogen",
+      "target": "self",
+      "cost": 2,
+      "cooldown": 2,
+      "effects": [
+        {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+        {"type":"damage","amount":4,"direct":true,"to":"all-enemies"}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_streu"
+    },
+    {
+      "id": "jarek_duell",
+      "name": "Duell",
+      "target": "living-enemy",
+      "cost": 2,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":13,"direct":true}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_voll"
+    },
+    {
+      "id": "jarek_ende",
+      "name": "Schlusspunkt",
+      "target": "living-enemy",
+      "cost": 4,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"damage","amount":30,"direct":true}
+      ],
+      "hero": "jarek",
+      "replaces": "jarek_voll"
+    },
+    {
+      "id": "miren_eigen",
+      "name": "Eigenjagd",
+      "target": "living-enemy",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":5,"direct":true},
+        {"type":"drain","amount":2,"recipient":"self"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_rudel"
+    },
+    {
+      "id": "miren_riss",
+      "name": "Risszahn",
+      "target": "living-enemy",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"removeBlock","amount":3},
+        {"type":"damage","amount":3,"direct":true},
+        {"type":"drain","amount":2,"recipient":"lowest"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_rudel"
+    },
+    {
+      "id": "miren_jagd",
+      "name": "Hetzjagd",
+      "target": "living-enemy",
+      "cost": 2,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":10,"direct":true},
+        {"type":"drain","amount":3,"recipient":"lowest"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_rudel"
+    },
+    {
+      "id": "miren_schleier",
+      "name": "Fellschirm",
+      "target": "living-ally",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"block","amount":5},
+        {"type":"block","amount":2,"to":"self"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_haut"
+    },
+    {
+      "id": "miren_puls",
+      "name": "Pulssprung",
+      "target": "living-enemy",
+      "cost": 2,
+      "cooldown": 1,
+      "effects": [
+        {"type":"damage","amount":7,"direct":true},
+        {"type":"drain","amount":4,"recipient":"self"},
+        {"type":"block","amount":6,"to":"lowest-ally"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_haut"
+    },
+    {
+      "id": "miren_splitter",
+      "name": "Splitterzahn",
+      "target": "self",
+      "cost": 2,
+      "cooldown": 1,
+      "effects": [
+        {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+        {"type":"drain","amount":4,"recipient":"lowest"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_nacht"
+    },
+    {
+      "id": "miren_zange",
+      "name": "Doppelzahn",
+      "target": "living-enemy",
+      "cost": 2,
+      "cooldown": 0,
+      "effects": [
+        {"type":"damage","amount":5,"direct":true},
+        {"type":"damage","amount":5,"direct":true},
+        {"type":"drain","amount":4,"recipient":"self"}
+      ],
+      "hero": "miren",
+      "replaces": "miren_nacht"
+    },
+    {
+      "id": "neris_zelle",
+      "name": "Pufferzelle",
+      "target": "living-ally",
+      "cost": 2,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"block","amount":8},
+        {"type":"bankEnergy","amount":2}
+      ],
+      "hero": "neris",
+      "replaces": "neris_kond"
+    },
+    {
+      "id": "neris_kuehl",
+      "name": "Kühlleitung",
+      "target": "living-ally",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"block","amount":5},
+        {"type":"nextBlock","amount":2}
+      ],
+      "hero": "neris",
+      "replaces": "neris_kond"
+    },
+    {
+      "id": "neris_spule",
+      "name": "Feldspule",
+      "target": "living-ally",
+      "cost": 1,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"rally","amount":4},
+        {"type":"bankEnergy","amount":1}
+      ],
+      "hero": "neris",
+      "replaces": "neris_kond"
+    },
+    {
+      "id": "neris_nebel",
+      "name": "Sprühnebel",
+      "target": "self",
+      "cost": 2,
+      "cooldown": 1,
+      "effects": [
+        {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+        {"type":"salvage","amount":3}
+      ],
+      "hero": "neris",
+      "replaces": "neris_druck"
+    },
+    {
+      "id": "neris_schnitt",
+      "name": "Wasserschnitt",
+      "target": "living-enemy",
+      "cost": 1,
+      "cooldown": 0,
+      "effects": [
+        {"type":"removeBlock","amount":4},
+        {"type":"damage","amount":4,"direct":true}
+      ],
+      "hero": "neris",
+      "replaces": "neris_druck"
+    },
+    {
+      "id": "neris_flut",
+      "name": "Flutventil",
+      "target": "self",
+      "cost": 2,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+        {"type":"bankEnergy","amount":1}
+      ],
+      "hero": "neris",
+      "replaces": "neris_ventil"
+    },
+    {
+      "id": "neris_pumpe",
+      "name": "Handpumpe",
+      "target": "living-ally",
+      "cost": 1,
+      "cooldown": 2,
+      "maxUsesPerBattle": 2,
+      "effects": [
+        {"type":"block","amount":3},
+        {"type":"bankEnergy","amount":2}
+      ],
+      "hero": "neris",
+      "replaces": "neris_ventil"
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "kael_breach_a",
+      "skillId": "kael_breach",
+      "variant": "a",
+      "name": "Rammstoß",
+      "text": "Entfernt 8 Block, dann 6 Schaden plus bis zu 2 eigenen Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":8},
+          {"type":"damage","amount":6,"direct":true,"shieldSpend":2}
+        ]
+      }
+    },
+    {
+      "id": "kael_breach_b",
+      "skillId": "kael_breach",
+      "variant": "b",
+      "name": "Gegenhalt",
+      "text": "Kael erhält zusätzlich 4 Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":3},
+          {"type":"damage","amount":5,"direct":true,"shieldSpend":2},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "kael_cover_a",
+      "skillId": "kael_cover",
+      "variant": "a",
+      "name": "Schwerer Schild",
+      "text": "12 Block und ein Konter mit +3 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":12},
+          {"type":"brace","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "kael_cover_b",
+      "skillId": "kael_cover",
+      "variant": "b",
+      "name": "Stehende Wache",
+      "text": "7 Block und Konter, dafür jede Runde bereit.",
+      "patch": {
+        "cooldown": 0,
+        "effects": [
+          {"type":"block","amount":7},
+          {"type":"brace","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "kael_bastion_a",
+      "skillId": "kael_bastion",
+      "variant": "a",
+      "name": "Vorposten",
+      "text": "Kostet nur 1 Energie, 3 Block für alle.",
+      "patch": {
+        "cost": 1,
+        "effects": [
+          {"type":"block","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "kael_bastion_b",
+      "skillId": "kael_bastion",
+      "variant": "b",
+      "name": "Zitadelle",
+      "text": "7 Block für alle.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":7}
+        ]
+      }
+    },
+    {
+      "id": "nyra_cut_a",
+      "skillId": "nyra_cut",
+      "variant": "a",
+      "name": "Scharfer Grat",
+      "text": "9 Schaden, mit Kette +1.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":9,"direct":true,"chain":1}
+        ]
+      }
+    },
+    {
+      "id": "nyra_cut_b",
+      "skillId": "nyra_cut",
+      "variant": "b",
+      "name": "Seitschritt",
+      "text": "Nyra erhält zusätzlich 4 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"chain":1},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "nyra_trail_a",
+      "skillId": "nyra_trail",
+      "variant": "a",
+      "name": "Tiefe Spur",
+      "text": "4 Schaden und Marke, jede Runde bereit.",
+      "patch": {
+        "cooldown": 0,
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"status","statusId":"marked","stacks":1}
+        ]
+      }
+    },
+    {
+      "id": "nyra_trail_b",
+      "skillId": "nyra_trail",
+      "variant": "b",
+      "name": "Nadelregen",
+      "text": "Markiert alle Gegner.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":2,"direct":true},
+          {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "nyra_flurry_a",
+      "skillId": "nyra_flurry",
+      "variant": "a",
+      "name": "Orkan",
+      "text": "16 Schaden, mit Kette und Ätzbruch.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":16,"direct":true,"execute":3,"chain":2,"rupture":2}
+        ]
+      }
+    },
+    {
+      "id": "nyra_flurry_b",
+      "skillId": "nyra_flurry",
+      "variant": "b",
+      "name": "Sturmlauf",
+      "text": "Besiegt sie das Ziel, kommen 2 Energie zurück.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":12,"direct":true,"killEnergy":2,"execute":3,"chain":2,"rupture":2}
+        ]
+      }
+    },
+    {
+      "id": "veyr_fragment_a",
+      "skillId": "veyr_fragment",
+      "variant": "a",
+      "name": "Splitterfächer",
+      "text": "4 Schaden an allen Gegnern, die Marke bleibt.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies","keepMark":true}
+        ]
+      }
+    },
+    {
+      "id": "veyr_fragment_b",
+      "skillId": "veyr_fragment",
+      "variant": "b",
+      "name": "Resonanz",
+      "text": "6 Schaden, die Marke bleibt.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"keepMark":true}
+        ]
+      }
+    },
+    {
+      "id": "veyr_disrupt_a",
+      "skillId": "veyr_disrupt",
+      "variant": "a",
+      "name": "Rauschen",
+      "text": "Angriff −9 (Fläche −5). Wunde und Störung entfallen.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":9,"sweepAmount":5,"stripRider":true},
+          {"type":"foresee"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_disrupt_b",
+      "skillId": "veyr_disrupt",
+      "variant": "b",
+      "name": "Rückkopplung",
+      "text": "Angriff −5 und das Ziel ist markiert.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":5},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"foresee"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_redirect_a",
+      "skillId": "veyr_redirect",
+      "variant": "a",
+      "name": "Kurzer Weg",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "veyr_redirect_b",
+      "skillId": "veyr_redirect",
+      "variant": "b",
+      "name": "Gegenimpuls",
+      "text": "Der gewählte gegnerische Einzelangriff trifft vollständig seinen Angreifer statt das Team. Kostet 4 Energie.",
+      "patch": {
+        "cost": 4,
+        "effects": [
+          {"type":"reflectIntent"}
+        ]
+      }
+    },
+    {
+      "id": "sera_pulse_a",
+      "skillId": "sera_pulse",
+      "variant": "a",
+      "name": "Druckwelle",
+      "text": "7 statt 4 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"block","amount":3,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "sera_pulse_b",
+      "skillId": "sera_pulse",
+      "variant": "b",
+      "name": "Kreislauf",
+      "text": "Wer die wenigsten LP hat, erhält 5 statt 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"block","amount":5,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "sera_clean_a",
+      "skillId": "sera_clean",
+      "variant": "a",
+      "name": "Quellwasser",
+      "text": "9 Block, entfernt alle negativen Zustände.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":9},
+          {"type":"cleanse","count":9}
+        ]
+      }
+    },
+    {
+      "id": "sera_clean_b",
+      "skillId": "sera_clean",
+      "variant": "b",
+      "name": "Kühlung",
+      "text": "Verkürzt zusätzlich alle Abklingzeiten des Ziels um 1.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":6},
+          {"type":"cleanse","count":1},
+          {"type":"reduceCooldown","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "sera_reserve_a",
+      "skillId": "sera_reserve",
+      "variant": "a",
+      "name": "Tiefbrunnen",
+      "text": "Heilt 12 statt 7 LP.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":12}
+        ]
+      }
+    },
+    {
+      "id": "sera_reserve_b",
+      "skillId": "sera_reserve",
+      "variant": "b",
+      "name": "Notration",
+      "text": "Dreimal je Kampf einsetzbar und nur eine Runde Pause.",
+      "patch": {
+        "maxUsesPerBattle": 3,
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "kael_standhalten_a",
+      "skillId": "kael_standhalten",
+      "variant": "a",
+      "name": "Felswand",
+      "text": "9 statt 6 Block, Konter +7.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":9},
+          {"type":"brace","amount":7}
+        ]
+      }
+    },
+    {
+      "id": "kael_standhalten_b",
+      "skillId": "kael_standhalten",
+      "variant": "b",
+      "name": "Abrechnung",
+      "text": "Der Konter macht +12 statt +7 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":6},
+          {"type":"brace","amount":12}
+        ]
+      }
+    },
+    {
+      "id": "nyra_sandlaeuferin_a",
+      "skillId": "nyra_sandlaeuferin",
+      "variant": "a",
+      "name": "Im Rudel",
+      "text": "+7 statt +3 Schaden, wenn das Ziel schon verletzt wurde.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"chain":7}
+        ]
+      }
+    },
+    {
+      "id": "nyra_sandlaeuferin_b",
+      "skillId": "nyra_sandlaeuferin",
+      "variant": "b",
+      "name": "Windschatten",
+      "text": "Nyra erhält zusätzlich 4 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"chain":3},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_vorahnung_a",
+      "skillId": "veyr_vorahnung",
+      "variant": "a",
+      "name": "Klarer Blick",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "veyr_vorahnung_b",
+      "skillId": "veyr_vorahnung",
+      "variant": "b",
+      "name": "Vorgriff",
+      "text": "3 Schaden, dann die Marke.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"foresee"}
+        ]
+      }
+    },
+    {
+      "id": "sera_kondensat_a",
+      "skillId": "sera_kondensat",
+      "variant": "a",
+      "name": "Großer Tropfen",
+      "text": "6 LP, bei Wunde oder Störung 11.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":6,"afflicted":5},
+          {"type":"cleanse","count":1}
+        ]
+      }
+    },
+    {
+      "id": "sera_kondensat_b",
+      "skillId": "sera_kondensat",
+      "variant": "b",
+      "name": "Leichte Hand",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "nyra_duenengleiter_a",
+      "skillId": "nyra_duenengleiter",
+      "variant": "a",
+      "name": "Leichtes Segel",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "nyra_duenengleiter_b",
+      "skillId": "nyra_duenengleiter",
+      "variant": "b",
+      "name": "Landepolster",
+      "text": "Nyra erhält zusätzlich 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"flight"},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_camouflage_a",
+      "skillId": "veyr_camouflage",
+      "variant": "a",
+      "name": "Dünner Schleier",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "veyr_camouflage_b",
+      "skillId": "veyr_camouflage",
+      "variant": "b",
+      "name": "Ersatzschleier",
+      "text": "Zweimal je Kampf einsetzbar.",
+      "patch": {
+        "maxUsesPerBattle": 2
+      }
+    },
+    {
+      "id": "zahir_klonschlag_a",
+      "skillId": "zahir_klonschlag",
+      "variant": "a",
+      "name": "Kurzer Klonschlag",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "zahir_klonschlag_b",
+      "skillId": "zahir_klonschlag",
+      "variant": "b",
+      "name": "Doppeltes Echo",
+      "text": "Nur eine Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "kael_betaeubung_a",
+      "skillId": "kael_betaeubung",
+      "variant": "a",
+      "name": "Schildknauf",
+      "text": "6 Schaden, Betäubung bei LP-Verlust.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true},
+          {"type":"stun"}
+        ]
+      }
+    },
+    {
+      "id": "kael_betaeubung_b",
+      "skillId": "kael_betaeubung",
+      "variant": "b",
+      "name": "Kurzer Hieb",
+      "text": "Nur zwei Runden Pause.",
+      "patch": {
+        "cooldown": 2
+      }
+    },
+    {
+      "id": "nyra_schlafpfeil_a",
+      "skillId": "nyra_schlafpfeil",
+      "variant": "a",
+      "name": "Leiser Pfeil",
+      "text": "Kostet nur 3 Energie.",
+      "patch": {
+        "cost": 3
+      }
+    },
+    {
+      "id": "nyra_schlafpfeil_b",
+      "skillId": "nyra_schlafpfeil",
+      "variant": "b",
+      "name": "Sicherer Abstand",
+      "text": "Zusätzlich 4 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"sleep"},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "sera_stromernte_a",
+      "skillId": "sera_stromernte",
+      "variant": "a",
+      "name": "Stromstich",
+      "text": "4 Schaden, 1 Energie zurück.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"energy","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "sera_stromernte_b",
+      "skillId": "sera_stromernte",
+      "variant": "b",
+      "name": "Kreislaufernte",
+      "text": "Zusätzlich 3 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":2,"direct":true},
+          {"type":"energy","amount":1},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "sera_energiesaat_a",
+      "skillId": "sera_energiesaat",
+      "variant": "a",
+      "name": "Tiefe Saat",
+      "text": "4 Schaden, 2 Energie nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "sera_energiesaat_b",
+      "skillId": "sera_energiesaat",
+      "variant": "b",
+      "name": "Schnelle Saat",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "talia_lebensband_a",
+      "skillId": "talia_lebensband",
+      "variant": "a",
+      "name": "Lebensstrom",
+      "text": "Überträgt bis zu 8 eigene LP.",
+      "patch": {
+        "effects": [
+          {"type":"shareLife","amount":8}
+        ]
+      }
+    },
+    {
+      "id": "talia_lebensband_b",
+      "skillId": "talia_lebensband",
+      "variant": "b",
+      "name": "Schnelles Band",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "kael_schildraeumer_a",
+      "skillId": "kael_schildraeumer",
+      "variant": "a",
+      "name": "Schildramme · Meisterschaft",
+      "text": "Entfernt 7 Block, setzt bis zu 4 eigenen Block als Zusatzschaden ein.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":7},
+          {"type":"damage","amount":3,"direct":true,"shieldSpend":4}
+        ]
+      }
+    },
+    {
+      "id": "kael_schildraeumer_b",
+      "skillId": "kael_schildraeumer",
+      "variant": "b",
+      "name": "Schildramme · Verfeinerung",
+      "text": "5 Schaden, setzt bis zu 4 eigenen Block als Zusatzschaden ein.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":5},
+          {"type":"damage","amount":5,"direct":true,"shieldSpend":4}
+        ]
+      }
+    },
+    {
+      "id": "kael_ankerstoss_a",
+      "skillId": "kael_ankerstoss",
+      "variant": "a",
+      "name": "Ankerstoß · Meisterschaft",
+      "text": "+2 Kettenschaden.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":1},
+          {"type":"damage","amount":3,"direct":true,"chain":6},
+          {"type":"block","amount":2,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "kael_ankerstoss_b",
+      "skillId": "kael_ankerstoss",
+      "variant": "b",
+      "name": "Ankerstoß · Verfeinerung",
+      "text": "+2 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":1},
+          {"type":"damage","amount":3,"direct":true,"chain":4},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "kael_schulter_a",
+      "skillId": "kael_schulter",
+      "variant": "a",
+      "name": "Schulter an Schulter · Meisterschaft",
+      "text": "+2 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":7},
+          {"type":"block","amount":3,"to":"self"},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "kael_schulter_b",
+      "skillId": "kael_schulter",
+      "variant": "b",
+      "name": "Schulter an Schulter · Verfeinerung",
+      "text": "+2 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":5},
+          {"type":"block","amount":5,"to":"self"},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "kael_schildtausch_a",
+      "skillId": "kael_schildtausch",
+      "variant": "a",
+      "name": "Schildtausch · Meisterschaft",
+      "text": "+2 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8,"to":"self"},
+          {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":2}
+        ]
+      }
+    },
+    {
+      "id": "kael_schildtausch_b",
+      "skillId": "kael_schildtausch",
+      "variant": "b",
+      "name": "Schildtausch · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "kael_ankerkreis_a",
+      "skillId": "kael_ankerkreis",
+      "variant": "a",
+      "name": "Ankerkreis · Meisterschaft",
+      "text": "+1 Block für alle.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "kael_ankerkreis_b",
+      "skillId": "kael_ankerkreis",
+      "variant": "b",
+      "name": "Ankerkreis · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":3},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "kael_haltelinie_a",
+      "skillId": "kael_haltelinie",
+      "variant": "a",
+      "name": "Haltelinie · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":13},
+          {"type":"brace","amount":5}
+        ]
+      }
+    },
+    {
+      "id": "kael_haltelinie_b",
+      "skillId": "kael_haltelinie",
+      "variant": "b",
+      "name": "Haltelinie · Verfeinerung",
+      "text": "+3 Konter.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":10},
+          {"type":"brace","amount":8}
+        ]
+      }
+    },
+    {
+      "id": "nyra_nachtklinge_a",
+      "skillId": "nyra_nachtklinge",
+      "variant": "a",
+      "name": "Nachtklinge · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"keepMark":true,"killEnergy":1}
+        ]
+      }
+    },
+    {
+      "id": "nyra_nachtklinge_b",
+      "skillId": "nyra_nachtklinge",
+      "variant": "b",
+      "name": "Nachtklinge · Verfeinerung",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "nyra_tiefschnitt_a",
+      "skillId": "nyra_tiefschnitt",
+      "variant": "a",
+      "name": "Hetzschnitt · Meisterschaft",
+      "text": "7 Schaden, gegen Ziele bei höchstens einem Drittel LP zusätzlich 4.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true,"execute":4}
+        ]
+      }
+    },
+    {
+      "id": "nyra_tiefschnitt_b",
+      "skillId": "nyra_tiefschnitt",
+      "variant": "b",
+      "name": "Hetzschnitt · Verfeinerung",
+      "text": "Gegen Ziele bei höchstens einem Drittel LP zusätzlich 7 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"execute":7}
+        ]
+      }
+    },
+    {
+      "id": "nyra_windruf_a",
+      "skillId": "nyra_windruf",
+      "variant": "a",
+      "name": "Windruf · Meisterschaft",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "nyra_windruf_b",
+      "skillId": "nyra_windruf",
+      "variant": "b",
+      "name": "Windruf · Verfeinerung",
+      "text": "Neu: 2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":2,"direct":true},
+          {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "nyra_taeuschspur_a",
+      "skillId": "nyra_taeuschspur",
+      "variant": "a",
+      "name": "Täuschspur · Meisterschaft",
+      "text": "+2 gegen Angriffe · +1 gegen Flächen · Ohne Wunde und Störung.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":5,"sweepAmount":2,"stripRider":true},
+          {"type":"status","statusId":"marked","stacks":1}
+        ]
+      }
+    },
+    {
+      "id": "nyra_taeuschspur_b",
+      "skillId": "nyra_taeuschspur",
+      "variant": "b",
+      "name": "Täuschspur · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "nyra_rudelstoss_a",
+      "skillId": "nyra_rudelstoss",
+      "variant": "a",
+      "name": "Rudelstoß · Meisterschaft",
+      "text": "+3 Schaden durch Kette.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":8,"direct":true,"chain":8,"rupture":2}
+        ]
+      }
+    },
+    {
+      "id": "nyra_rudelstoss_b",
+      "skillId": "nyra_rudelstoss",
+      "variant": "b",
+      "name": "Rudelstoß · Verfeinerung",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":10,"direct":true,"chain":5,"rupture":2}
+        ]
+      }
+    },
+    {
+      "id": "nyra_kreuzwind_a",
+      "skillId": "nyra_kreuzwind",
+      "variant": "a",
+      "name": "Kreuzwind · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "nyra_kreuzwind_b",
+      "skillId": "nyra_kreuzwind",
+      "variant": "b",
+      "name": "Kreuzwind · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "veyr_phasenriss_a",
+      "skillId": "veyr_phasenriss",
+      "variant": "a",
+      "name": "Phasenriss · Meisterschaft",
+      "text": "+1 Schaden je Treffer.",
+      "patch": {
+        "effects": [
+          {"type":"foresee"},
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"damage","amount":3,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "veyr_phasenriss_b",
+      "skillId": "veyr_phasenriss",
+      "variant": "b",
+      "name": "Phasenriss · Verfeinerung",
+      "text": "+3 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"foresee"},
+          {"type":"damage","amount":2,"direct":true},
+          {"type":"damage","amount":2,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_hohlbild_a",
+      "skillId": "veyr_hohlbild",
+      "variant": "a",
+      "name": "Hohlbild · Meisterschaft",
+      "text": "+1 Schaden · +1 Schaden bei verletztem Ziel.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"chain":3},
+          {"type":"status","statusId":"marked","stacks":1}
+        ]
+      }
+    },
+    {
+      "id": "veyr_hohlbild_b",
+      "skillId": "veyr_hohlbild",
+      "variant": "b",
+      "name": "Hohlbild · Verfeinerung",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "veyr_stillezone_a",
+      "skillId": "veyr_stillezone",
+      "variant": "a",
+      "name": "Stillezone · Meisterschaft",
+      "text": "+2 gegen Angriffe · +1 gegen Flächen.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":5,"sweepAmount":4,"stripRider":true}
+        ]
+      }
+    },
+    {
+      "id": "veyr_stillezone_b",
+      "skillId": "veyr_stillezone",
+      "variant": "b",
+      "name": "Stillezone · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "veyr_abschirmung_a",
+      "skillId": "veyr_abschirmung",
+      "variant": "a",
+      "name": "Abschirmung · Meisterschaft",
+      "text": "+2 Block für den schwächsten Helden.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":2,"sweepAmount":1},
+          {"type":"block","amount":6,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_abschirmung_b",
+      "skillId": "veyr_abschirmung",
+      "variant": "b",
+      "name": "Abschirmung · Verfeinerung",
+      "text": "+2 gegen Angriffe · +1 gegen Flächen.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":4,"sweepAmount":2},
+          {"type":"block","amount":4,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_gedankenfalte_a",
+      "skillId": "veyr_gedankenfalte",
+      "variant": "a",
+      "name": "Gedankenfalte · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":9},
+          {"type":"reduceCooldown","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "veyr_gedankenfalte_b",
+      "skillId": "veyr_gedankenfalte",
+      "variant": "b",
+      "name": "Gedankenfalte · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "veyr_fernblick_a",
+      "skillId": "veyr_fernblick",
+      "variant": "a",
+      "name": "Fernblick · Meisterschaft",
+      "text": "+1 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+          {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "veyr_fernblick_b",
+      "skillId": "veyr_fernblick",
+      "variant": "b",
+      "name": "Fernblick · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "sera_trockenstoss_a",
+      "skillId": "sera_trockenstoss",
+      "variant": "a",
+      "name": "Trockenstoß · Meisterschaft",
+      "text": "+2 Block entfernt.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":5},
+          {"type":"damage","amount":3,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "sera_trockenstoss_b",
+      "skillId": "sera_trockenstoss",
+      "variant": "b",
+      "name": "Trockenstoß · Verfeinerung",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":3},
+          {"type":"damage","amount":5,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "sera_quellspiegel_a",
+      "skillId": "sera_quellspiegel",
+      "variant": "a",
+      "name": "Druckreserve · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":false},
+          {"type":"energy","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "sera_quellspiegel_b",
+      "skillId": "sera_quellspiegel",
+      "variant": "b",
+      "name": "Druckreserve · Verfeinerung",
+      "text": "Zweimal je Kampf einsetzbar.",
+      "patch": {
+        "maxUsesPerBattle": 2
+      }
+    },
+    {
+      "id": "sera_salzbad_a",
+      "skillId": "sera_salzbad",
+      "variant": "a",
+      "name": "Salzbad · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":6},
+          {"type":"cleanse","count":2}
+        ]
+      }
+    },
+    {
+      "id": "sera_salzbad_b",
+      "skillId": "sera_salzbad",
+      "variant": "b",
+      "name": "Salzbad · Verfeinerung",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "sera_ruhekreis_a",
+      "skillId": "sera_ruhekreis",
+      "variant": "a",
+      "name": "Ruhekreis · Meisterschaft",
+      "text": "+1 Block für alle.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "sera_ruhekreis_b",
+      "skillId": "sera_ruhekreis",
+      "variant": "b",
+      "name": "Ruhekreis · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "sera_warmverband_a",
+      "skillId": "sera_warmverband",
+      "variant": "a",
+      "name": "Wärmender Verband · Meisterschaft",
+      "text": "+2 Heilung.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":6},
+          {"type":"block","amount":2},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "sera_warmverband_b",
+      "skillId": "sera_warmverband",
+      "variant": "b",
+      "name": "Wärmender Verband · Verfeinerung",
+      "text": "+2 Block.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":4},
+          {"type":"block","amount":4},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "sera_kreislaufritual_a",
+      "skillId": "sera_kreislaufritual",
+      "variant": "a",
+      "name": "Kreislaufritual · Meisterschaft",
+      "text": "+3 Heilung.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":7},
+          {"type":"reduceCooldown","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "sera_kreislaufritual_b",
+      "skillId": "sera_kreislaufritual",
+      "variant": "b",
+      "name": "Kreislaufritual · Verfeinerung",
+      "text": "2× statt 1× je Kampf.",
+      "patch": {
+        "maxUsesPerBattle": 2
+      }
+    },
+    {
+      "id": "ilyan_fadenspeer_a",
+      "skillId": "ilyan_fadenspeer",
+      "variant": "a",
+      "name": "Fadenspeer · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_fadenspeer_b",
+      "skillId": "ilyan_fadenspeer",
+      "variant": "b",
+      "name": "Fadenspeer · Verfeinerung",
+      "text": "+3 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"block","amount":6,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schutzgewebe_a",
+      "skillId": "ilyan_schutzgewebe",
+      "variant": "a",
+      "name": "Schutzgewebe · Meisterschaft",
+      "text": "Bis zu 6 Block weitergeben, 6 Block sofort und 2 nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"transferBlock","amount":6},
+          {"type":"block","amount":6},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schutzgewebe_b",
+      "skillId": "ilyan_schutzgewebe",
+      "variant": "b",
+      "name": "Schutzgewebe · Verfeinerung",
+      "text": "Bis zu 4 Block weitergeben, 8 Block sofort und 2 nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"transferBlock","amount":4},
+          {"type":"block","amount":8},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_geflecht_a",
+      "skillId": "ilyan_geflecht",
+      "variant": "a",
+      "name": "Schichtgewebe · Meisterschaft",
+      "text": "Alle erhalten 4 Block, nächste Runde 2.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":4},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_geflecht_b",
+      "skillId": "ilyan_geflecht",
+      "variant": "b",
+      "name": "Schichtgewebe · Verfeinerung",
+      "text": "Alle erhalten 3 Block, nächste Runde 4.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":3},
+          {"type":"nextBlock","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_nadelwurf_a",
+      "skillId": "ilyan_nadelwurf",
+      "variant": "a",
+      "name": "Nadelwurf · Meisterschaft",
+      "text": "+1 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"block","amount":2,"to":"self"},
+          {"type":"block","amount":3,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_nadelwurf_b",
+      "skillId": "ilyan_nadelwurf",
+      "variant": "b",
+      "name": "Nadelwurf · Verfeinerung",
+      "text": "+2 Block für den Schwächsten.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"block","amount":2,"to":"self"},
+          {"type":"block","amount":5,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schildnadel_a",
+      "skillId": "ilyan_schildnadel",
+      "variant": "a",
+      "name": "Schildnadel · Meisterschaft",
+      "text": "+3 Block entfernt.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":5},
+          {"type":"damage","amount":4,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schildnadel_b",
+      "skillId": "ilyan_schildnadel",
+      "variant": "b",
+      "name": "Schildnadel · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":2},
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_rampenstich_a",
+      "skillId": "ilyan_rampenstich",
+      "variant": "a",
+      "name": "Rampenstich · Meisterschaft",
+      "text": "+3 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":12,"direct":true},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_rampenstich_b",
+      "skillId": "ilyan_rampenstich",
+      "variant": "b",
+      "name": "Rampenstich · Verfeinerung",
+      "text": "+3 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":9,"direct":true},
+          {"type":"block","amount":7,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_rueckenwand_a",
+      "skillId": "ilyan_rueckenwand",
+      "variant": "a",
+      "name": "Rückenwand · Meisterschaft",
+      "text": "+2 Block verschiebbar.",
+      "patch": {
+        "effects": [
+          {"type":"transferBlock","amount":8},
+          {"type":"block","amount":4},
+          {"type":"nextBlock","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_rueckenwand_b",
+      "skillId": "ilyan_rueckenwand",
+      "variant": "b",
+      "name": "Rückenwand · Verfeinerung",
+      "text": "+2 Block.",
+      "patch": {
+        "effects": [
+          {"type":"transferBlock","amount":6},
+          {"type":"block","amount":6},
+          {"type":"nextBlock","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schulterfaden_a",
+      "skillId": "ilyan_schulterfaden",
+      "variant": "a",
+      "name": "Schulterfaden · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"brace","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schulterfaden_b",
+      "skillId": "ilyan_schulterfaden",
+      "variant": "b",
+      "name": "Schulterfaden · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":5},
+          {"type":"brace","amount":2},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schutzfuge_a",
+      "skillId": "ilyan_schutzfuge",
+      "variant": "a",
+      "name": "Schutzfuge · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":14},
+          {"type":"brace","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_schutzfuge_b",
+      "skillId": "ilyan_schutzfuge",
+      "variant": "b",
+      "name": "Schutzfuge · Verfeinerung",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "ilyan_formation_a",
+      "skillId": "ilyan_formation",
+      "variant": "a",
+      "name": "Formation · Meisterschaft",
+      "text": "+3 Block beim Umlenken.",
+      "patch": {
+        "effects": [
+          {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":7}
+        ]
+      }
+    },
+    {
+      "id": "ilyan_formation_b",
+      "skillId": "ilyan_formation",
+      "variant": "b",
+      "name": "Formation · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":4},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzkeil_a",
+      "skillId": "rask_aetzkeil",
+      "variant": "a",
+      "name": "Ätzkeil · Meisterschaft",
+      "text": "Entfernt 5 Block, 4 Schaden und 2 Ätzung.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":5},
+          {"type":"damage","amount":4,"direct":false},
+          {"type":"corrode","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzkeil_b",
+      "skillId": "rask_aetzkeil",
+      "variant": "b",
+      "name": "Ätzkeil · Verfeinerung",
+      "text": "Entfernt 3 Block, 4 Schaden und 3 Ätzung.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":3},
+          {"type":"damage","amount":4,"direct":false},
+          {"type":"corrode","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzspur_a",
+      "skillId": "rask_aetzspur",
+      "variant": "a",
+      "name": "Ätzspur · Meisterschaft",
+      "text": "4 Schaden, Marke und 2 Ätzung.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":false},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"corrode","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzspur_b",
+      "skillId": "rask_aetzspur",
+      "variant": "b",
+      "name": "Ätzspur · Verfeinerung",
+      "text": "3 Schaden, Marke und 3 Ätzung.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":false},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"corrode","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "rask_schlacke_a",
+      "skillId": "rask_schlacke",
+      "variant": "a",
+      "name": "Schlackefächer · Meisterschaft",
+      "text": "4 Schaden und 1 Ätzung an allen.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":false,"to":"all-enemies"},
+          {"type":"corrode","amount":1,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "rask_schlacke_b",
+      "skillId": "rask_schlacke",
+      "variant": "b",
+      "name": "Schlackefächer · Verfeinerung",
+      "text": "3 Schaden und 2 Ätzung an allen.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":false,"to":"all-enemies"},
+          {"type":"corrode","amount":2,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "rask_rostmeissel_a",
+      "skillId": "rask_rostmeissel",
+      "variant": "a",
+      "name": "Rostmeißel · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":1},
+          {"type":"damage","amount":5,"direct":false,"pierceBlock":true}
+        ]
+      }
+    },
+    {
+      "id": "rask_rostmeissel_b",
+      "skillId": "rask_rostmeissel",
+      "variant": "b",
+      "name": "Rostmeißel · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":1},
+          {"type":"damage","amount":3,"direct":false,"pierceBlock":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "rask_nietenstoss_a",
+      "skillId": "rask_nietenstoss",
+      "variant": "a",
+      "name": "Nietenstoß · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true,"rupture":3}
+        ]
+      }
+    },
+    {
+      "id": "rask_nietenstoss_b",
+      "skillId": "rask_nietenstoss",
+      "variant": "b",
+      "name": "Nietenstoß · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"rupture":3},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "rask_trennschlag_a",
+      "skillId": "rask_trennschlag",
+      "variant": "a",
+      "name": "Trennschlag · Meisterschaft",
+      "text": "+3 Block entfernt.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":7},
+          {"type":"damage","amount":8,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "rask_trennschlag_b",
+      "skillId": "rask_trennschlag",
+      "variant": "b",
+      "name": "Trennschlag · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":4},
+          {"type":"damage","amount":8,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "rask_rostrand_a",
+      "skillId": "rask_rostrand",
+      "variant": "a",
+      "name": "Rostrand · Meisterschaft",
+      "text": "+3 Block entfernt.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":5},
+          {"type":"status","statusId":"marked","stacks":1}
+        ]
+      }
+    },
+    {
+      "id": "rask_rostrand_b",
+      "skillId": "rask_rostrand",
+      "variant": "b",
+      "name": "Rostrand · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":2},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "rask_nachdruck_a",
+      "skillId": "rask_nachdruck",
+      "variant": "a",
+      "name": "Nachdruck · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":false,"chain":2},
+          {"type":"status","statusId":"marked","stacks":1}
+        ]
+      }
+    },
+    {
+      "id": "rask_nachdruck_b",
+      "skillId": "rask_nachdruck",
+      "variant": "b",
+      "name": "Nachdruck · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":false,"chain":2},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzregen_a",
+      "skillId": "rask_aetzregen",
+      "variant": "a",
+      "name": "Ätzregen · Meisterschaft",
+      "text": "3 Schaden und 3 Ätzung an allen.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":false,"to":"all-enemies"},
+          {"type":"corrode","amount":3,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "rask_aetzregen_b",
+      "skillId": "rask_aetzregen",
+      "variant": "b",
+      "name": "Ätzregen · Verfeinerung",
+      "text": "Nur 2 Runden Pause.",
+      "patch": {
+        "cooldown": 2
+      }
+    },
+    {
+      "id": "rask_schmelzkern_a",
+      "skillId": "rask_schmelzkern",
+      "variant": "a",
+      "name": "Schmelzkern · Meisterschaft",
+      "text": "+3 Block entfernt.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":12},
+          {"type":"damage","amount":5,"direct":false}
+        ]
+      }
+    },
+    {
+      "id": "rask_schmelzkern_b",
+      "skillId": "rask_schmelzkern",
+      "variant": "b",
+      "name": "Schmelzkern · Verfeinerung",
+      "text": "+2 indirekter Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":9},
+          {"type":"damage","amount":7,"direct":false}
+        ]
+      }
+    },
+    {
+      "id": "talia_dorn_a",
+      "skillId": "talia_dorn",
+      "variant": "a",
+      "name": "Dornwurf · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "talia_dorn_b",
+      "skillId": "talia_dorn",
+      "variant": "b",
+      "name": "Dornwurf · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "talia_wurzelmantel_a",
+      "skillId": "talia_wurzelmantel",
+      "variant": "a",
+      "name": "Wurzelmantel · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"nextBlock","amount":3},
+          {"type":"block","amount":2,"to":"self"},
+          {"type":"seedHeal","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "talia_wurzelmantel_b",
+      "skillId": "talia_wurzelmantel",
+      "variant": "b",
+      "name": "Wurzelmantel · Verfeinerung",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "talia_heilkranz_a",
+      "skillId": "talia_heilkranz",
+      "variant": "a",
+      "name": "Heilkranz · Meisterschaft",
+      "text": "8 LP sofort (+2 bei Zustand), 5 nächste Runde, reinigt. Übrige Lebende nächste Runde je 2 LP.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":8,"afflicted":2},
+          {"type":"renew","amount":5},
+          {"type":"cleanse","count":1},
+          {"type":"groupBloom","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "talia_heilkranz_b",
+      "skillId": "talia_heilkranz",
+      "variant": "b",
+      "name": "Heilkranz · Verfeinerung",
+      "text": "5 LP sofort (+2 bei Zustand), 8 nächste Runde, reinigt. Übrige Lebende nächste Runde je 2 LP.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":5,"afflicted":2},
+          {"type":"renew","amount":8},
+          {"type":"cleanse","count":1},
+          {"type":"groupBloom","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "talia_dornfaden_a",
+      "skillId": "talia_dornfaden",
+      "variant": "a",
+      "name": "Dornfaden · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"block","amount":2,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "talia_dornfaden_b",
+      "skillId": "talia_dornfaden",
+      "variant": "b",
+      "name": "Dornfaden · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"block","amount":2,"to":"lowest-ally"},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "talia_samenwind_a",
+      "skillId": "talia_samenwind",
+      "variant": "a",
+      "name": "Samenwind · Meisterschaft",
+      "text": "+1 Schaden an allen.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":2,"direct":false,"to":"all-enemies"},
+          {"type":"status","statusId":"marked","stacks":1,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "talia_samenwind_b",
+      "skillId": "talia_samenwind",
+      "variant": "b",
+      "name": "Samenwind · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "talia_pollenzeichen_a",
+      "skillId": "talia_pollenzeichen",
+      "variant": "a",
+      "name": "Pollenzeichen · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":false},
+          {"type":"status","statusId":"marked","stacks":1}
+        ]
+      }
+    },
+    {
+      "id": "talia_pollenzeichen_b",
+      "skillId": "talia_pollenzeichen",
+      "variant": "b",
+      "name": "Pollenzeichen · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":2,"direct":false},
+          {"type":"status","statusId":"marked","stacks":1},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "talia_schutzsalbe_a",
+      "skillId": "talia_schutzsalbe",
+      "variant": "a",
+      "name": "Schutzsalbe · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"cleanse","count":1},
+          {"type":"seedHeal","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "talia_schutzsalbe_b",
+      "skillId": "talia_schutzsalbe",
+      "variant": "b",
+      "name": "Schutzsalbe · Verfeinerung",
+      "text": "Jede Runde bereit.",
+      "patch": {
+        "cooldown": 0
+      }
+    },
+    {
+      "id": "talia_nebelblatt_a",
+      "skillId": "talia_nebelblatt",
+      "variant": "a",
+      "name": "Nebelblatt · Meisterschaft",
+      "text": "+1 Block für alle.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "talia_nebelblatt_b",
+      "skillId": "talia_nebelblatt",
+      "variant": "b",
+      "name": "Nebelblatt · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "talia_balsam_a",
+      "skillId": "talia_balsam",
+      "variant": "a",
+      "name": "Keimbalsam · Meisterschaft",
+      "text": "5 LP sofort (+1 bei Zustand), 3 nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":5,"afflicted":1},
+          {"type":"renew","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "talia_balsam_b",
+      "skillId": "talia_balsam",
+      "variant": "b",
+      "name": "Keimbalsam · Verfeinerung",
+      "text": "3 LP sofort (+1 bei Zustand), 5 nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"heal","amount":3,"afflicted":1},
+          {"type":"renew","amount":5}
+        ]
+      }
+    },
+    {
+      "id": "talia_wurzeltrank_a",
+      "skillId": "talia_wurzeltrank",
+      "variant": "a",
+      "name": "Wurzeltrank · Meisterschaft",
+      "text": "7 Block und 8 LP nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":7},
+          {"type":"renew","amount":8}
+        ]
+      }
+    },
+    {
+      "id": "talia_wurzeltrank_b",
+      "skillId": "talia_wurzeltrank",
+      "variant": "b",
+      "name": "Wurzeltrank · Verfeinerung",
+      "text": "4 Block und 11 LP nächste Runde.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":4},
+          {"type":"renew","amount":11}
+        ]
+      }
+    },
+    {
+      "id": "zahir_eidklinge_a",
+      "skillId": "zahir_eidklinge",
+      "variant": "a",
+      "name": "Eidklinge · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true,"chain":3}
+        ]
+      }
+    },
+    {
+      "id": "zahir_eidklinge_b",
+      "skillId": "zahir_eidklinge",
+      "variant": "b",
+      "name": "Eidklinge · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"chain":3},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "zahir_gegenbefehl_a",
+      "skillId": "zahir_gegenbefehl",
+      "variant": "a",
+      "name": "Kampfbefehl · Meisterschaft",
+      "text": "Nächster direkter Treffer +9, dazu 4 Block. Zuerst bis 5 vorhandenen Block vom stärksten anderen Schild verschieben (optional).",
+      "patch": {
+        "effects": [
+          {"type":"routeBlock","amount":5},
+          {"type":"rally","amount":9},
+          {"type":"block","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "zahir_gegenbefehl_b",
+      "skillId": "zahir_gegenbefehl",
+      "variant": "b",
+      "name": "Kampfbefehl · Verfeinerung",
+      "text": "Nächster direkter Treffer +6, dazu 7 Block. Zuerst bis 5 vorhandenen Block vom stärksten anderen Schild verschieben (optional).",
+      "patch": {
+        "effects": [
+          {"type":"routeBlock","amount":5},
+          {"type":"rally","amount":6},
+          {"type":"block","amount":7}
+        ]
+      }
+    },
+    {
+      "id": "zahir_taktgeber_a",
+      "skillId": "zahir_taktgeber",
+      "variant": "a",
+      "name": "Taktgeber · Meisterschaft",
+      "text": "+3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"reduceCooldown","amount":1},
+          {"type":"rally","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "zahir_taktgeber_b",
+      "skillId": "zahir_taktgeber",
+      "variant": "b",
+      "name": "Taktgeber · Verfeinerung",
+      "text": "−1 Runde Pause.",
+      "patch": {
+        "cooldown": 1
+      }
+    },
+    {
+      "id": "zahir_siegelstoss_a",
+      "skillId": "zahir_siegelstoss",
+      "variant": "a",
+      "name": "Siegelstoß · Meisterschaft",
+      "text": "+2 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":2,"sweepAmount":1},
+          {"type":"damage","amount":6,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "zahir_siegelstoss_b",
+      "skillId": "zahir_siegelstoss",
+      "variant": "b",
+      "name": "Siegelstoß · Verfeinerung",
+      "text": "Angriff −4, Fläche −2.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":4,"sweepAmount":2},
+          {"type":"damage","amount":4,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "zahir_urteil_a",
+      "skillId": "zahir_urteil",
+      "variant": "a",
+      "name": "Urteil · Meisterschaft",
+      "text": "+3 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":12,"direct":true,"rupture":2},
+          {"type":"block","amount":2,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "zahir_urteil_b",
+      "skillId": "zahir_urteil",
+      "variant": "b",
+      "name": "Urteil · Verfeinerung",
+      "text": "+3 eigener Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":9,"direct":true,"rupture":2},
+          {"type":"block","amount":5,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "zahir_kollektivschlag_a",
+      "skillId": "zahir_kollektivschlag",
+      "variant": "a",
+      "name": "Kollektivschlag · Meisterschaft",
+      "text": "+1 Schaden.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"to":"all-enemies","chain":2}
+        ]
+      }
+    },
+    {
+      "id": "zahir_kollektivschlag_b",
+      "skillId": "zahir_kollektivschlag",
+      "variant": "b",
+      "name": "Kollektivschlag · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"to":"all-enemies","chain":2},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "zahir_widerruf_a",
+      "skillId": "zahir_widerruf",
+      "variant": "a",
+      "name": "Widerruf · Meisterschaft",
+      "text": "+2 gegen Angriffe · +1 gegen Flächen.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":9,"sweepAmount":5,"stripRider":true}
+        ]
+      }
+    },
+    {
+      "id": "zahir_widerruf_b",
+      "skillId": "zahir_widerruf",
+      "variant": "b",
+      "name": "Widerruf · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"reduceIntentDamage","amount":7,"sweepAmount":4,"stripRider":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "zahir_keilruf_a",
+      "skillId": "zahir_keilruf",
+      "variant": "a",
+      "name": "Keilruf · Meisterschaft",
+      "text": "Nächster direkter Treffer des Ziels +6, 2 Block.",
+      "patch": {
+        "effects": [
+          {"type":"rally","amount":6},
+          {"type":"block","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "zahir_keilruf_b",
+      "skillId": "zahir_keilruf",
+      "variant": "b",
+      "name": "Keilruf · Verfeinerung",
+      "text": "Nächster direkter Treffer +4, dazu 3 Block, 2 Block.",
+      "patch": {
+        "effects": [
+          {"type":"rally","amount":4},
+          {"type":"block","amount":3},
+          {"type":"block","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "zahir_schwurwende_a",
+      "skillId": "zahir_schwurwende",
+      "variant": "a",
+      "name": "Schwurwende · Meisterschaft",
+      "text": "+3 Block beim Umlenken.",
+      "patch": {
+        "effects": [
+          {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":6}
+        ]
+      }
+    },
+    {
+      "id": "zahir_schwurwende_b",
+      "skillId": "zahir_schwurwende",
+      "variant": "b",
+      "name": "Schwurwende · Verfeinerung",
+      "text": "Neu: Selbst 3 Block.",
+      "patch": {
+        "effects": [
+          {"type":"redirectIntent","targetRule":"living-ally-with-highest-block-tie-lowest-slot","blockBonus":3},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "zahir_spiegelurteil_a",
+      "skillId": "zahir_spiegelurteil",
+      "variant": "a",
+      "name": "Schlachtruf · Meisterschaft",
+      "text": "Kostet nur 1 Energie.",
+      "patch": {
+        "cost": 1
+      }
+    },
+    {
+      "id": "zahir_spiegelurteil_b",
+      "skillId": "zahir_spiegelurteil",
+      "variant": "b",
+      "name": "Schlachtruf · Verfeinerung",
+      "text": "Nächster direkter Treffer +9, Pausen −1.",
+      "patch": {
+        "effects": [
+          {"type":"rally","amount":9},
+          {"type":"reduceCooldown","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "orven_kern_a",
+      "skillId": "orven_kern",
+      "variant": "a",
+      "name": "Panzerkern · A",
+      "text": "15 Block",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":15}
+        ]
+      }
+    },
+    {
+      "id": "orven_kern_b",
+      "skillId": "orven_kern",
+      "variant": "b",
+      "name": "Panzerkern · B",
+      "text": "11 Block · 4 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":11},
+          {"type":"nextBlock","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "orven_arm_a",
+      "skillId": "orven_arm",
+      "variant": "a",
+      "name": "Fangarm · A",
+      "text": "8 Eigenblock · 1 Treffer abfangen",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8,"to":"self"},
+          {"type":"intercept","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "orven_arm_b",
+      "skillId": "orven_arm",
+      "variant": "b",
+      "name": "Fangarm · B",
+      "text": "4 Eigenblock · 1 Treffer abfangen · 4 Block",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":4,"to":"self"},
+          {"type":"intercept","amount":1},
+          {"type":"block","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "orven_rad_a",
+      "skillId": "orven_rad",
+      "variant": "a",
+      "name": "Schwungrad · A",
+      "text": "13 Schaden · 5 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":13,"direct":true},
+          {"type":"block","amount":5,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "orven_rad_b",
+      "skillId": "orven_rad",
+      "variant": "b",
+      "name": "Schwungrad · B",
+      "text": "9 Schaden · 9 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":9,"direct":true},
+          {"type":"block","amount":9,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "orven_platte_a",
+      "skillId": "orven_platte",
+      "variant": "a",
+      "name": "Verbundplatte · A",
+      "text": "23 Block · 5 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":23},
+          {"type":"nextBlock","amount":5}
+        ]
+      }
+    },
+    {
+      "id": "orven_platte_b",
+      "skillId": "orven_platte",
+      "variant": "b",
+      "name": "Verbundplatte · B",
+      "text": "17 Block · 10 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":17},
+          {"type":"nextBlock","amount":10}
+        ]
+      }
+    },
+    {
+      "id": "orven_feder_a",
+      "skillId": "orven_feder",
+      "variant": "a",
+      "name": "Stahlfeder · A",
+      "text": "10 Block · 5 Konter",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":10},
+          {"type":"brace","amount":5}
+        ]
+      }
+    },
+    {
+      "id": "orven_feder_b",
+      "skillId": "orven_feder",
+      "variant": "b",
+      "name": "Stahlfeder · B",
+      "text": "7 Block · 9 Konter",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":7},
+          {"type":"brace","amount":9}
+        ]
+      }
+    },
+    {
+      "id": "orven_schub_a",
+      "skillId": "orven_schub",
+      "variant": "a",
+      "name": "Druckschub · A",
+      "text": "12 Block · 6 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":12},
+          {"type":"nextBlock","amount":6}
+        ]
+      }
+    },
+    {
+      "id": "orven_schub_b",
+      "skillId": "orven_schub",
+      "variant": "b",
+      "name": "Druckschub · B",
+      "text": "8 Block · 10 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"nextBlock","amount":10}
+        ]
+      }
+    },
+    {
+      "id": "orven_buegel_a",
+      "skillId": "orven_buegel",
+      "variant": "a",
+      "name": "Haltebügel · A",
+      "text": "9 Block · 9 Eigenblock · 1 Treffer abfangen",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":9},
+          {"type":"block","amount":9,"to":"self"},
+          {"type":"intercept","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "orven_buegel_b",
+      "skillId": "orven_buegel",
+      "variant": "b",
+      "name": "Haltebügel · B",
+      "text": "5 Block · 14 Eigenblock · 1 Treffer abfangen",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":5},
+          {"type":"block","amount":14,"to":"self"},
+          {"type":"intercept","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "orven_kran_a",
+      "skillId": "orven_kran",
+      "variant": "a",
+      "name": "Notkran · A",
+      "text": "15 Eigenblock · 1 Treffer abfangen",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":15,"to":"self"},
+          {"type":"intercept","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "orven_kran_b",
+      "skillId": "orven_kran",
+      "variant": "b",
+      "name": "Notkran · B",
+      "text": "10 Eigenblock · 1 Treffer abfangen · 5 Block",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":10,"to":"self"},
+          {"type":"intercept","amount":1},
+          {"type":"block","amount":5}
+        ]
+      }
+    },
+    {
+      "id": "orven_kolben_a",
+      "skillId": "orven_kolben",
+      "variant": "a",
+      "name": "Presskolben · A",
+      "text": "7 Schaden · 3 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "orven_kolben_b",
+      "skillId": "orven_kolben",
+      "variant": "b",
+      "name": "Presskolben · B",
+      "text": "4 Schaden · 7 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"block","amount":7,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "orven_hammer_a",
+      "skillId": "orven_hammer",
+      "variant": "a",
+      "name": "Fallhammer · A",
+      "text": "21 Schaden · 8 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":21,"direct":true},
+          {"type":"block","amount":8,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "orven_hammer_b",
+      "skillId": "orven_hammer",
+      "variant": "b",
+      "name": "Fallhammer · B",
+      "text": "16 Schaden · 14 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":16,"direct":true},
+          {"type":"block","amount":14,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_salve_a",
+      "skillId": "jarek_salve",
+      "variant": "a",
+      "name": "Doppelsichel · A",
+      "text": "5 Schaden · 4 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"damage","amount":4,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "jarek_salve_b",
+      "skillId": "jarek_salve",
+      "variant": "b",
+      "name": "Doppelsichel · B",
+      "text": "3 Schaden · 3 Schaden · 4 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_streu_a",
+      "skillId": "jarek_streu",
+      "variant": "a",
+      "name": "Sichelbogen · A",
+      "text": "8 Flächenschaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":8,"direct":true,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_streu_b",
+      "skillId": "jarek_streu",
+      "variant": "b",
+      "name": "Sichelbogen · B",
+      "text": "6 Flächenschaden · 5 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"to":"all-enemies"},
+          {"type":"block","amount":5,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_voll_a",
+      "skillId": "jarek_voll",
+      "variant": "a",
+      "name": "Vollzug · A",
+      "text": "28 Schaden · 3 LP Einsatz",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":28,"direct":true},
+          {"type":"recoil","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "jarek_voll_b",
+      "skillId": "jarek_voll",
+      "variant": "b",
+      "name": "Vollzug · B",
+      "text": "22 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":22,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "jarek_stich_a",
+      "skillId": "jarek_stich",
+      "variant": "a",
+      "name": "Spitzenstoß · A",
+      "text": "10 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":10,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "jarek_stich_b",
+      "skillId": "jarek_stich",
+      "variant": "b",
+      "name": "Spitzenstoß · B",
+      "text": "7 Schaden · 3 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_serie_a",
+      "skillId": "jarek_serie",
+      "variant": "a",
+      "name": "Dreierserie · A",
+      "text": "6 Schaden · 6 Schaden · 5 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true},
+          {"type":"damage","amount":6,"direct":true},
+          {"type":"damage","amount":5,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "jarek_serie_b",
+      "skillId": "jarek_serie",
+      "variant": "b",
+      "name": "Dreierserie · B",
+      "text": "4 Schaden · 4 Schaden · 5 Schaden · 5 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"block","amount":5,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_lauf_a",
+      "skillId": "jarek_lauf",
+      "variant": "a",
+      "name": "Laufschnitt · A",
+      "text": "8 Schaden · 3 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":8,"direct":true},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_lauf_b",
+      "skillId": "jarek_lauf",
+      "variant": "b",
+      "name": "Laufschnitt · B",
+      "text": "5 Schaden · 7 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"block","amount":7,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_sturm_a",
+      "skillId": "jarek_sturm",
+      "variant": "a",
+      "name": "Sturmreihe · A",
+      "text": "12 Flächenschaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":12,"direct":true,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_sturm_b",
+      "skillId": "jarek_sturm",
+      "variant": "b",
+      "name": "Sturmreihe · B",
+      "text": "9 Flächenschaden · 6 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":9,"direct":true,"to":"all-enemies"},
+          {"type":"block","amount":6,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_breit_a",
+      "skillId": "jarek_breit",
+      "variant": "a",
+      "name": "Doppelbogen · A",
+      "text": "5 Flächenschaden · 5 Flächenschaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true,"to":"all-enemies"},
+          {"type":"damage","amount":5,"direct":true,"to":"all-enemies"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_breit_b",
+      "skillId": "jarek_breit",
+      "variant": "b",
+      "name": "Doppelbogen · B",
+      "text": "4 Flächenschaden · 4 Flächenschaden · 6 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+          {"type":"block","amount":6,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_duell_a",
+      "skillId": "jarek_duell",
+      "variant": "a",
+      "name": "Duell · A",
+      "text": "17 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":17,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "jarek_duell_b",
+      "skillId": "jarek_duell",
+      "variant": "b",
+      "name": "Duell · B",
+      "text": "13 Schaden · 5 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":13,"direct":true},
+          {"type":"block","amount":5,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "jarek_ende_a",
+      "skillId": "jarek_ende",
+      "variant": "a",
+      "name": "Schlusspunkt · A",
+      "text": "37 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":37,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "jarek_ende_b",
+      "skillId": "jarek_ende",
+      "variant": "b",
+      "name": "Schlusspunkt · B",
+      "text": "30 Schaden · 9 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":30,"direct":true},
+          {"type":"block","amount":9,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_rudel_a",
+      "skillId": "miren_rudel",
+      "variant": "a",
+      "name": "Rudelbiss · A",
+      "text": "7 Schaden · 2 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"drain","amount":2,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_rudel_b",
+      "skillId": "miren_rudel",
+      "variant": "b",
+      "name": "Rudelbiss · B",
+      "text": "4 Schaden · 4 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"drain","amount":4,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_haut_a",
+      "skillId": "miren_haut",
+      "variant": "a",
+      "name": "Häutung · A",
+      "text": "6 Schaden · 3 Entzug (selbst) · 4 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true},
+          {"type":"drain","amount":3,"recipient":"self"},
+          {"type":"block","amount":4,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_haut_b",
+      "skillId": "miren_haut",
+      "variant": "b",
+      "name": "Häutung · B",
+      "text": "3 Schaden · 3 Entzug (selbst) · 8 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"drain","amount":3,"recipient":"self"},
+          {"type":"block","amount":8,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_nacht_a",
+      "skillId": "miren_nacht",
+      "variant": "a",
+      "name": "Nachtjagd · A",
+      "text": "13 Schaden · 5 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":13,"direct":true},
+          {"type":"drain","amount":5,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_nacht_b",
+      "skillId": "miren_nacht",
+      "variant": "b",
+      "name": "Nachtjagd · B",
+      "text": "9 Schaden · 5 Entzug (Schwächster) · 5 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":9,"direct":true},
+          {"type":"drain","amount":5,"recipient":"lowest"},
+          {"type":"block","amount":5,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "miren_eigen_a",
+      "skillId": "miren_eigen",
+      "variant": "a",
+      "name": "Eigenjagd · A",
+      "text": "8 Schaden · 2 Entzug (selbst)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":8,"direct":true},
+          {"type":"drain","amount":2,"recipient":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_eigen_b",
+      "skillId": "miren_eigen",
+      "variant": "b",
+      "name": "Eigenjagd · B",
+      "text": "5 Schaden · 4 Entzug (selbst)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"drain","amount":4,"recipient":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_riss_a",
+      "skillId": "miren_riss",
+      "variant": "a",
+      "name": "Risszahn · A",
+      "text": "6 Blockabbau · 5 Schaden · 2 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":6},
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"drain","amount":2,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_riss_b",
+      "skillId": "miren_riss",
+      "variant": "b",
+      "name": "Risszahn · B",
+      "text": "3 Blockabbau · 3 Schaden · 3 Entzug (Schwächster) · 3 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":3},
+          {"type":"damage","amount":3,"direct":true},
+          {"type":"drain","amount":3,"recipient":"lowest"},
+          {"type":"block","amount":3,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "miren_jagd_a",
+      "skillId": "miren_jagd",
+      "variant": "a",
+      "name": "Hetzjagd · A",
+      "text": "14 Schaden · 3 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":14,"direct":true},
+          {"type":"drain","amount":3,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_jagd_b",
+      "skillId": "miren_jagd",
+      "variant": "b",
+      "name": "Hetzjagd · B",
+      "text": "10 Schaden · 5 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":10,"direct":true},
+          {"type":"drain","amount":5,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_schleier_a",
+      "skillId": "miren_schleier",
+      "variant": "a",
+      "name": "Fellschirm · A",
+      "text": "9 Block · 2 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":9},
+          {"type":"block","amount":2,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_schleier_b",
+      "skillId": "miren_schleier",
+      "variant": "b",
+      "name": "Fellschirm · B",
+      "text": "5 Block · 6 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":5},
+          {"type":"block","amount":6,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_puls_a",
+      "skillId": "miren_puls",
+      "variant": "a",
+      "name": "Pulssprung · A",
+      "text": "11 Schaden · 4 Entzug (selbst) · 6 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":11,"direct":true},
+          {"type":"drain","amount":4,"recipient":"self"},
+          {"type":"block","amount":6,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "miren_puls_b",
+      "skillId": "miren_puls",
+      "variant": "b",
+      "name": "Pulssprung · B",
+      "text": "7 Schaden · 4 Entzug (selbst) · 10 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"drain","amount":4,"recipient":"self"},
+          {"type":"block","amount":10,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "miren_splitter_a",
+      "skillId": "miren_splitter",
+      "variant": "a",
+      "name": "Splitterzahn · A",
+      "text": "6 Flächenschaden · 4 Entzug (Schwächster)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"to":"all-enemies"},
+          {"type":"drain","amount":4,"recipient":"lowest"}
+        ]
+      }
+    },
+    {
+      "id": "miren_splitter_b",
+      "skillId": "miren_splitter",
+      "variant": "b",
+      "name": "Splitterzahn · B",
+      "text": "4 Flächenschaden · 5 Entzug (Schwächster) · 3 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+          {"type":"drain","amount":5,"recipient":"lowest"},
+          {"type":"block","amount":3,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "miren_zange_a",
+      "skillId": "miren_zange",
+      "variant": "a",
+      "name": "Doppelzahn · A",
+      "text": "7 Schaden · 7 Schaden · 4 Entzug (selbst)",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"drain","amount":4,"recipient":"self"}
+        ]
+      }
+    },
+    {
+      "id": "miren_zange_b",
+      "skillId": "miren_zange",
+      "variant": "b",
+      "name": "Doppelzahn · B",
+      "text": "5 Schaden · 5 Schaden · 5 Entzug (selbst) · 3 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"damage","amount":5,"direct":true},
+          {"type":"drain","amount":5,"recipient":"self"},
+          {"type":"block","amount":3,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "neris_kond_a",
+      "skillId": "neris_kond",
+      "variant": "a",
+      "name": "Kondensator · A",
+      "text": "8 Block · 1 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"bankEnergy","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "neris_kond_b",
+      "skillId": "neris_kond",
+      "variant": "b",
+      "name": "Kondensator · B",
+      "text": "4 Block · 2 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":4},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_druck_a",
+      "skillId": "neris_druck",
+      "variant": "a",
+      "name": "Druckstrahl · A",
+      "text": "7 Schaden · 2 Bonuswasser bei Sieg",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":7,"direct":true},
+          {"type":"salvage","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_druck_b",
+      "skillId": "neris_druck",
+      "variant": "b",
+      "name": "Druckstrahl · B",
+      "text": "4 Schaden · 3 Bonuswasser bei Sieg · 2 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"salvage","amount":3},
+          {"type":"block","amount":2,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "neris_ventil_a",
+      "skillId": "neris_ventil",
+      "variant": "a",
+      "name": "Ventilstoß · A",
+      "text": "12 Schaden · 1 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":12,"direct":true},
+          {"type":"bankEnergy","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "neris_ventil_b",
+      "skillId": "neris_ventil",
+      "variant": "b",
+      "name": "Ventilstoß · B",
+      "text": "8 Schaden · 2 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":8,"direct":true},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_zelle_a",
+      "skillId": "neris_zelle",
+      "variant": "a",
+      "name": "Pufferzelle · A",
+      "text": "13 Block · 2 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":13},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_zelle_b",
+      "skillId": "neris_zelle",
+      "variant": "b",
+      "name": "Pufferzelle · B",
+      "text": "8 Block · 2 Energie speichern · 4 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":8},
+          {"type":"bankEnergy","amount":2},
+          {"type":"nextBlock","amount":4}
+        ]
+      }
+    },
+    {
+      "id": "neris_kuehl_a",
+      "skillId": "neris_kuehl",
+      "variant": "a",
+      "name": "Kühlleitung · A",
+      "text": "9 Block · 2 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":9},
+          {"type":"nextBlock","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_kuehl_b",
+      "skillId": "neris_kuehl",
+      "variant": "b",
+      "name": "Kühlleitung · B",
+      "text": "5 Block · 5 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":5},
+          {"type":"nextBlock","amount":5}
+        ]
+      }
+    },
+    {
+      "id": "neris_spule_a",
+      "skillId": "neris_spule",
+      "variant": "a",
+      "name": "Feldspule · A",
+      "text": "8 Befehl · 1 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"rally","amount":8},
+          {"type":"bankEnergy","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "neris_spule_b",
+      "skillId": "neris_spule",
+      "variant": "b",
+      "name": "Feldspule · B",
+      "text": "4 Befehl · 2 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"rally","amount":4},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_nebel_a",
+      "skillId": "neris_nebel",
+      "variant": "a",
+      "name": "Sprühnebel · A",
+      "text": "6 Flächenschaden · 3 Bonuswasser bei Sieg",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"to":"all-enemies"},
+          {"type":"salvage","amount":3}
+        ]
+      }
+    },
+    {
+      "id": "neris_nebel_b",
+      "skillId": "neris_nebel",
+      "variant": "b",
+      "name": "Sprühnebel · B",
+      "text": "4 Flächenschaden · 3 Bonuswasser bei Sieg · 5 Eigenblock",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+          {"type":"salvage","amount":3},
+          {"type":"block","amount":5,"to":"self"}
+        ]
+      }
+    },
+    {
+      "id": "neris_schnitt_a",
+      "skillId": "neris_schnitt",
+      "variant": "a",
+      "name": "Wasserschnitt · A",
+      "text": "8 Blockabbau · 5 Schaden",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":8},
+          {"type":"damage","amount":5,"direct":true}
+        ]
+      }
+    },
+    {
+      "id": "neris_schnitt_b",
+      "skillId": "neris_schnitt",
+      "variant": "b",
+      "name": "Wasserschnitt · B",
+      "text": "4 Blockabbau · 4 Schaden · 4 Block für Schwächsten",
+      "patch": {
+        "effects": [
+          {"type":"removeBlock","amount":4},
+          {"type":"damage","amount":4,"direct":true},
+          {"type":"block","amount":4,"to":"lowest-ally"}
+        ]
+      }
+    },
+    {
+      "id": "neris_flut_a",
+      "skillId": "neris_flut",
+      "variant": "a",
+      "name": "Flutventil · A",
+      "text": "6 Flächenschaden · 1 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":6,"direct":true,"to":"all-enemies"},
+          {"type":"bankEnergy","amount":1}
+        ]
+      }
+    },
+    {
+      "id": "neris_flut_b",
+      "skillId": "neris_flut",
+      "variant": "b",
+      "name": "Flutventil · B",
+      "text": "4 Flächenschaden · 2 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"damage","amount":4,"direct":true,"to":"all-enemies"},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_pumpe_a",
+      "skillId": "neris_pumpe",
+      "variant": "a",
+      "name": "Handpumpe · A",
+      "text": "7 Block · 2 Energie speichern",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":7},
+          {"type":"bankEnergy","amount":2}
+        ]
+      }
+    },
+    {
+      "id": "neris_pumpe_b",
+      "skillId": "neris_pumpe",
+      "variant": "b",
+      "name": "Handpumpe · B",
+      "text": "3 Block · 2 Energie speichern · 4 Folgeblock",
+      "patch": {
+        "effects": [
+          {"type":"block","amount":3},
+          {"type":"bankEnergy","amount":2},
+          {"type":"nextBlock","amount":4}
+        ]
+      }
+    }
+  ],
+  "schema": "p27.roles.1",
+  "art": {"branch":"james/p27-new-hero-art","commit":"1e8037102eb391d881e06030085d08362d2aef96","manifest":"design-assets/p27-james-heroes/manifest.json"},
+  "base": "16130eeed2334d24dae97bbcff0dca58734607d7",
+  "teamSize": 4,
+  "teamEnergyPerRound": 4,
+  "limits": {
+    "drainPerAction": 5,
+    "drainPerBattle": 14,
+    "salvagePerBattle": 3,
+    "salvagePerWorld": 9,
+    "bank": 2,
+    "refundPerAction": 2,
+    "comboPause": 2,
+    "reflectCost": 4
+  }
+}
