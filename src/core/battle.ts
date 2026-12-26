@@ -183,7 +183,8 @@ export function legalTargets(s: BattleState, skillId: string): string[] {
     case 'enemy-with-direct-attack-intent':
       return alive(s.enemies).filter((e) => e.intent?.kind === 'attack' || e.intent?.kind === 'sweep').map((e) => e.uid);
     case 'enemy-with-single-target-attack-intent':
-      return alive(s.enemies).filter((e) => e.intent?.kind === 'attack').map((e) => e.uid);
+      // Ein zurückgeworfener Angriff trifft schon den Gegner. Umlenken würde ihn wieder auf einen Helden ziehen.
+      return alive(s.enemies).filter((e) => e.intent?.kind === 'attack' && !(e.intent.reflected && does('redirectIntent'))).map((e) => e.uid);
     default:
       return [];
   }
@@ -1550,17 +1551,19 @@ export interface Forecast {
   hp: number;
   loss: number;
   dies: boolean;
+  /** Der Treffer wäre tödlich, ein Fundstück fängt ihn auf. */
+  saved: boolean;
 }
 
 /** Was passiert, wenn der Spieler jetzt die Runde beendet. */
 export function forecast(s: BattleState): Record<string, Forecast> {
   // Die Keimung heilt erst nach dem Angriff. Die Vorschau zeigt den Treffer, nicht die Summe aus beidem.
   const flags = Object.fromEntries(Object.entries(s.flags).filter(([k]) => !k.startsWith(RENEW)));
-  const n = endRound({ ...s, flags }).state;
+  const { state: n, events } = endRound({ ...s, flags });
   const out: Record<string, Forecast> = {};
   for (const u of [...s.heroes, ...s.enemies]) {
     const hp = unitById(n, u.uid)!.hp;
-    out[u.uid] = { hp, loss: Math.max(0, u.hp - hp), dies: u.hp > 0 && hp <= 0 };
+    out[u.uid] = { hp, loss: Math.max(0, u.hp - hp), dies: u.hp > 0 && hp <= 0, saved: events.some((x) => x.type === 'saved' && x.targetId === u.uid) };
   }
   return out;
 }

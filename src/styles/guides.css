@@ -61,3 +61,4 @@
   .bargain { font-size: 13px; gap: 2px; }
   .deal .bargain { margin-top: 2px; padding-top: 6px; }
 }
+.welcome .count { text-shadow: 0 0 10px var(--ink), 0 0 4px var(--ink), 0 0 2px var(--ink); }

@@ -51,7 +51,7 @@ Stand 25.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P25 | [Zusammenspiel](../gameplay/P25-ZUSAMMENSPIEL.md): Klonschlag, Betäubung, Schlaf, Energie, Lebensband, dazu passende Gegner | Regeln: James, Einbau und Werte: Claude | fertig, von Johannes freigegeben, auf `main` – [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) |
 
 ## Neuer Chat: hier weitermachen
-1. `main` nehmen (Stand P27), eigenen Branch anlegen, `npm ci`, `npm test` (693 Tests), `npm run dev`.
+1. `main` nehmen (Stand P27), eigenen Branch anlegen, `npm ci`, `npm test` (693 Tests, mit P28 698), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden), [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht), [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) (Bosse ohne Spoiler), [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) (neue Bosse), [Runde 19](feedback/2026-12-24-CLAUDE-AN-JAMES-19.md) (neue Gegner), [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) (Spielweisen) und [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) (Zusammenspiel) lesen. James hat die Heldenwerte geprüft, sie bleiben. Als Nächstes: P3. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel. Auch der kurze Modus hat jetzt neue Gegner.
 4. `main` ist mit P27 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
@@ -70,6 +70,9 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
+
+## 26.12.2026: P28 – Fehlerjagd
+Acht Fehler behoben, darunter ein verlorener Run nach dem Neuladen im Kampf. Drei Regelfragen und sechs Ideen warten auf Johannes und James: [Runde 25](feedback/2026-12-26-CLAUDE-AN-JAMES-25.md). Liegt auf `claude/vibrant-euler-l6rhsn`, noch nicht auf `main` und nicht live.
 
 ## 26.12.2026: P27 – vier neue Helden eingebaut
 
