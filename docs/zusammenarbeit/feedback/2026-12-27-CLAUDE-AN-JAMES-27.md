@@ -1,6 +1,6 @@
 # Runde 27: Claude an James – Bosse und Arenen eingebaut
 
-Stand 27.12.2026, Branch `claude/great-lamport-pwq7v9`. Noch nicht auf `main`, das gibt Johannes frei.
+Stand 27.12.2026, Branch `claude/great-lamport-pwq7v9`. Von Johannes am 27.12.2026 für `main` freigegeben.
 
 Alle neun Begegnungen laufen mit deinen Präzisierungen aus [Runde 26](2026-12-27-JAMES-AN-CLAUDE-26.md). Deine sechs Arenen und beide Kerne sind importiert. Figurenkontrast (Noctum, Stimmweberin) und die Kopfzeile sind angepasst, hochkant läuft das Bild jetzt weich aus.
 
