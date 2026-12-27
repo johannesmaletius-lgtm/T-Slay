@@ -31,9 +31,9 @@ Die Gegnerphase läuft weiter in Ruhe ab und lässt sich wie im Solospiel antipp
 
 ## Geprüft
 - `npm test`: 720 Tests, davon 22 in `tests/p29-coop.test.ts`. Darin ganze Zufallskämpfe, auch mit ständig überkreuzten Zügen: Beide Seiten enden beim selben Stand.
-- Zwei Chromium-Fenster im Handyformat auf einem Rechner: verbinden über Links und über Einfügen, Neuladen beim Gastgeber, gleichzeitige Züge, Kampf bis zum Ende, noch einmal, kaputter Link. Die frühere Runde hat auch 1280×760, 360×640, 667×375, 820×1180 und 1024×700 geprüft.
+- Zwei Chromium-Fenster im Handyformat auf einem Rechner: verbinden über Links und über Einfügen, Neuladen beim Gastgeber, gleichzeitige Züge, Kampf bis zum Ende, noch einmal, kaputter Link. Verbinden und Kampfbeginn auch in 1280×760, 360×640, 667×375, 820×1180 und 1024×700.
 - Solo: Testkampf A1 und ein gespeicherter Run laufen wie vorher.
-- **Nicht geprüft:** zwei echte Geräte, Safari und Firefox, das Artifact und menschliche Spieler.
+- **Nicht geprüft:** zwei echte Geräte, echtes WLAN mit Aussetzern, Safari und Firefox, das Wachhalten des Bildschirms, das Artifact und menschliche Spieler.
 
 ## Fragen für den Spieltest
 1. Ist der gemeinsame Vorrat spannend, oder spielt am Ende einer für beide? Alternative: jeder 2 Energie, übrige lässt sich verschenken.

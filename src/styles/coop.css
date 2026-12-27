@@ -1,5 +1,5 @@
 /* ---------- Zu zweit: verbinden ---------- */
-.coop-screen .content { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px clamp(24px, 5vw, 80px); align-content: center; align-items: start; }
+.coop-screen .content { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 32px clamp(24px, 5vw, 80px); align-content: center; align-items: start; }
 .coop-screen .sub { color: var(--bone); }
 .coop-screen .group { gap: 14px; justify-items: start; }
 .coop-screen .group > .paste { width: 100%; }
