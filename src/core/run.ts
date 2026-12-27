@@ -58,7 +58,7 @@ export interface Reward {
   camp?: boolean;
   /** Wie oft wurde schon neu ausgelegt? */
   rerolls?: number;
-  /** Weitere Verbesserungen, die danach noch genommen werden dürfen. */
+  /** Weitere Verbesserungen, die danach noch genommen werden dürfen. 0: die erste Bonuswahl ist bereits getroffen. */
   extra?: number;
   /** Etwas für den Beutel. */
   item?: string;
@@ -606,11 +606,15 @@ export function takeRelic(run: RunState, i: number): RunState {
   return r;
 }
 
+/** Ablehnungswasser gibt es nur, wenn aus diesem Angebot noch keine Option genommen wurde. */
+export const skipBoonWater = (w: Reward): number =>
+  w.boons.length > 0 && !w.boonTaken && !w.practiceSwap && w.extra !== 0 ? SKIP_WATER : 0;
+
 export function leaveReward(run: RunState): RunState {
   if (run.screen !== 'reward' || !run.reward) return run;
   const r = structuredClone(run);
-  const { boss, boons, boonTaken, camp, practiceSwap } = r.reward!;
-  if (boons.length > 0 && !boonTaken && !practiceSwap) r.water += SKIP_WATER;
+  const { boss, camp } = r.reward!;
+  r.water += skipBoonWater(r.reward!);
   r.reward = null;
   if (boss) {
     r.act += 1;

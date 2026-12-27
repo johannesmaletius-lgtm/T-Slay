@@ -40,7 +40,7 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'reflectIntent': return 'Der ausgewählte Einzelangriff trifft den Angreifer selbst. Kein Schaden oder Zusatzeffekt für die Helden. Vier Energie, auch mit Federleicht.';
     case 'redirectIntent': return `Lenkt einen Angriff auf den Helden mit dem meisten Block. Er erhält ${fx.blockBonus} dazu.`;
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).`;
-    case 'seedHeal': return `Notkeim: Nach dem ersten überlebten Angriff mit LP-Verlust sofort +${fx.amount} LP. Verfällt am Rundenende.`;
+    case 'seedHeal': return `Notkeim: Holt beim ersten überlebten Angriff mit LP-Verlust sofort bis zu ${fx.amount} der dabei verlorenen LP zurück. Verfällt am Rundenende.`;
     case 'renew': return `Nächste Runde +${fx.amount} LP (stärkste Heilung zählt).`;
     case 'rally': return `Nächster direkter Treffer des Helden +${fx.amount} in dieser Runde (stärkster Befehl zählt).`;
     case 'reduceCooldown': return `Abklingzeiten des Ziels −${fx.amount}.`;
@@ -98,7 +98,7 @@ function effectShort(fx: Effect, group: boolean): string {
     case 'reflectIntent': return 'Einzelangriff auf Angreifer zurück';
     case 'redirectIntent': return 'Umlenken auf den stärksten Block';
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen' : ''}`;
-    case 'seedHeal': return `Notkeim +${fx.amount} LP`;
+    case 'seedHeal': return `Notkeim bis ${fx.amount} LP`;
     case 'renew': return `+${fx.amount} LP nächste Runde`;
     case 'rally': return `Nächster direkter Treffer +${fx.amount}`;
     default: return effectText(fx, group).replace(/\.$/, '');
@@ -139,7 +139,7 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
     case 'reflectIntent': return [one('veyr_redirect', 'Angriff zurück')];
     case 'redirectIntent': return [one('veyr_redirect', 'umlenken'), one('block', `+${fx.blockBonus}`)];
     case 'corrode': return [one('corrode', `+${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}`)];
-    case 'seedHeal': return [one('seedHeal', `Notkeim +${fx.amount}`)];
+    case 'seedHeal': return [one('seedHeal', `Notkeim bis ${fx.amount}`)];
     case 'renew': return [one('renew', `+${fx.amount} danach`)];
     case 'rally': return [one('rally', `+${fx.amount} Treffer`)];
     case 'brace': return [one('brace', `Konter +${fx.amount}`)];
@@ -295,7 +295,7 @@ export const statusInfo: Record<string, { name: string; text: string; secret?: t
   trail: { name: 'Beutespur', text: 'Trifft ein anderer Held als Miren dieses Ziel noch in dieser Runde, holt der Schwächste so viele LP zurück.' },
   lost: { name: 'Frisch verloren', text: `So viele LP aus der letzten Gegnerphase kann Entzug noch zurückholen, höchstens ${DRAIN_CAP} je Kampf.` },
   corrode: { name: 'Ätzung', text: 'Am Ende der Spielerphase so viel LP-Verlust durch Block hindurch. Danach sinkt die Ätzung um 1, maximal 5.' },
-  seedHeal: { name: 'Notkeim', text: 'Heilt einmal sofort nach einem überlebten Angriff, der LP kostet. Verfällt am Rundenende.' },
+  seedHeal: { name: 'Notkeim', text: 'Holt nach dem ersten überlebten Angriff mit LP-Verlust höchstens die LP zurück, die dieser Treffer gekostet hat. Verfällt am Rundenende.' },
   renew: { name: 'Keimung', text: 'Heilt zu Beginn der nächsten Runde. Nur der höchste Wert zählt, gefallene Helden stehen nicht auf.' },
   rally: { name: 'Befehl', text: 'Der nächste direkte Treffer erhält so viel Zusatzschaden. Nicht stapelbar, verfällt am Rundenende.' },
   hypnosis: { name: 'Unter Einfluss', text: 'Handelt in dieser Runde nicht selbst. Reinigen befreit den Helden.', secret: true },
