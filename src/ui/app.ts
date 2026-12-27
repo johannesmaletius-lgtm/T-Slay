@@ -58,7 +58,7 @@ export class App {
       if (again && this.shownAt >= last.t) { e.stopPropagation(); e.preventDefault(); } else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }, { capture: true });
     this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.close, 3)); });
-    addEventListener('hashchange', () => { if (!this.room?.playing) this.fromLink(); });
+    addEventListener('hashchange', () => void this.fromLink());
     if (this.fromLink()) return;
     const test = /^#szenario-(a[123])$/.exec(location.hash);
     if (test) this.playScenario(scenarios[test[1]!]!());
@@ -120,6 +120,8 @@ export class App {
     // Endete der Run gerade unter dem offenen Menü, bleibt das Ergebnis stehen.
     if (hadRun && !this.run) return;
     this.run ??= loadSavedRun();
+    // Kam das Spiel über einen Koop-Link herein, steht die Auswertung eines beendeten Runs noch aus.
+    if (!hadRun && this.run && ['won', 'lost'].includes(this.run.screen)) return this.finish();
     this.back.setScene('title');
     setScene(titleScene);
     const saved = this.run && !['won', 'lost'].includes(this.run.screen) ? this.run : null;
@@ -308,6 +310,7 @@ export class App {
     const link = location.hash;
     if (!link.startsWith('#koop=')) return false;
     history.replaceState(null, '', location.pathname + location.search);
+    if (this.room?.playing) return true;
     if (this.room) this.room.arrive(unpack(link), link.slice(6)); else this.playTogether(link);
     return true;
   }

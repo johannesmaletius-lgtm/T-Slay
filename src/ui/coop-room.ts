@@ -24,6 +24,7 @@ export interface RoomHost {
 const PATIENCE = 20_000;
 /** Im Speicher des Browsers: die Antwort aus einem angetippten Link, für das Fenster mit der Einladung. Und der laufende Kampf des Gastgebers. */
 const MAIL = 'tslay.koop.antwort', SAVE = 'tslay.koop.kampf';
+const NO_NET = 'Dieses Gerät ist gerade in keinem Netz. Schalte das WLAN ein und versuch es noch einmal.';
 const LOST = 'Es kommt keine Verbindung zustande. Seid ihr beide im selben WLAN, und ist ein VPN ausgeschaltet?';
 const btn = (label: string, onclick: () => void, cls = '') => h('button.cta', { type: 'button', class: cls, onclick }, label) as HTMLButtonElement;
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -76,7 +77,7 @@ export class CoopRoom {
     const { signal } = this.abort;
     window.addEventListener('storage', (e) => { if (e.key === MAIL && e.newValue) this.collect(); }, { signal });
     // Ein Fenster im Hintergrund schläft womöglich und schaut deshalb beim Aufwachen selbst nach.
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; this.collect(true); if (this.view) this.stayAwake(); }, { signal });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; this.collect(true); if (this.view || this.cancel) this.stayAwake(); }, { signal });
   }
 
   leave(): void {
@@ -88,12 +89,14 @@ export class CoopRoom {
     void this.awake?.release();
   }
 
-  get playing(): boolean { return !!this.view; }
+  /** Mitten im gemeinsamen Kampf. Ist die Verbindung weg, darf ein neuer Link übernehmen. */
+  get playing(): boolean { return !!this.view && !!this.game?.connected; }
 
   // ---------- Verbinden ----------
 
   /** Der Weg über einen angetippten Link. */
   arrive(card: Card | null, code: string): void {
+    if (!rtcAvailable()) return this.lobby();
     if (!card) return this.lobby('Der Link ist unvollständig. Lass ihn dir noch einmal schicken.');
     if (card.kind === 'offer') return void this.accept(card);
     if (this.next) return void this.redeem(card);
@@ -103,7 +106,7 @@ export class CoopRoom {
   lobby(note = ''): void {
     this.o.scene('title');
     if (!rtcAvailable()) return this.page('Zu zweit', 'Dieser Browser kann sich nicht direkt mit einem anderen verbinden.', []);
-    void this.prepare();
+    void this.prepare().catch(() => {});
     const picks = h('div.faces', { role: 'group', 'aria-label': 'Deine zwei Helden' }), rest = h('p.sub');
     const draw = () => {
       picks.replaceChildren(...startTeam.map((id) => h('button.face-tab', { type: 'button', class: this.pick.includes(id) ? 'in on' : '', 'aria-pressed': this.pick.includes(id), 'data-pick': id, onclick: () => {
@@ -141,6 +144,7 @@ export class CoopRoom {
     this.next?.cancel();
     this.next = null;
     const x = await invite();
+    if (!x) return this.next;
     if (this.over || this.next) { x.cancel(); return this.next; }
     return (this.next = x);
   }
@@ -148,10 +152,12 @@ export class CoopRoom {
   /** `now` heißt: Der Tipp auf „Einladen“ öffnet gleich das Teilen-Menü. */
   private async host(now = false): Promise<void> {
     const wait = window.setTimeout(() => this.page('Einladung', 'Einen Moment, die Einladung wird erstellt.', []), 150);
-    const x = this.next ?? (await this.prepare());
+    const x = this.next ?? (await this.prepare().catch(() => null));
     window.clearTimeout(wait);
-    if (this.over || !x) return;
+    if (this.over) return;
+    if (!x) return this.page('Einladung', NO_NET, [h('section.group', btn('Noch einmal versuchen', () => { sfx.tap(); void this.host(); }, 'main'))]);
     this.expect(x);
+    this.stayAwake();
     const box = sendBox(x.code, 'Einladung');
     if (now) box.send();
     this.say = h('p.code-note', { role: 'status' });
@@ -169,19 +175,22 @@ export class CoopRoom {
     const late = new Promise<'late'>((go) => window.setTimeout(() => go('late'), PATIENCE));
     void Promise.race([x.link, late]).then((y) => {
       if (y !== 'late' || this.over || this.next !== x) return;
-      this.say.replaceChildren(LOST, ' ', btn('Neue Einladung', () => { sfx.tap(); void this.prepare().then(() => this.host()); }, 'quiet'));
+      this.say.replaceChildren(LOST, ' ', btn('Neue Einladung', () => { sfx.tap(); void this.prepare().catch(() => null).then(() => this.host()); }, 'quiet'));
     });
     return true;
   }
 
   private async accept(card: Card): Promise<void> {
-    const x = await join(card);
-    if (this.over) return x?.cancel();
+    this.o.scene('title');
+    this.page('Du bist eingeladen', 'Einen Moment, die Antwort wird vorbereitet.', []);
+    const x = await join(card).catch(() => null);
+    if (this.over) { if (typeof x === 'object') x?.cancel(); return; }
+    if (x === 'offline') return this.page('Du bist eingeladen', NO_NET, [h('section.group', btn('Noch einmal versuchen', () => { sfx.tap(); void this.accept(card); }, 'main'))]);
     if (!x) return this.lobby('Diese Einladung funktioniert hier nicht. Lass dir eine neue schicken.');
     this.next?.cancel();
     this.next = null;
-    this.o.scene('title');
     this.expect(x);
+    this.stayAwake();
     if (this.game?.seat === 0) this.game = null;
     this.page('Du bist dabei', 'Schick noch die Antwort zurück. Sobald dein Mitspieler sie angetippt hat, geht es hier von selbst los.', [h('section.group', h('h2', 'Antwort schicken'), sendBox(x.code, 'Antwort').el)]);
   }
@@ -232,7 +241,12 @@ export class CoopRoom {
     step: (state: CoopGame['state'], events: Parameters<BattleView['receive']>[1]) => { this.keep(); this.view?.receive(state, events); },
     info: () => this.view?.refresh(),
     refuse: (text: string) => this.view?.refuse(text),
-    lost: () => { if (this.finished) this.result(); else { this.view?.refresh(); this.lost(); } },
+    lost: () => {
+      if (this.finished) return this.result();
+      this.view?.refresh();
+      // Ist der Kampf schon entschieden, folgt gleich das Ergebnis.
+      if (this.game!.started && this.game!.state.phase === 'player') this.lost();
+    },
     broken: () => this.o.open(this.modal('Die beiden Geräte sind sich über den Kampf nicht einig, vermutlich läuft hier und dort eine andere Version. Ladet das Spiel auf beiden neu.', btn('Zum Titel', this.o.title, 'main'))),
   };
 
@@ -244,7 +258,8 @@ export class CoopRoom {
 
   /** Ginge der Bildschirm beim Überlegen aus, wäre die Verbindung weg. */
   private stayAwake(): void {
-    void navigator.wakeLock?.request('screen').then((x) => { if (this.over) void x.release(); else this.awake = x; }, () => {});
+    if (this.awake && !this.awake.released) return;
+    void navigator.wakeLock?.request('screen').then((x) => { if (this.over || (this.awake && !this.awake.released)) void x.release(); else this.awake = x; }, () => {});
   }
 
   private fight(): void {

@@ -286,6 +286,9 @@ describe('Einladungscode', () => {
     const back = sdpOf(c);
     expect(back).toContain(`a=fingerprint:sha-256 ${hex}\r\n`);
     expect(cardOf('offer', back, 0)).toEqual(c);
+    // Der Gast darf nicht anfangen, sonst verfällt seine Antwort nach wenigen Minuten.
+    expect(back).toContain('a=setup:active\r\n');
+    expect(sdpOf({ ...c, kind: 'answer' })).toContain('a=setup:passive\r\n');
   });
 
   test('wird auch im Link, in einer Nachricht und mit Umbrüchen gefunden', () => {

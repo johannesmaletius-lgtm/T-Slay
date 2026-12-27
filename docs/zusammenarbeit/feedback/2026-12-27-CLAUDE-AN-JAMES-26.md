@@ -32,6 +32,9 @@ Die Gegnerphase läuft weiter in Ruhe ab und lässt sich wie im Solospiel antipp
 ## Geprüft
 - `npm test`: 720 Tests, davon 22 in `tests/p29-coop.test.ts`. Darin ganze Zufallskämpfe, auch mit ständig überkreuzten Zügen: Beide Seiten enden beim selben Stand.
 - Zwei Chromium-Fenster im Handyformat auf einem Rechner: verbinden über Links und über Einfügen, Neuladen beim Gastgeber, gleichzeitige Züge, Kampf bis zum Ende, noch einmal, kaputter Link. Verbinden und Kampfbeginn auch in 1280×760, 360×640, 667×375, 820×1180 und 1024×700.
+- Zweite Prüfung mit zwei getrennten Browsern, einer davon zeitweise eingefroren wie ein gesperrtes Handy: Nach 9 Sekunden geht es ohne Verlust weiter. Nach längerer Pause meldet jeder den Abbruch, das Neuverbinden behält den Stand. Auch geprüft: Neuladen auf beiden Seiten, Link im selben Fenster, beendeter Run beim Start über einen Link.
+- Dabei behoben: Eine Antwort verfiel nach etwa vier Minuten, jetzt hält sie auch neun Minuten (länger nicht getestet). Leerer Bildschirm bei langsamem Beitritt und ohne WebRTC. Nutzlose Einladung ohne Netz. Der Bildschirm blieb nach „Noch einmal“ auch nach dem Verlassen wach. „Verbindung ist weg“ statt Ergebnis, wenn der andere nach dem Kampf schnell ging.
+- `p21-roster.test.ts` braucht hier allein rund 4 von erlaubten 5 Sekunden und überschreitet sie, wenn nebenher Browser laufen. Einzeln und im ruhigen Gesamtlauf besteht er. Nicht angefasst.
 - Solo: Testkampf A1 und ein gespeicherter Run laufen wie vorher.
 - **Nicht geprüft:** zwei echte Geräte, echtes WLAN mit Aussetzern, Safari und Firefox, das Wachhalten des Bildschirms, das Artifact und menschliche Spieler.
 

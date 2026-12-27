@@ -137,7 +137,9 @@ export class BattleView {
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skipMotion(); });
     if (o.coop) {
       const free = () => { if (!this.held) return; this.held = false; if (!this.busy && !this.dead) this.catchUp(); };
-      this.el.addEventListener('pointerdown', () => { this.held = true; }, { capture: true });
+      let late = 0;
+      // Meldet das Gerät das Loslassen nie, geht es trotzdem bald weiter.
+      this.el.addEventListener('pointerdown', () => { this.held = true; window.clearTimeout(late); late = window.setTimeout(free, 1500); }, { capture: true });
       this.el.addEventListener('click', free);
       for (const x of ['pointerup', 'pointercancel']) window.addEventListener(x, () => window.setTimeout(free, 60), { signal: this.abort.signal });
     }

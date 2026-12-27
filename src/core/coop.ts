@@ -324,7 +324,8 @@ export class CoopGame {
       const own = m.by === 1 && m.move.k === 'skill' ? this.pending.shift() : undefined;
       const changed = this.rebase();
       if (!own?.shown) this.on.step(this.state, r.events);
-      else if (changed) this.on.step(this.state, []);
+      // Entscheidet der eigene Zug wider Erwarten den Kampf, ist der Schlag noch einmal ganz zu sehen.
+      else if (changed) this.on.step(this.state, r.state.phase === 'player' ? [] : r.events);
     } else if (m.t === 'ready') {
       // Was danach noch unterwegs ist, weiß der Gast selbst besser.
       this.wants = [m.ready[0], m.seen < this.sent ? this.wants[1] : m.ready[1]];

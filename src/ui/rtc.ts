@@ -73,7 +73,8 @@ export function sdpOf(c: Card): string {
   return ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
     ...c.ways.map((w, i) => `a=candidate:${i + 1} 1 udp ${2113937151 - i} ${w.ip} ${w.port} typ host`),
     `a=ice-ufrag:${c.ufrag}`, `a=ice-pwd:${c.pwd}`, `a=fingerprint:sha-256 ${c.print.map((x) => x.toString(16).padStart(2, '0').toUpperCase()).join(':')}`,
-    `a=setup:${c.kind === 'offer' ? 'actpass' : 'active'}`, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', ''].join('\r\n');
+    // Den Handschlag beginnt immer der Gastgeber. Begänne der Gast, liefe er ins Leere, bis die Antwort eingelöst ist, und der Browser gäbe nach etwa vier Minuten auf.
+    `a=setup:${c.kind === 'offer' ? 'active' : 'passive'}`, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', ''].join('\r\n');
 }
 
 /** Ein Link, der das Spiel gleich an der richtigen Stelle öffnet. In einem eingebetteten Fenster gibt es keinen, dort bleibt der nackte Code. */
@@ -129,11 +130,13 @@ export interface HostInvitation extends Invitation {
   accept(answer: Card): Promise<'ok' | 'foreign' | 'used'>;
 }
 
-export async function invite(): Promise<HostInvitation> {
+/** Null heißt: kein Netz, in dem man das Gerät finden könnte. */
+export async function invite(): Promise<HostInvitation | null> {
   const pc = new RTCPeerConnection(config), ch = pc.createDataChannel('t-slay'), ready = gathered(pc), link = opened(pc, ch);
   await pc.setLocalDescription();
   await ready;
   const card = cardOf('offer', pc.localDescription!.sdp, 0);
+  if (!card.ways.length) { pc.close(); return null; }
   return {
     code: pack(card), link, cancel: () => pc.close(),
     accept: async (answer) => {
@@ -145,7 +148,7 @@ export async function invite(): Promise<HostInvitation> {
 }
 
 /** Gast: aus der Einladung die Antwort machen. */
-export async function join(offer: Card): Promise<Invitation | null> {
+export async function join(offer: Card): Promise<Invitation | 'offline' | null> {
   const pc = new RTCPeerConnection(config), ready = gathered(pc);
   const link = new Promise<Link>((done) => pc.addEventListener('datachannel', (e) => void opened(pc, e.channel).then(done), { once: true }));
   try {
@@ -153,5 +156,7 @@ export async function join(offer: Card): Promise<Invitation | null> {
     await pc.setLocalDescription();
   } catch { pc.close(); return null; }
   await ready;
-  return { code: pack(cardOf('answer', pc.localDescription!.sdp, tagOf(offer.ufrag + offer.pwd))), link, cancel: () => pc.close() };
+  const card = cardOf('answer', pc.localDescription!.sdp, tagOf(offer.ufrag + offer.pwd));
+  if (!card.ways.length) { pc.close(); return 'offline'; }
+  return { code: pack(card), link, cancel: () => pc.close() };
 }
