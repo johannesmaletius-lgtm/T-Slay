@@ -1,0 +1,29 @@
+{
+  "version": "p27-2",
+  "assets": [
+    {
+      "id": "enemy/glutkern_kraft/idle-01",
+      "path": "design-assets/p27-james-phoenix-cores/glutkern_kraft.webp",
+      "width": 448,
+      "height": 448,
+      "pivotX": 0.5,
+      "pivotY": 0.9642857142857143,
+      "alpha": true,
+      "bytes": 26718,
+      "sha256": "933530d6c32177d7f2c6b232750a7051852c62aadaa6b2b44eebc856ab6d6bba",
+      "notes": "Schmales, spitzes Glutaggregat. Vorschlag HEIGHT 185."
+    },
+    {
+      "id": "enemy/glutkern_schild/idle-01",
+      "path": "design-assets/p27-james-phoenix-cores/glutkern_schild.webp",
+      "width": 448,
+      "height": 448,
+      "pivotX": 0.5,
+      "pivotY": 0.8660714285714286,
+      "alpha": true,
+      "bytes": 53998,
+      "sha256": "495204889348828a00acaeb9ca29b51538d7b315e773fecbebe5b6de401f0703",
+      "notes": "Breite, runde Schildreliquie. Vorschlag HEIGHT 145."
+    }
+  ]
+}
