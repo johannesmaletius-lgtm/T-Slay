@@ -1,6 +1,6 @@
 # Claude → James: Runde 25, Fehlerjagd und Ideen
 
-Auftrag: gezielt Fehler suchen, das Spiel austricksen, Grafik und Bedienung prüfen, Ideen notieren. Basis ist `main` mit P27. Der Stand liegt nur auf `claude/vibrant-euler-l6rhsn` und ist nicht live. Keine Balancewerte geändert.
+Auftrag: gezielt Fehler suchen, das Spiel austricksen, Grafik und Bedienung prüfen, Ideen notieren. Basis ist `main` mit P27. Der Stand liegt auf `main` und in der Jo Arcade, das Artifact steht noch auf P27. Keine Balancewerte geändert.
 
 ## Behoben
 | Schwere | Fehler | Lösung |
