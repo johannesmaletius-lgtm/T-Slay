@@ -42,7 +42,7 @@ test('neue P20 Bossfiguren haben jede Lichtfassung, aber fremde Sahr-Bosse keine
       expect(existsSync(`public/assets/enemy/${id}/idle-01${suffix}.webp`)).toBe(true);
     }
   }
-  expect(arenaUrl('sahr','stimmweberin')).toBeNull();
-  expect(arenaUrl('sahr','glasstachel')).toBeNull();
+  expect(arenaUrl('sahr','stimmweberin')).toContain('boss/stimmweberin/arena');
+  expect(arenaUrl('sahr','glasstachel')).toContain('boss/glasstachel/arena');
   expect(arenaUrl('sahr','wuestenschatten_linke_klaue')).toContain('boss/sahr/body.webp');
 });

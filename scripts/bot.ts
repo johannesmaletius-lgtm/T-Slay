@@ -23,7 +23,7 @@ export function actions(s: BattleState): Step[] {
 }
 
 /** Was nach dem ersten Fall noch kommt, zählt von Anfang an mit. Sonst ließe der Testspieler die erste Form lieber stehen. */
-const ahead = (r: EnemyDef['rebirth'], maxHp: number): number => (r ? (maxHp * r.hp * 0.75) / 100 + r.strength * 3 + 12 : 0);
+const ahead = (r: EnemyDef['rebirth'], maxHp: number): number => (r ? (maxHp * r.hp * 0.75) / 100 + r.strength * 3 + 12 + (r.cores ?? []).reduce((a, c) => a + c.maxHp * 0.75 + 10, 0) : 0);
 
 /** Ätzung wirkt in den nächsten Runden weiter: 3, dann 2, dann 1. Ganz sicher ist das nicht, deshalb etwas weniger als voller Schaden. */
 const pending = (n: number, hp: number): number => 0.6 * Math.min(hp, (n * (n + 1)) / 2);

@@ -14,10 +14,30 @@
   "w": 1536,
   "h": 864
  },
+ "boss/brutmeister/arena": {
+  "path": "boss/brutmeister/arena.webp",
+  "w": 1760,
+  "h": 991
+ },
+ "boss/druckorakel/arena": {
+  "path": "boss/druckorakel/arena.webp",
+  "w": 1760,
+  "h": 991
+ },
+ "boss/eisenphoenix/arena": {
+  "path": "boss/eisenphoenix/arena.webp",
+  "w": 1760,
+  "h": 991
+ },
  "boss/gezeitenrichter/arena": {
   "path": "boss/gezeitenrichter/arena.webp",
   "w": 1760,
   "h": 990
+ },
+ "boss/glasstachel/arena": {
+  "path": "boss/glasstachel/arena.webp",
+  "w": 1760,
+  "h": 991
  },
  "boss/noctum/arena": {
   "path": "boss/noctum/arena.webp",
@@ -42,6 +62,16 @@
   "inkPath": "boss/sahr/claw-right-ink.webp",
   "w": 400,
   "h": 339
+ },
+ "boss/schildkommandant/arena": {
+  "path": "boss/schildkommandant/arena.webp",
+  "w": 1760,
+  "h": 991
+ },
+ "boss/stimmweberin/arena": {
+  "path": "boss/stimmweberin/arena.webp",
+  "w": 1760,
+  "h": 991
  },
  "enemy/aetzwerfer/idle-01": {
   "path": "enemy/aetzwerfer/idle-01.webp",
@@ -206,6 +236,22 @@
   "inkPath": "enemy/glasstachel/idle-01-ink.webp",
   "w": 368.8,
   "h": 500
+ },
+ "enemy/glutkern_kraft/idle-01": {
+  "path": "enemy/glutkern_kraft/idle-01.webp",
+  "colorPath": "enemy/glutkern_kraft/idle-01-color.webp",
+  "dayPath": "enemy/glutkern_kraft/idle-01-day.webp",
+  "inkPath": "enemy/glutkern_kraft/idle-01-ink.webp",
+  "w": 201.1,
+  "h": 410
+ },
+ "enemy/glutkern_schild/idle-01": {
+  "path": "enemy/glutkern_schild/idle-01.webp",
+  "colorPath": "enemy/glutkern_schild/idle-01-color.webp",
+  "dayPath": "enemy/glutkern_schild/idle-01-day.webp",
+  "inkPath": "enemy/glutkern_schild/idle-01-ink.webp",
+  "w": 520,
+  "h": 410
  },
  "enemy/hafenbastion/idle-01": {
   "path": "enemy/hafenbastion/idle-01.webp",

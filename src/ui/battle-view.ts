@@ -1,4 +1,4 @@
-import {
+import { BURST, COMMAND, CORE_BLOCK, CRACK_BONUS, GAUGE_MAX, WAVE_HEROES, woundsHeld,
   HYPNOSIS, LOST, STAND, TRAIL, NEXT_BLOCK, CORRODE, RENEW, RALLY, SEED_HEAL, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
@@ -114,7 +114,7 @@ export class BattleView {
       this.stage.classList.add('flanks');
       this.stage.append(this.gaze);
     }
-    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
+    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', { 'data-lift': o.act === 2 || o.state.enemies[0]!.defId === 'stimmweberin' ? '' : null }, this.plane) : null, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
     this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info,.sluice')) this.cancel(); });
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skipMotion(); });
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
@@ -549,8 +549,12 @@ export class BattleView {
 
   /** Was an der Absicht noch von euren Zügen abhängt. */
   private intentNote(u: EnemyUnit, it: Intent): string {
+    if (it.kind === 'sweep' && it.burst) return `+${BURST.perWound} je Wunde`;
+    if (it.kind === 'charge' && it.next.kind === 'sweep' && it.next.burst) return `+${BURST.perWound} je Wunde`;
+    if (it.kind === 'sweep' && it.builds) return `Druck ab ${WAVE_HEROES} Getroffenen`;
     if (it.kind !== 'attack') return '';
     const notes: string[] = [];
+    if (it.seal) notes.push('fällt mit dem Block');
     if (it.order) notes.push(`verbietet ${skillInfo(this.s, it.order).def.name}`);
     if (it.tracks) notes.push('folgt der Energie');
     if (it.bonus && !it.targetId.startsWith('e')) notes.push(bonusNote(it.bonus, bonusOf(this.s, u)));
@@ -602,6 +606,9 @@ export class BattleView {
       if (this.s.flags[TRAIL + u.uid]) list.push(['trail', `+${this.s.flags[TRAIL + u.uid]}`]);
       if (u.strength > 0) list.push(['strength', `+${u.strength}`]);
       const def = this.s.defs[u.uid]!;
+      if (u.hp > 0 && def.gauge && u.gauge) list.push([u.gauge >= GAUGE_MAX ? 'gauge st-due' : 'gauge', `${u.gauge}/${GAUGE_MAX}`, `${def.gauge === 'hold' ? 'Pegel' : 'Druck'} ${u.gauge} von ${GAUGE_MAX}: ${statusInfo['gauge']!.text}`]);
+      if (u.hp > 0 && u.cracked === this.s.round) list.push(['cracked st-due', `+${CRACK_BONUS}`]);
+      if (u.hp > 0 && u.fused) list.push([u.fused, '']);
       // Bei Bossen fällt der Eid erst auf, wenn er greift.
       const boss = def.tier === 'boss';
       if (u.hp > 0 && (boss ? u.oath === 'due' : u.oath !== 'done') && hasPartner(def, Object.values(this.s.defs))) list.push([u.oath === 'due' ? 'oath st-due' : 'oath', '', boss ? 'Gleich passiert etwas.' : undefined]);
@@ -614,7 +621,8 @@ export class BattleView {
       }
     } else {
       if (this.s.hypnosis?.heroUid === u.uid) list.push(['hypnosis', '', `${statusInfo['hypnosis']!.name}: ${u.name} steht ${this.heldText()}. ${statusInfo['hypnosis']!.text}`]);
-      if (u.wound > 0) list.push(['wound', u.wound, `${statusInfo['wound']!.name}: ${woundText(u.wound, this.s.relics)}`]);
+      if (u.wound > 0 && woundsHeld(this.s)) list.push(['held', u.wound]);
+      else if (u.wound > 0) list.push(['wound', u.wound, `${statusInfo['wound']!.name}: ${woundText(u.wound, this.s.relics)}`]);
       if (u.jam) list.push(['jam', '']);
       if (u.brace) list.push(['brace', '']);
       if (u.counter) list.push(['counter st-due', `+${u.counter}`]);
@@ -662,16 +670,18 @@ export class BattleView {
     else if (it.kind === 'mend') { if (it.transfer) parts.push(icon('shareLife')); n = `+${it.amount}`; sub = unitById(this.s, it.targetId)?.name ?? ''; }
     else if (it.kind === 'charge') { n = it.next.kind === 'buff' ? `+${it.next.amount}` : it.next.kind === 'mend' ? `+${it.next.amount} LP` : String(chargedDamage(this.s, u)); sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'summon') { n = String(it.hp); sub = `ruft ${it.name}`; }
-    else if (it.kind === 'multiply') { n = it.count ? `+${it.count}` : ''; sub = it.count ? 'Brut' : 'keine Brut'; }
+    else if (it.kind === 'command') { n = skillInfo(this.s, it.skillId).def.name; sub = 'nicht einsetzen'; }
+    else if (it.kind === 'multiply') { n = it.count ? `+${it.count}` : ''; sub = it.fresh ? 'neue Brut' : it.count ? 'Brut' : 'keine Brut'; }
     else if (it.kind === 'hypnosis') { n = unitById(this.s, it.targetId)?.name ?? ''; sub = `bricht bei ${Math.max(0, it.threshold - u.lostThisRound)} LP`; }
     else if (it.kind === 'flee') sub = 'zieht ab';
+    else if (it.aura) { n = it.aura === 'power' ? `+${this.s.defs[u.caller!]?.rebirth?.strength ?? 0}` : `+${CORE_BLOCK}`; sub = it.aura === 'power' ? 'Schaden' : 'Block'; }
     else sub = u.control?.round === this.s.round ? statusInfo[u.control.kind]!.name : it.broken ? 'aus dem Takt' : it.hidden ? 'kein Ziel' : 'wartet';
     const note = this.intentNote(u, it), flank = this.s.defs[u.uid]!.flank;
     const guarded = hits && !own && !!flank && this.s.facing === flank;
     e.tag.classList.toggle('faced', guarded);
     const marker = guarded ? `<i class="compact-guard">${icon('block')}</i>` : '';
-    const variable = note ? `<i class="compact-guard">${icon(it.kind === 'attack' && it.order ? 'order' : it.kind === 'attack' && it.bonus?.when === 'partner' ? 'oath' : it.kind === 'attack' && it.tracks ? 'tracks' : 'tempo')}</i>` : '';
-    e.tag.innerHTML = `<span class="main">${icon(it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}${marker}${variable}</span>${sub ? '<small class="intent-target"></small>' : ''}${note ? '<small class="note"></small>' : ''}`;
+    const variable = note ? `<i class="compact-guard">${icon(it.kind === 'attack' && it.order ? 'order' : it.kind === 'attack' && it.seal ? 'cracked' : it.kind !== 'attack' ? 'gauge' : it.kind === 'attack' && it.bonus?.when === 'partner' ? 'oath' : it.kind === 'attack' && it.tracks ? 'tracks' : 'tempo')}</i>` : '';
+    e.tag.innerHTML = `<span class="main">${icon(it.kind === 'rest' && it.aura ? it.aura : it.kind)}${n ? `<b>${n}</b>` : ''}${parts.join('')}${marker}${variable}</span>${sub ? '<small class="intent-target"></small>' : ''}${note ? '<small class="note"></small>' : ''}`;
     const extra = e.tag.querySelector('.note');
     if (extra) extra.textContent = note;
     e.tag.classList.toggle('charged', bonusOf(this.s, u) > 0 || (it.kind === 'attack' && !!it.order));
@@ -734,6 +744,7 @@ export class BattleView {
       const a = u.intent, b = (after as EnemyUnit).intent;
       if (after.hp > 0 && a && b) {
         if (a.kind === 'charge' && b.kind === 'rest' && b.broken) lines.push(`${a.next.kind === 'mend' ? 'Heilung' : 'Schlag'} bricht ab`);
+        else if (a.kind === 'attack' && b.kind === 'rest' && b.broken) lines.push('Konter fällt aus');
         else if (a.kind === 'hypnosis' && b.kind === 'rest' && b.broken) lines.push('Hypnose bricht ab');
         else if ((a.kind === 'attack' || a.kind === 'sweep') && (b.kind === 'attack' || b.kind === 'sweep')) {
           if (a.damage !== b.damage) lines.push(`Angriff ${a.damage} → ${b.damage}`);
@@ -827,6 +838,7 @@ export class BattleView {
         h('span.glyph', { html: icon(id) }), h('span.txt', h('span.title', item.name), h('span.desc', item.text)),
         why ? h('span.lock', s.itemRound === s.round ? 'nächste Runde' : 'kein Ziel') : h('kbd', KEYS[i]!)));
     });
+    const watched = new Set(alive(s.enemies).map((x) => (x.intent?.kind === 'command' ? x.intent.skillId : undefined)));
     const ordered = new Set(alive(s.enemies).map((x) => (x.intent?.kind === 'attack' ? x.intent.order : undefined)));
     if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
@@ -836,7 +848,7 @@ export class BattleView {
         h('span.glyph', { html: icon(sk.id) }),
         h('span.txt', skillTitle(info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null), briefRow(info.def, mod?.id, info.usesLeft)),
         h('span.cost', { class: info.cost > info.def.cost ? 'more' : '', html: `${icon('energy')}<b>${info.cost}</b>`, title: `${info.cost} Energie` }),
-        lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : h('kbd', KEYS[i]!)));
+        lock ? h('span.lock', lock) : ordered.has(sk.id) ? h('span.lock.order', 'verboten: +1 Runde') : watched.has(sk.id) ? h('span.lock.order', `Gegner +${COMMAND.block} Block, +${COMMAND.strength} Schaden`) : h('kbd', KEYS[i]!)));
     });
     const bank = (s.flags['bankEnergy'] ?? 0) - (s.flags['debt'] ?? 0), later = bank > 0 ? `+${bank}` : bank < 0 ? `−${-bank}` : '';
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
@@ -856,7 +868,7 @@ export class BattleView {
     const def = this.s.defs[u.uid]!, now = h('p.now', `${u.intent ? facedSentence(this.s, u) + this.noteSentence(u, u.intent) : ''}.`);
     const head = [h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: () => this.cancel() }), h('h2', u.name), factionBadge(u.defId, true) ?? h('span')];
     // Ein Boss zeigt nur, was gerade zu sehen ist. Muster und Regeln findet man im Kampf heraus.
-    if (def.tier === 'boss') return void this.info.append(...head, h('p.sub', `${u.hp}/${u.maxHp} LP${u.block ? ` · ${u.block} Block` : ''}`), now);
+    if (def.tier === 'boss' || (u.intent?.kind === 'rest' && u.intent.aura)) return void this.info.append(...head, h('p.sub', `${u.hp}/${u.maxHp} LP${u.block ? ` · ${u.block} Block` : ''}`), now);
     const script = u.phase === 2 ? def.scriptAlone! : u.phase === 1 ? def.script2! : def.script;
     const cur = (u.step - 1 + script.length) % script.length;
     this.info.append(
@@ -1167,7 +1179,7 @@ export class BattleView {
           const n = this.units.get(ev.targetId)!;
           this.setHp(n, e.maxHp, e.maxHp);
           this.anim(n.root, [{ transform: 'translateX(120px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460);
-          this.float(ev.targetId, 'Verstärkung', 'soft');
+          this.float(ev.targetId, this.s.defs[ev.targetId]!.id.startsWith('glutkern') ? e.name : 'Verstärkung', 'soft');
           await this.wait(420);
           break;
         }
@@ -1189,6 +1201,23 @@ export class BattleView {
           this.float(ownerOf[ev.skillId]!, '+1 Runde Pause', 'soft');
           await this.wait(200);
           break;
+        case 'commanded':
+          this.float(ev.actorId, 'Befehl', 'big');
+          sfx.voice();
+          await this.wait(260);
+          break;
+        case 'gauge':
+          if (u) { this.setStatus(u, unitById(this.s, ev.targetId)!); this.float(ev.targetId, `${this.s.defs[ev.targetId]!.gauge === 'hold' ? 'Pegel' : 'Druck'} ${ev.value}/${GAUGE_MAX}`, 'soft'); }
+          sfx.wave();
+          await this.wait(220);
+          break;
+        case 'fused': {
+          this.float(ev.actorId, `${ev.core === 'power' ? 'Kraftkern' : 'Schildkern'} verschmilzt`, 'big');
+          if (u) { u.root.classList.add('down'); this.anim(u.fig, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(60px) scale(.4)', opacity: 0 }], 240); }
+          sfx.charge();
+          await this.wait(420);
+          break;
+        }
         case 'guarded':
           this.float(ev.targetId, 'Abgefangen', 'soft');
           this.combatFx(ev.actorId, 'guard');

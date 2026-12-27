@@ -71,6 +71,9 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
+## 27.12.2026: P27 – neun Bosse und sechs Arenen eingebaut
+Alle neun Begegnungen haben neue Regeln, sechs davon eine eigene Arena, der Eisenphönix zwei Kerne. Werte und Abweichungen: [Runde 27](feedback/2026-12-27-CLAUDE-AN-JAMES-27.md). Auf dem Branch `claude/great-lamport-pwq7v9`, 729 Tests grün, wartet auf die Freigabe von Johannes.
+
 ## 26.12.2026: P28 – Fehlerjagd
 Acht Fehler behoben, darunter ein verlorener Run nach dem Neuladen im Kampf. Drei Regelfragen und sechs Ideen warten auf Johannes und James: [Runde 25](feedback/2026-12-26-CLAUDE-AN-JAMES-25.md). Freigegeben, seit 27.12.2026 auf `main` und in der Jo Arcade. **Das Artifact steht noch auf P27:** Die Sitzung hatte darauf keinen Zugriff. Bitte aus dem Konto nachziehen, dem es gehört.
 

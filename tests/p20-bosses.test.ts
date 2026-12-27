@@ -109,9 +109,11 @@ describe('Gezeitenbrüter', () => {
 });
 
 describe('Stimmweberin', () => {
+  // Ohne `voice`: So wählt sie in Kämpfen, die vor dem Bossumbau gespeichert wurden. Die neue Wahl prüft tests/p27-bosses.test.ts.
+  const { voice: _voice, ...before } = enemyById['stimmweberin']!;
   /** Runde 2: Sie kündigt die Hypnose an. `spent` ist die bisher eingesetzte Energie. */
   const weaving = (spent: Record<string, number> = { veyr: 5, nyra: 3 }, over: Partial<BattleConfig> = {}) => {
-    const s = boss('stimmweberin', over);
+    const s = battle([before], over);
     s.stats.energyByHero = { ...spent };
     return calm(s);
   };
@@ -259,8 +261,8 @@ describe('Glasstachel', () => {
 
   test('Muster und Wunden stehen an jedem seiner Treffer', () => {
     const d = enemyById['glasstachel']!;
-    expect(d.script.map((m) => m.kind)).toEqual(['attack', 'attack', 'sweep', 'block', 'charge', 'attack', 'rest']);
-    for (const m of d.script) if (m.kind === 'attack' || m.kind === 'sweep') expect(m).toMatchObject({ rider: 'wound', woundAdd: 2, woundCap: 4 });
+    expect(d.script.map((m) => m.kind)).toEqual(['attack', 'attack', 'block', 'sweep', 'charge', 'sweep', 'rest']);
+    for (const m of d.script) if (m.kind === 'attack' || (m.kind === 'sweep' && !m.burst)) expect(m).toMatchObject({ rider: 'wound', woundAdd: 2, woundCap: 4 });
     expect(boss('glasstachel').enemies[0]!.intent).toMatchObject({ kind: 'attack', damage: 17, rider: 'wound', woundAdd: 2, woundCap: 4 });
   });
 
@@ -376,7 +378,7 @@ describe('Druckorakel', () => {
       s = next(s);
       s.heroes[0]!.hp = s.heroes[0]!.maxHp;
     }
-    expect(seen).toEqual(['sweep9', 'sweep11', 'charge', 'sweep17', 'rest', 'sweep12', 'sweep9']);
+    expect(seen).toEqual(['sweep8', 'sweep9', 'sweep11', 'charge', 'sweep10', 'rest', 'sweep8']);
   });
 });
 
@@ -476,8 +478,8 @@ describe('Was auf dem Schirm steht', () => {
     expect(woundText(4, [])).toBe('Verliert am Rundenende 2 LP, noch 4 Runden. Block hilft nicht.');
     expect(woundText(1, ['salzkristall'])).toBe('Verliert am Rundenende 1 LP, noch 1 Runde. Block hilft nicht.');
   });
-  test('das Riesenbild einer Welt gehört nur zu dem Boss, den es zeigt', () => {
-    for (const [no, id] of [[1, 'stimmweberin'], [1, 'glasstachel'], [2, 'eisenphoenix'], [2, 'druckorakel'], [0, 'brutmeister']] as const) expect(arenaUrl(worlds[no]!.id, id), id).toBeNull();
+  test('jeder dieser Bosse bringt seine eigene Arena mit', () => {
+    for (const [no, id] of [[1, 'stimmweberin'], [1, 'glasstachel'], [2, 'eisenphoenix'], [2, 'druckorakel'], [0, 'brutmeister']] as const) expect(arenaUrl(worlds[no]!.id, id), id).toContain(`boss/${id}/arena`);
     expect([arenaUrl('noctum', 'klammer'), arenaUrl('sahr', 'wuestenschatten_linke_klaue')]).toEqual([expect.any(String), expect.any(String)]);
   });
   test('jede Absicht der neuen Bosse hat Zeichen und Wortlaut', () => {
@@ -503,7 +505,7 @@ describe('Der Testspieler', () => {
     expect(bestRound(s, 1).end.enemies[0]!.reborn).toBe(true);
   });
   test('befreit einen gelenkten Helden, wenn sein Schlag sonst jemanden fällt', () => {
-    const s = boss('stimmweberin');
+    const { voice: _voice, ...before } = enemyById['stimmweberin']!, s = battle([before]);
     s.stats.energyByHero = { veyr: 5 };
     const h = calm(calm(s));
     h.enemies[0]!.intent = { kind: 'rest' };

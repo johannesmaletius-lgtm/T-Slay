@@ -108,8 +108,10 @@ export type Reaction =
 export interface Deepens { woundAdd?: number; woundCap?: number }
 
 export type Move =
-  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean; echo?: true; store?: true; release?: true } & Deepens
-  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
+  /** `seal` stellt beim Ankündigen so viel Block auf. Bricht ihr ihn, fällt der Angriff aus. */
+  | { kind: 'attack'; damage: number; pick?: TargetPick; rider?: Rider; heavy?: boolean; bonus?: Bonus; order?: boolean; echo?: true; store?: true; release?: true; seal?: number } & Deepens
+  /** `burst` verbraucht Wunden für mehr Schaden, `builds` füllt den Druck, wenn genug Helden LP verlieren. */
+  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean; burst?: true; builds?: true } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number }
   | { kind: 'buff'; amount: number; all?: boolean }
@@ -124,8 +126,13 @@ export type Move =
   | { kind: 'hypnosis'; threshold: number; instead: number; more?: number }
   /** Verlässt das Feld und nimmt seine Beute mit. */
   | { kind: 'flee' }
-  | { kind: 'rest' };
+  /** Benennt eure meistgenutzte bereite Fähigkeit. Setzt ihr sie ein, werden alle Gegner stärker. */
+  | { kind: 'command' }
+  /** `aura` ist die Wirkung eines Kerns, solange er steht. */
+  | { kind: 'rest'; aura?: Core };
 
+/** Kraftkern oder Schildkern. */
+export type Core = 'power' | 'shield';
 export type Flank = 'left' | 'right';
 
 export interface EnemyDef {
@@ -148,9 +155,10 @@ export interface EnemyDef {
   /** Fällt der Verbündete `when`, geschieht das einmalig zu Beginn der nächsten Runde, falls dieser Gegner dann noch lebt. */
   oath?: { when: string; hp?: number; strength?: number; call?: EnemyDef };
   /** Beginnt mit `start` Brutlingen. In jeder geraden Runde verdoppelt sich, was davon lebt. Kein Härtegrad ändert `unit`. */
-  brood?: { start: number; unit: EnemyDef };
+  brood?: { start: number; unit: EnemyDef; /** Ruft ab der Hälfte seiner LP einmal neue, falls keiner mehr lebt. */ again?: true };
   /** Steht nach dem ersten Fall einmal wieder auf: mit `hp` Prozent seiner LP, mehr Stärke und eigenem Muster. */
-  rebirth?: { hp: number; strength: number; script: Move[] };
+  /** Mit `cores` hängt `strength` am ersten Kern. Fällt einer, verschmilzt der andere mit ihm. */
+  rebirth?: { hp: number; strength: number; script: Move[]; cores?: EnemyDef[] };
   /** Greift immer von dieser Bildschirmseite an. */
   flank?: Flank;
   reacts?: Reaction;
@@ -158,14 +166,22 @@ export interface EnemyDef {
   bounty?: number;
   /** Solange er eine Fläche lädt, könnt ihr sie einmal für `cost` Energie um `less` Schaden schwächen. */
   sluice?: { cost: number; less: number };
+  /** Füllt sich mit `hold`, wenn sein Angriff LP kostet oder sein Block eure Runde übersteht, mit `wave` durch Flächen mit `builds`. Lädt er, geht alles in den Schlag. */
+  gauge?: 'hold' | 'wave';
+  /** Hypnotisiert, wer die meisten LP hat, ab der Hälfte nie zweimal nacheinander denselben. */
+  voice?: true;
+  /** Bleibt im Takt mit dem Partner und setzt nach dessen Fall einmal aus. */
+  paired?: true;
+  /** Unter der Hälfte seiner LP bricht seine Ladung erst so viel später. */
+  hardens?: number;
   /** Mehrere davon beginnen versetzt im Muster. */
   shifts?: boolean;
   line: string;
 }
 
 export type Intent =
-  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; reflected?: true; bonus?: Bonus; tracks?: boolean; order?: string; echo?: string; store?: true; release?: true } & Deepens
-  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean } & Deepens
+  | { kind: 'attack'; targetId: string; damage: number; rider?: Rider; heavy?: boolean; origTargetId?: string; reflected?: true; bonus?: Bonus; tracks?: boolean; order?: string; echo?: string; store?: true; release?: true; seal?: true } & Deepens
+  | { kind: 'sweep'; damage: number; rider?: Rider; heavy?: boolean; burst?: true; builds?: true } & Deepens
   | { kind: 'block'; amount: number }
   | { kind: 'guard'; amount: number; targetId: string }
   | { kind: 'buff'; amount: number; all?: boolean }
@@ -173,10 +189,11 @@ export type Intent =
   | { kind: 'charge'; threshold: number; next: Move }
   | { kind: 'summon'; name: string; hp: number }
   /** `count` ist die lebende Brut, so viele kommen dazu. */
-  | { kind: 'multiply'; count: number }
+  | { kind: 'multiply'; count: number; fresh?: true }
   | { kind: 'hypnosis'; targetId: string; threshold: number }
   | { kind: 'flee' }
-  | { kind: 'rest'; broken?: boolean; hidden?: boolean };
+  | { kind: 'command'; skillId: string }
+  | { kind: 'rest'; broken?: boolean; hidden?: boolean; aura?: Core };
 
 // ---------- Kampfzustand ----------
 
@@ -236,6 +253,19 @@ export interface EnemyUnit extends Unit {
   mended?: boolean;
   /** Ist nach seinem ersten Fall wieder aufgestanden. */
   reborn?: boolean;
+  /** Pegel oder Druck, 0 bis 3. */
+  gauge?: number;
+  /** Hat zuletzt geblockt. Steht davon nach eurer Runde noch etwas, steigt der Pegel. */
+  dam?: true;
+  /** In dieser Runde ist sein Siegel gebrochen, der nächste direkte Treffer macht mehr Schaden. */
+  cracked?: number;
+  /** Der Schlag ist ausgefallen, sein Platz im Takt bleibt leer. */
+  pause?: true;
+  /** Der zuletzt gewählte Held der Stimmweberin. */
+  voiced?: string;
+  /** `due`: Die Kerne kommen zu Beginn der nächsten Runde. */
+  cores?: 'due' | 'done';
+  fused?: Core;
 }
 
 export interface SkillState {
@@ -337,6 +367,10 @@ export type BattleEvent =
   | { type: 'compelled'; actorId: string; targetId: string; skillId?: string }
   | { type: 'empowered'; targetId: string; amount: number; hp: number; maxHp: number; strength: number }
   | { type: 'facing'; to: Flank }
+  /** `targetId` verschmilzt mit `actorId`, sein Vorteil bleibt. */
+  | { type: 'fused'; actorId: string; targetId: string; core: Core }
+  | { type: 'gauge'; targetId: string; value: number }
+  | { type: 'commanded'; actorId: string; skillId: string }
   | { type: 'reaction'; actorId: string; kind: Reaction['kind']; amount: number }
   | { type: 'ordered'; actorId: string; skillId: string }
   | { type: 'loot'; targetId: string; amount: number }

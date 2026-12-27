@@ -51,6 +51,9 @@ const figures: Record<string, FigureDef> = { ...heroFigures, ...marenFigures, ..
 // Ohne eigenen Scherenschnitt steht für den Gezeitenrichter der andere Collas-Kommandant.
 figures['gezeitenrichter'] = figures['schildkommandant']!;
 figures['boss/sahr/claw-left'] = figures['boss/sahr/claw-right'] = figures['wuestenschatten']!;
+// Die Kerne des Eisenphönix: spitz und schmal gegen rund und breit, auch ohne Farbe zu unterscheiden.
+figures['glutkern_kraft'] = { w: 100, h: 185, svg: '<path d="M50 4L68 70L96 58L74 108L84 181H16L26 108L4 58L32 70Z" fill="#1B1B1D" stroke="#EBE4D3" stroke-width="5" stroke-linejoin="round"/><path d="M56 62L34 112H49L42 158L68 100H52Z" fill="#F6C21C"/>' };
+figures['glutkern_schild'] = { w: 160, h: 145, svg: '<circle cx="80" cy="72" r="67" fill="#1B1B1D" stroke="#EBE4D3" stroke-width="6"/><circle cx="80" cy="72" r="42" fill="none" stroke="#8A857A" stroke-width="8"/><circle cx="80" cy="72" r="17" fill="#F6C21C"/>' };
 /** Der Scherenschnitt einer Figur. Wer nur ein illustriertes Bild hat, leiht sich weiter den Umriss aus `look`, auch über mehrere Ecken. */
 export const silhouetteId = (id: string): string | null => { const look = enemyById[id]?.look; return figures[id] ? id : look ? silhouetteId(look) : null; };
 const missing: FigureDef = { w: 320, h: 420, svg: '<path d="M160 20c40 0 58 34 52 70l46 60-14 254H76L62 150l46-60c-6-36 12-70 52-70z" fill="#55524C"/>' };
