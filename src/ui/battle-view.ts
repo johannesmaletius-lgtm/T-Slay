@@ -630,7 +630,7 @@ export class BattleView {
       if (this.s.flags[STAND + u.uid]) list.push(['stand', this.s.flags[STAND + u.uid]!]);
       if (this.s.flags[LOST + u.uid] && u.hp < u.maxHp) list.push(['lost', this.s.flags[LOST + u.uid]!]);
       if (this.s.flags[RALLY + u.uid]) list.push(['rally', `+${this.s.flags[RALLY + u.uid]}`]);
-      if (this.s.flags[SEED_HEAL + u.uid]) list.push(['seedHeal', `+${this.s.flags[SEED_HEAL + u.uid]}`, 'Notkeim: heilt beim ersten überlebten Treffer mit LP-Verlust']);
+      if (this.s.flags[SEED_HEAL + u.uid]) list.push(['seedHeal', `≤${this.s.flags[SEED_HEAL + u.uid]}`, 'Notkeim: heilt höchstens die LP, die der erste überlebte Treffer mit LP-Verlust kostet']);
       if (this.s.flags[RENEW + u.uid]) list.push(['renew', `+${this.s.flags[RENEW + u.uid]}`]);
       if (this.s.flags[NEXT_BLOCK + u.uid]) list.push(['nextBlock', `+${this.s.flags[NEXT_BLOCK + u.uid]}`]);
       if (u.uid === 'veyr' && this.s.flags['vorahnung']) list.push(['omen st-due', '+1']);

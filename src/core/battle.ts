@@ -839,7 +839,8 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
     if (cause === 'attack' && amount > 0 && u.hp > 0 && seed) {
       delete s.flags[SEED_HEAL + u.uid];
       ev.push({ type: 'statusRemoved', targetId: u.uid, statusId: 'seedHeal' });
-      const heal = Math.min(seed, u.maxHp - u.hp);
+      // Notkeim kann nur den gerade überlebten Treffer rückgängig machen, nie ältere Wunden.
+      const heal = Math.min(seed, amount, u.maxHp - u.hp);
       u.hp += heal;
       if (heal) ev.push({ type: 'healed', targetId: u.uid, amount: heal, hp: u.hp });
     }

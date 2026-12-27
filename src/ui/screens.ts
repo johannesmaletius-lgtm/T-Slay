@@ -312,7 +312,8 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
     return b.kind === 'upgrade' ? upgradeCard(r, b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(r, b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `Höchste LP ${r.maxHp[b.heroId]} → ${r.maxHp[b.heroId]! + b.amount}. Die aktuellen LP steigen mit.`));
   }))));
   if (step === 'done' && (w.practiceSwap || !w.boons.length) && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
-  const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: w.practiceSwap ? 'Beibehalten' : `Ablehnen, +${R.SKIP_WATER} Wasser`, done: 'Weiter' }[step];
+  const skipWater = R.skipBoonWater(w);
+  const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: w.practiceSwap ? 'Beibehalten' : skipWater ? `Ablehnen, +${skipWater} Wasser` : 'Ohne zweite Verbesserung weiter', done: 'Weiter' }[step];
   const more = boonOpen || !!w.item || !!w.mods;
   const leave = () => go(step === 'relic' && more ? { ...r, reward: { ...w, relicTaken: true } } : step === 'item' && (boonOpen || w.mods) ? R.skipItem(r) : step === 'mods' && boonOpen ? R.takeMod(r) : R.leaveReward(r));
   const cost = R.rerollCost(r), canRoll = step === 'boons' && w.boons.some((b) => b.kind === 'upgrade');
