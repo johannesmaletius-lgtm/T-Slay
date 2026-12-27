@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { COOP_VERSION, CoopGame, checksum, coopFoe, parseMessage, type CoopEvents, type Link, type Message, type Seat } from '../src/core/coop';
+import { COOP_VERSION, CoopGame, checksum, coopFoe, holds, outcome, parseMessage, type CoopEvents, type Link, type Message, type Seat } from '../src/core/coop';
 import { enemyById } from '../src/content/enemies';
 import { ownerOf } from '../src/content/heroes';
 import type { Action } from '../src/core/types';
-import { decodeCode, encodeCode } from '../src/ui/rtc';
+import { useSkill } from '../src/core/battle';
+import { cardOf, pack, sdpOf, unpack } from '../src/ui/rtc';
 import { actions } from '../scripts/bot';
 
 type Raw = { t: string } & Record<string, unknown>;
@@ -97,26 +98,108 @@ describe('Zu zweit: ein Kampf auf zwei Geräten', () => {
     expect(host.state.round).toBe(2);
   });
 
-  test('überkreuzen sich zwei Züge, gilt der des Gastgebers und der Gast entscheidet neu', () => {
+  test('der Gast sieht seinen Zug sofort, ohne auf das Netz zu warten', () => {
     const { host, guest, w, b } = pair();
-    const m = moveOf(guest), n = moveOf(host);
+    const m = moveOf(guest);
     guest.use(m.skillId, m.targetId);
-    host.use(n.skillId, n.targetId);
+    expect(b.at(-1)).toBe('step:skillUsed');
+    expect([guest.state.acted, host.state.acted]).toEqual([[m.actorId], []]);
+    const n = b.length;
+    w.flush();
+    // Die Bestätigung ändert nichts mehr am Bild.
+    expect(b.length).toBe(n);
+    same(host, guest);
+  });
+
+  test('überkreuzen sich zwei Züge, gelten beide, wenn sie sich nicht stören', () => {
+    const { host, guest, w, b } = pair();
+    guest.use('sera_pulse', 'e0');
+    host.use('nyra_cut', 'e0');
+    w.flush();
+    expect(b.filter((x) => x.startsWith('no'))).toEqual([]);
+    expect(host.state.acted).toEqual(['nyra', 'sera']);
+    same(host, guest);
+  });
+
+  test('reicht die Energie nur noch für einen, gewinnt der Gastgeber und der Gast bekommt Bescheid', () => {
+    const { host, guest, w, b } = pair();
+    for (const [g, id, t] of [[host, 'nyra_cut', 'e0'], [guest, 'sera_pulse', 'e0'], [host, 'kael_breach', 'e0']] as const) { g.use(id, t); w.flush(); }
+    expect(host.state.energy).toBe(1);
+    guest.use('veyr_fragment', 'e0');
+    expect(guest.state.energy).toBe(0);
+    host.use('nyra_trail', 'e0');
     w.flush();
     expect(b.at(-1)).toBe('no:Dein Mitspieler war schneller. Schau noch einmal.');
-    expect(host.state.acted).toEqual([n.actorId]);
+    expect(guest.state.acted).not.toContain('veyr');
     same(host, guest);
-    const again = moveOf(guest);
-    guest.use(again.skillId, again.targetId); w.flush();
-    expect(host.state.acted).toEqual([n.actorId, again.actorId]);
+  });
+
+  test('brächte der Zug jetzt weniger als in der Vorschau, gilt er nicht', () => {
+    expect(holds([5, 0, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0])).toBe(true);
+    expect(holds([7, 0, 0, 0, 1, 0], [5, 0, 0, 0, 1, 0])).toBe(true);
+    expect(holds([4, 0, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0])).toBe(false);
+    expect(holds([0, 0, 2, 0, 0, 0], [0, 0, 7, 0, 0, 0])).toBe(false);
+    // Der Gegner fällt schon mit weniger.
+    expect(holds([3, 1, 0, 0, 0, 0], [5, 0, 0, 0, 1, 0])).toBe(true);
+    expect(holds([3, 1, 0, 0, 0, 0], [5, 0, 0, 4, 0, 0])).toBe(false);
+    const { host } = pair(), r = useSkill(host.state, { actorId: 'nyra', skillId: 'nyra_cut', targetId: 'e0' });
+    expect(outcome(r.events)[0]! + r.events.reduce((n, x) => n + (x.type === 'damage' ? x.blocked : 0), 0)).toBeGreaterThan(0);
+  });
+
+  test('nach einem abgelehnten Zug gilt der Gast nicht mehr als fertig', () => {
+    const { host, guest, w } = pair();
+    for (const [g, id] of [[host, 'nyra_cut'], [guest, 'sera_pulse'], [host, 'kael_breach']] as const) { g.use(id, 'e0'); w.flush(); }
+    guest.toggleReady(); w.flush();
+    expect(host.ready(1)).toBe(true);
+    guest.use('veyr_fragment', 'e0');
+    host.use('nyra_trail', 'e0');
+    w.flush();
+    expect([host.ready(1), guest.ready(1)]).toEqual([false, false]);
+    host.toggleReady();
+    expect(host.state.round).toBe(1);
+  });
+
+  test('überkreuzt sich ein Zug mit dem Rundenende, wird er zurückgenommen', () => {
+    const { host, guest, w, b } = pair();
+    guest.toggleReady(); w.flush();
+    const m = moveOf(guest);
+    guest.use(m.skillId, m.targetId);
+    host.toggleReady();
+    w.flush();
+    expect(b.at(-1)).toBe('no:Die Runde war schon zu Ende.');
+    expect([host.state.round, guest.state.round, guest.ready(1)]).toEqual([2, 2, false]);
     same(host, guest);
+  });
+
+  test('auch mit ständig überkreuzten Zügen enden beide beim selben Stand', { timeout: 30_000 }, () => {
+    let refused = 0, moves = 0;
+    for (let seed = 1; seed <= 15; seed++) {
+      const { host, guest, w, a, b } = pair(seed);
+      let x = seed * 104729;
+      const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; host.state.phase === 'player' && i < 1500; i++) {
+        for (const g of rnd() < 0.5 ? [host, guest] : [guest, host]) for (let k = Math.floor(rnd() * 3); k > 0; k--) {
+          const own = actions(g.state).filter((m): m is Action => 'skillId' in m && g.mine.includes(m.actorId));
+          if (own.length && rnd() < 0.85) { const m = own[Math.floor(rnd() * own.length)]!; g.use(m.skillId, m.targetId); moves++; } else if (!g.ready(g.seat) || rnd() < 0.1) g.toggleReady();
+        }
+        // Mal kommt alles an, mal nur ein Teil.
+        if (rnd() < 0.6) { w.flush(); same(host, guest); expect([guest.ready(0), guest.ready(1)]).toEqual([host.ready(0), host.ready(1)]); }
+      }
+      w.flush();
+      same(host, guest);
+      expect(host.state.phase).not.toBe('player');
+      expect([...a, ...b].filter((t) => /^(broken|lost)/.test(t))).toEqual([]);
+      refused += b.filter((t) => t.startsWith('no')).length;
+    }
+    expect(refused).toBeGreaterThan(0);
+    expect(refused / moves).toBeLessThan(0.2);
   });
 
   test('fremde Helden lassen sich nicht führen, auch nicht mit einer gebastelten Nachricht', () => {
     const { host, w, a } = pair();
     const mine = moveOf(host), theirs = moveOf(host, 1), before = checksum(host.state);
-    w.inject(0, { t: 'ask', rev: 0, skillId: mine.skillId, targetId: mine.targetId });
-    expect(w.sent(1)).toEqual([{ t: 'no', text: 'Diesen Helden führt dein Mitspieler' }]);
+    w.inject(0, { t: 'ask', round: 1, skillId: mine.skillId, targetId: mine.targetId, saw: [0, 0, 0, 0, 0, 0] });
+    expect(w.sent(1)[0]).toEqual({ t: 'no', text: 'Diesen Helden führt dein Mitspieler' });
     host.use(theirs.skillId, theirs.targetId);
     expect(a.at(-1)).toBe('no:Diesen Helden führt dein Mitspieler');
     w.inject(0, { t: 'move', move: { k: 'end' }, by: 1, sum: 0 });
@@ -165,10 +248,21 @@ describe('Zu zweit: ein Kampf auf zwei Geräten', () => {
   });
 
   test('kaputte Nachrichten werden übergangen', () => {
-    for (const m of [null, 3, 'x', [], {}, { t: 'ask', rev: 0, skillId: '__proto__' }, { t: 'ask', rev: 0.5, skillId: 'kael_cover' }, { t: 'aim', skillId: 'constructor' }, { t: 'move', move: { k: 'skill' }, by: 0, sum: 1 },
+    for (const m of [null, 3, 'x', [], {}, { t: 'ask', round: 1, skillId: '__proto__', saw: [0, 0, 0, 0, 0, 0] }, { t: 'ask', round: 0.5, skillId: 'kael_cover', saw: [0, 0, 0, 0, 0, 0] }, { t: 'ask', round: 1, skillId: 'kael_cover', saw: [0] }, { t: 'aim', skillId: 'constructor' }, { t: 'move', move: { k: 'skill' }, by: 0, sum: 1 },
       { t: 'start', v: 1, seed: 1, guest: ['kael', 'kael'], log: [], ready: [false, false], sum: 1 }, { t: 'start', v: 1, seed: 1, guest: ['kael', 'rask'], log: [], ready: [false, false], sum: 1 }]) expect(parseMessage(m)).toBeNull();
     expect(Object.keys(ownerOf)).toContain('kael_cover');
-    expect(parseMessage({ t: 'ask', rev: 0, skillId: 'kael_cover' })).not.toBeNull();
+    expect(parseMessage({ t: 'ask', round: 1, skillId: 'kael_cover', saw: [0, 0, 0, 0, 0, 0] })).not.toBeNull();
+  });
+
+  test('ein gemerkter Kampf geht nach dem Neuladen weiter, ein kaputter nicht', () => {
+    const { host, guest, w } = pair();
+    const m = moveOf(host);
+    host.use(m.skillId, m.targetId); w.flush();
+    host.toggleReady(); guest.toggleReady(); w.flush();
+    const text = JSON.stringify(host.save()), again = CoopGame.resume(spy().on, JSON.parse(text))!;
+    same(host, again);
+    expect(again.mine).toEqual(host.mine);
+    for (const x of [null, {}, { ...JSON.parse(text), log: [{ k: 'skill', skillId: 'kael_cover', targetId: 'e9' }] }, { ...JSON.parse(text), guest: ['kael'] }]) expect(CoopGame.resume(spy().on, x)).toBeNull();
   });
 
   test('der Testkampf braucht nichts, was der Prototyp nicht überträgt', () => {
@@ -178,17 +272,29 @@ describe('Zu zweit: ein Kampf auf zwei Geräten', () => {
 });
 
 describe('Einladungscode', () => {
-  const sdp = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n' + 'a=candidate:1 1 udp 1 192.0.2.7 5 typ host\r\n'.repeat(4);
-  test('übersteht Umbrüche und Leerzeichen', async () => {
-    const code = await encodeCode('offer', sdp);
-    expect(code).toMatch(/^TSLAY1-[\w-]+$/);
-    expect(await decodeCode('offer', `  ${code.slice(0, 30)}\n ${code.slice(30)}\n`)).toBe(sdp);
+  const print = Array.from({ length: 32 }, (_, i) => (i * 37) % 256), hex = print.map((x) => x.toString(16).padStart(2, '0').toUpperCase()).join(':');
+  const ways = ['192.168.178.23 53211', 'fd00:0:0:12::7 53212', '4f1c2d3e-aaaa-4bbb-8ccc-0123456789ab.local 53213'];
+  const sdp = ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', ...ways.map((x, i) => `a=candidate:${i} 1 udp 21139 ${x} typ host generation 0`), 'a=candidate:9 1 tcp 15183 192.168.178.23 9 typ host tcptype active',
+    'a=ice-ufrag:aB+/', 'a=ice-pwd:0123456789abcdefghij+/XY', 'a=ice-options:trickle', `a=fingerprint:sha-256 ${hex}`, 'a=setup:actpass', 'a=mid:0', ''].join('\r\n');
+  const code = pack(cardOf('offer', sdp, 0));
+
+  test('ist kurz und behält alles, was zählt', () => {
+    expect(code).toMatch(/^[\w-]{80,200}$/);
+    const c = unpack(code)!;
+    expect(c).toMatchObject({ kind: 'offer', ufrag: 'aB+/', pwd: '0123456789abcdefghij+/XY', print });
+    expect(c.ways.map((x) => `${x.ip} ${x.port}`)).toEqual(['192.168.178.23 53211', 'fd00:0:0:12:0:0:0:7 53212', ways[2]]);
+    const back = sdpOf(c);
+    expect(back).toContain(`a=fingerprint:sha-256 ${hex}\r\n`);
+    expect(cardOf('offer', back, 0)).toEqual(c);
   });
-  test('verwechselt Einladung und Antwort nicht und lehnt Unvollständiges ab', async () => {
-    const code = await encodeCode('offer', sdp);
-    expect(await decodeCode('answer', code)).toBeNull();
-    expect(await decodeCode('offer', code.slice(0, -12))).toBeNull();
-    expect(await decodeCode('offer', 'TSLAY1-%%%')).toBeNull();
-    expect(await decodeCode('offer', 'hallo')).toBeNull();
+
+  test('wird auch im Link, in einer Nachricht und mit Umbrüchen gefunden', () => {
+    for (const t of [code, ` ${code.slice(0, 40)}\n${code.slice(40)} `, `https://example.org/arcade/t-slay/#koop=${code}`, `Komm spielen: https://example.org/#koop=${code}\nBis gleich`]) expect(unpack(t)?.ufrag).toBe('aB+/');
+  });
+
+  test('lehnt Unvollständiges und Untergeschobenes ab', () => {
+    for (const t of ['', 'hallo', code.slice(0, -7), code.slice(4), 'A'.repeat(130), 'x'.repeat(5000)]) expect(unpack(t)).toBeNull();
+    const evil = pack({ ...unpack(code)!, ufrag: 'ab\r\na=x' });
+    expect(unpack(evil)).toBeNull();
   });
 });

@@ -2,11 +2,13 @@
 .coop-screen .content { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px clamp(24px, 5vw, 80px); align-content: center; align-items: start; }
 .coop-screen .sub { color: var(--bone); }
 .coop-screen .group { gap: 14px; justify-items: start; }
-.coop-screen .group > .paste, .coop-screen .group > .code-row { width: 100%; }
-.code-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: start; }
-.code { width: 100%; padding: 10px 12px; resize: none; color: var(--bone); background: rgb(11 11 12 / 0.82); border: 1px solid var(--stone); border-radius: 0; font: 500 16px/1.4 ui-monospace, monospace; word-break: break-all; }
-.code::placeholder { color: var(--ash); font-family: 'Archivo Variable', sans-serif; }
-.code-note { min-height: 1.5em; margin-top: 8px; color: var(--acc); font-size: 14px; max-width: 46ch; }
+.coop-screen .group > .paste { width: 100%; }
+.paste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.code { width: 100%; min-height: 48px; padding: 10px 12px; color: var(--bone); background: rgb(11 11 12 / 0.82); border: 1px solid var(--stone); border-radius: 0; font: 500 16px/1.4 'Archivo Variable', sans-serif; text-overflow: ellipsis; }
+.code::placeholder { color: var(--ash); }
+.code-note { color: var(--acc); font-size: 14px; max-width: 46ch; }
+.code-note:empty { display: none; }
+.code-note .cta { display: block; margin-top: 10px; }
 
 /* ---------- Zu zweit: im Kampf ---------- */
 .unit.mine .name, .pick.mine > span:last-child { color: var(--acc); }

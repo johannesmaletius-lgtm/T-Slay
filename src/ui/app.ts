@@ -10,6 +10,7 @@ import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
 import { CoopRoom } from './coop-room';
+import { unpack } from './rtc';
 import { ContextHelp } from './context-help';
 import { Training, way } from './training-view';
 import { introduce } from './text';
@@ -57,6 +58,8 @@ export class App {
       if (again && this.shownAt >= last.t) { e.stopPropagation(); e.preventDefault(); } else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }, { capture: true });
     this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.close, 3)); });
+    addEventListener('hashchange', () => { if (!this.room?.playing) this.fromLink(); });
+    if (this.fromLink()) return;
     const test = /^#szenario-(a[123])$/.exec(location.hash);
     if (test) this.playScenario(scenarios[test[1]!]!());
     // Schloss sich das Spiel genau am Ende, wird der Run jetzt ausgewertet. Gezählt wird er nur einmal.
@@ -286,7 +289,8 @@ export class App {
   // ---------- Zu zweit ----------
 
   /** Koop-Prototyp: ein Kampf, ohne Run und ohne Speicherstand. Ein laufender Run liegt unberührt im Speicher. */
-  private playTogether(): void {
+  private playTogether(link?: string): void {
+    this.leaveRoom();
     this.run = null;
     this.room = new CoopRoom({
       show: (el) => { this.close(); el.append(h('div.corner', this.contextHelp.button())); this.show(el); },
@@ -296,7 +300,16 @@ export class App {
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
       whenClear: (then) => { if (this.layer.firstChild) this.pending = then; else then(); },
     });
-    this.room.lobby();
+    if (link) this.room.arrive(unpack(link), link.replace(/^#koop=/, '')); else this.room.lobby();
+  }
+
+  /** Einladung oder Antwort aus einem Link. Die Adresse wird gleich wieder sauber, sonst käme sie beim Neuladen noch einmal. */
+  private fromLink(): boolean {
+    const link = location.hash;
+    if (!link.startsWith('#koop=')) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (this.room) this.room.arrive(unpack(link), link.slice(6)); else this.playTogether(link);
+    return true;
   }
 
   private leaveRoom(): void {

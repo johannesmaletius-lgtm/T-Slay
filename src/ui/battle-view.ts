@@ -85,6 +85,10 @@ export class BattleView {
   /** Züge, die während einer Animation vom anderen Gerät kamen. */
   private inbox: [BattleState, BattleEvent[]][] = [];
   private mate = h('div.mate-state');
+  /** Bewegungen von Heldenzügen, die noch nebenher laufen. */
+  private trail: Promise<void> = Promise.resolve();
+  /** Ein Finger liegt auf. Neu gezeichnet wird erst danach, sonst träfe der Tipp einen Knopf, den es nicht mehr gibt. */
+  private held = false;
   /** Figur, deren Antippen die laufende Aktion ausgelöst hat. Ihr zweiter Tipp wählt niemanden aus. */
   private aimed: string | null = null;
   private dead = false;
@@ -131,6 +135,12 @@ export class BattleView {
     this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.coop ? this.mate : null, o.topRight), this.stage, this.hint, this.hud);
     this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info,.sluice')) this.cancel(); });
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skipMotion(); });
+    if (o.coop) {
+      const free = () => { if (!this.held) return; this.held = false; if (!this.busy && !this.dead) this.catchUp(); };
+      this.el.addEventListener('pointerdown', () => { this.held = true; }, { capture: true });
+      this.el.addEventListener('click', free);
+      for (const x of ['pointerup', 'pointercancel']) window.addEventListener(x, () => window.setTimeout(free, 60), { signal: this.abort.signal });
+    }
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
     this.observer = new ResizeObserver(() => this.drawThreads());
     this.observer.observe(this.stage);
@@ -149,14 +159,36 @@ export class BattleView {
 
   // ---------- Zu zweit ----------
 
-  /** Ein gültiger Zug, der eigene oder der des anderen. Läuft gerade noch einer, kommt er danach. */
+  /**
+   * Ein gültiger Zug, der eigene oder der des anderen. Züge der Helden gelten sofort und sperren nichts, ihre Bewegung läuft nebenher:
+   * So handelt niemand langsamer, weil der andere gerade zuschlägt. Nur Gegnerphase und Kampfende werden in Ruhe gezeigt.
+   */
   receive(state: BattleState, events: BattleEvent[]): void {
-    if (this.busy) this.inbox.push([state, events]); else void this.commit(state, events);
+    if (this.busy || this.held) return void this.inbox.push([state, events]);
+    if (state.phase !== 'player' || events[0]?.type === 'enemyPhase') return void this.commit(state, events);
+    this.s = state;
+    this.skip = false;
+    this.o.onChange(state);
+    // Der andere kann inzwischen die Energie oder das Ziel genommen haben.
+    if (this.skill && this.whyNot(this.skill)) this.drop();
+    this.sync();
+    this.trail = Promise.all([this.trail, this.play(events, true)]).then(() => {});
   }
 
-  /** Der Kampf ist gleich geblieben, aber der andere ist fertig, zielt oder ist weg. */
+  private catchUp(): void { for (const x of this.inbox.splice(0)) this.receive(...x); }
+
+  /** Der Kampf ist gleich geblieben, aber der andere ist fertig, zielt oder ist weg. Die Leiste bleibt stehen, damit kein Tipp verloren geht. */
   refresh(): void {
-    if (this.busy) this.renderMate(); else this.renderHud();
+    this.renderMate();
+    const b = this.hud.querySelector<HTMLElement>('.end .cta');
+    if (b) this.paintEnd(b);
+  }
+
+  private paintEnd(b: HTMLElement): void {
+    const s = this.s, coop = this.o.coop?.status();
+    const playable = s.phase === 'player' && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
+    b.classList.toggle('quiet', playable || !!coop?.ready);
+    b.textContent = !coop || (coop.partnerReady && !coop.ready) ? 'Runde beenden' : coop.ready ? 'Doch noch nicht' : 'Fertig';
   }
 
   refuse(text: string): void {
@@ -415,6 +447,9 @@ export class BattleView {
     const u = unitById(this.s, uid);
     if (this.busy) { if (u?.side === 'hero' && uid !== this.aimed) this.selectHero(uid); return; }
     if (!u || u.hp <= 0) return;
+    // Der zweite Tipp eines Doppeltipps wählt niemanden aus. Im Solospiel fängt das die laufende Bewegung ab.
+    if (this.o.coop && this.aimed === uid && !this.skill) return;
+    if (this.o.coop && this.aimTargets().includes(uid)) window.setTimeout(() => { if (this.aimed === uid) this.aimed = null; }, 350);
     if (this.aimTargets().includes(uid)) { this.aimed = uid; return void this.act(this.aimGroup() ? undefined : uid); }
     if (u.side === 'hero') return this.selectHero(uid);
     this.drop();
@@ -478,10 +513,12 @@ export class BattleView {
   private async act(targetId?: string): Promise<void> {
     if (this.busy) return;
     if (this.o.coop && this.skill) {
-      const skill = this.skill;
+      const skill = this.skill, before = this.s;
       this.drop();
-      this.sync();
-      return this.o.coop.use(skill, targetId);
+      this.o.coop.use(skill, targetId);
+      // Gab es keinen neuen Stand, ist die Auswahl trotzdem weg.
+      if (this.s === before && !this.inbox.length) this.sync();
+      return;
     }
     const r: UseResult = this.skill ? useSkill(this.s, { actorId: skillInfo(this.s, this.skill).owner, skillId: this.skill, targetId }) : useItem(this.s, this.item!, targetId);
     if (!r.ok) { sfx.deny(); this.say(reasonText[r.reason!]); return; }
@@ -517,6 +554,7 @@ export class BattleView {
     this.stage.classList.remove('targeting');
     this.units.forEach((u) => { u.root.classList.remove('legal', 'illegal'); clear(u.chip); u.loss.style.width = '0'; if (u.root.classList.contains('hero')) clear(u.tag); });
     try {
+      if (this.o.coop) await this.trail;
       await this.play(events);
     } finally {
       if (!this.dead) {
@@ -524,15 +562,12 @@ export class BattleView {
         this.el.classList.remove('busy');
         if ((unitById(this.s, this.hero)?.hp ?? 0) <= 0) this.hero = this.firstHero();
         this.aimed = null;
-        // Der andere kann inzwischen die Energie oder das Ziel genommen haben.
-        if (this.skill && this.whyNot(this.skill)) this.drop();
         this.sync();
-        const more = this.inbox.shift();
-        if (more) {
+        if (this.inbox.length) {
           const kept = this.queue;
-          void this.commit(...more);
+          this.catchUp();
           this.queue = kept;
-          return;
+          if (this.busy) return;
         }
         this.o.onSettled?.();
         if (this.s.phase !== 'player') this.o.onEnd(this.s);
@@ -906,13 +941,12 @@ export class BattleView {
     const bank = (s.flags['bankEnergy'] ?? 0) - (s.flags['debt'] ?? 0), later = bank > 0 ? `+${bank}` : bank < 0 ? `−${-bank}` : '';
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
     const over = s.phase !== 'player';
-    const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
-    const coop = this.o.coop?.status();
     this.renderMate();
-    const endHelp = coop ? help('Fertig', 'Die Runde endet erst, wenn ihr beide fertig seid. Solange dein Mitspieler noch überlegt, kannst du es zurücknehmen oder weiter handeln.') : help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.');
+    const endHelp = this.o.coop ? help('Fertig', 'Die Runde endet erst, wenn ihr beide fertig seid. Solange dein Mitspieler noch überlegt, kannst du es zurücknehmen oder weiter handeln.') : help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.');
     this.hud.append(row, skills, h('div.end',
       h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt. Eine verbrauchte fremde Marke, eine Kette oder ein fremder Kampfbefehl gibt 1 Energie zurück, danach zwei Runden Pause (keine Kopien).${bank ? ` Nächste Runde ${later} Energie.` : ''} ${s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3 ? 'Zusammenspiel bereit.' : `Zusammenspiel: noch ${3 - (s.round - s.flags['teamCombo'])} Runde(n).`}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">${later}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, nächste Runde ${later}` : ''}` }),
-      h('button.cta', { type: 'button', 'data-key': 'ende', ...endHelp, class: playable || coop?.ready ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, !coop || (coop.partnerReady && !coop.ready) ? 'Runde beenden' : coop.ready ? 'Doch noch nicht' : 'Fertig')));
+      h('button.cta', { type: 'button', 'data-key': 'ende', ...endHelp, disabled: over, onclick: () => void this.finishRound() })));
+    this.paintEnd(this.hud.querySelector<HTMLElement>('.end .cta')!);
     if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
 
@@ -1021,6 +1055,8 @@ export class BattleView {
     if (!u || this.skip) return;
     const f = h('span.float', { class: cls }, text);
     f.style.setProperty('--dx', `${(u.floats.querySelectorAll('.float').length % 3) * 22 - 14}px`);
+    // Zu zweit treffen zwei Zahlen oft gleichzeitig ein: Dann stehen sie untereinander.
+    if (this.o.coop) f.style.top = `${22 + (u.floats.querySelectorAll('.float').length % 3) * 20}%`;
     u.floats.append(f);
     window.setTimeout(() => f.remove(), 1000);
   }
@@ -1071,7 +1107,8 @@ export class BattleView {
     if (u) this.anim(u.fig, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.03)' }, { transform: 'none' }], 380);
   }
 
-  private async play(events: BattleEvent[]): Promise<void> {
+  /** `over` heißt: Die Zahlen stehen schon, gezeigt wird nur noch die Bewegung. */
+  private async play(events: BattleEvent[], over = false): Promise<void> {
     let sweeping = false;
     /** Eine große Brut schlägt schnell hintereinander zu, sonst dauert ihre Runde ewig. */
     let hurry = 1;
@@ -1111,8 +1148,7 @@ export class BattleView {
         }
         case 'damage': {
           if (!u) break;
-          this.setHp(u, ev.hp, Number(u.root.dataset.max));
-          this.setBlock(u, ev.block);
+          if (!over) { this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.setBlock(u, ev.block); }
           if (ev.cause === 'transfer') {
             // Hier trifft niemand, die LP wandern nur weiter.
             this.float(ev.targetId, `−${ev.amount}`, 'soft');
@@ -1138,12 +1174,12 @@ export class BattleView {
           break;
         }
         case 'blockRemoved':
-          if (u) { this.setBlock(u, ev.block); this.float(ev.targetId, `Block −${ev.amount}`, 'soft'); sfx.block(); }
+          if (u) { if (!over) this.setBlock(u, ev.block); this.float(ev.targetId, `Block −${ev.amount}`, 'soft'); sfx.block(); }
           await this.wait(150);
           break;
         case 'block': {
           if (!u) break;
-          this.setBlock(u, ev.block);
+          if (!over) this.setBlock(u, ev.block);
           this.float(ev.targetId, `+${ev.amount}`, 'shield');
           if (ev.amount > 0) this.combatFx(ev.targetId, 'guard');
           this.anim(u.block, [{ transform: 'scale(1.7)' }, { transform: 'none' }], 260);
@@ -1152,7 +1188,7 @@ export class BattleView {
           break;
         }
         case 'healed':
-          if (u) { this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.float(ev.targetId, `+${ev.amount} LP`, 'soft'); if (ev.amount > 0) this.combatFx(ev.targetId, 'heal'); sfx.heal(); }
+          if (u) { if (!over) this.setHp(u, ev.hp, Number(u.root.dataset.max)); this.float(ev.targetId, `+${ev.amount} LP`, 'soft'); if (ev.amount > 0) this.combatFx(ev.targetId, 'heal'); sfx.heal(); }
           await this.wait(260);
           break;
         case 'damageEvaded':
@@ -1169,7 +1205,7 @@ export class BattleView {
           const e = unitById(this.s, ev.actorId) as EnemyUnit | undefined;
           const a = this.units.get(ev.actorId);
           if (!e || !a) break;
-          this.setIntent(a, { ...e, hp: ev.reason === 'defeated' ? 0 : Math.max(1, e.hp) }, ev.intent);
+          if (!over) this.setIntent(a, { ...e, hp: ev.reason === 'defeated' ? 0 : Math.max(1, e.hp) }, ev.intent);
           if (ev.reason === 'defeated' || ev.reason === 'planned') break;
           this.anim(a.tag, [{ transform: 'scale(1.25) rotate(-3deg)' }, { transform: 'none' }], 320);
           if (ev.reason === 'broken') { this.float(ev.actorId, 'Abgebrochen', 'big'); this.combatFx(ev.actorId, 'status'); sfx.broken(); } else sfx.bend();
@@ -1211,8 +1247,7 @@ export class BattleView {
         }
         case 'reborn':
           if (u) {
-            u.root.dataset.max = String(ev.maxHp);
-            this.setHp(u, ev.hp, ev.maxHp);
+            if (!over) { u.root.dataset.max = String(ev.maxHp); this.setHp(u, ev.hp, ev.maxHp); }
             u.root.classList.add('reborn');
             this.setStatus(u, unitById(this.s, ev.targetId)!);
             this.float(ev.targetId, 'Steht wieder auf', 'big');
@@ -1233,7 +1268,7 @@ export class BattleView {
           }
           if (!u) this.addFoe(e);
           const n = this.units.get(ev.targetId)!;
-          this.setHp(n, e.maxHp, e.maxHp);
+          if (!over) this.setHp(n, e.maxHp, e.maxHp);
           this.anim(n.root, [{ transform: 'translateX(120px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460);
           this.float(ev.targetId, 'Verstärkung', 'soft');
           await this.wait(420);
@@ -1241,7 +1276,7 @@ export class BattleView {
         }
         case 'empowered':
           if (u) {
-            this.setHp(u, ev.hp, ev.maxHp);
+            if (!over) this.setHp(u, ev.hp, ev.maxHp);
             this.float(ev.targetId, [ev.amount ? `+${ev.amount} LP` : '', ev.strength ? `+${ev.strength} Schaden` : ''].filter(Boolean).join(' · '), 'soft');
             this.anim(u.fig, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'scale(1.05)', filter: 'brightness(1.9)' }, { transform: 'none', filter: 'brightness(1)' }], 560);
             sfx.charge();
@@ -1306,7 +1341,7 @@ export class BattleView {
           if (ev.statusId === 'cloak') u?.root.classList.remove('cloaked');
           break;
         case 'energy':
-          if (ev.combo) { this.float(ev.combo.targetId, 'Kombi +1 Energie', 'big'); await this.wait(220); }
+          if (ev.combo) { this.float(ev.combo.targetId, 'Kombi +1 Energie', 'combo'); await this.wait(220); }
           break;
         case 'relic':
           break;

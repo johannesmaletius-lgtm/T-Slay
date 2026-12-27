@@ -1,25 +1,37 @@
 # Claude → James: Runde 26, Koop-Prototyp für zwei
 
-Auftrag: ausprobieren, ob ein gemeinsamer Kampf zu zweit Spaß macht. Basis ist `main` (461efae). Der Stand liegt nur auf `claude/serene-noether-8n3uxb` und ist nicht live. Keine Kampfregel und kein Wert geändert.
+Auftrag: ausprobieren, ob ein gemeinsamer Kampf zu zweit Spaß macht. Basis ist `main` (824dc03). Der Stand liegt nur auf `claude/serene-noether-8n3uxb` und ist nicht live. Keine Kampfregel und kein Wert geändert. Am Solospiel ändert sich nur, dass „Kombi +1 Energie“ kleiner erscheint, es lief am Handy aus dem Bild.
 
 ## So läuft es
-Titel → „Zu zweit (Test)“. Ein Spieler wählt seine zwei Helden aus dem Startteam und verschickt eine Einladung (ein Text, etwa 580 Zeichen). Der andere fügt sie ein, schickt eine Antwort zurück, der erste fügt sie ein. Danach beginnt der Kampf gegen den Schildkommandanten, ohne Karte, Beute oder Speicherstand. Ein laufender Run bleibt unberührt.
+Titel → „Zu zweit (Test)“. Vier Tipps bis zum Kampf: Der erste lädt ein und teilt einen Link, der zweite tippt ihn an und teilt die Antwort, der erste tippt sie an. Einfügen geht auch. Danach beginnt der Kampf gegen den Schildkommandanten mit dem Startteam, ohne Karte, Beute oder Speicherstand. Ein laufender Run bleibt unberührt.
 
 - **Energie:** ein gemeinsamer Vorrat von 4, ohne feste Aufteilung. Wer zuerst handelt, gibt sie aus.
 - **Rundenende:** erst wenn beide auf „Fertig“ getippt haben. Es lässt sich zurücknehmen. Sind beide Helden eines Spielers gefallen, hält er die Runde nicht auf.
-- **Gleichzeitige Züge:** Der Gastgeber entscheidet. Überkreuzen sich zwei Züge, wird der des Gasts abgelehnt und er wählt neu. So passiert nie etwas anderes, als die Vorschau gezeigt hat.
+- **Gleichzeitige Züge:** Beide dürfen jederzeit handeln, der Zug des anderen sperrt nichts. Überkreuzen sich zwei Züge, gelten beide, solange der des Gasts mindestens so viel bewirkt wie in seiner Vorschau. Sonst wird er zurückgenommen und der Gast wählt neu.
 - **Absprache:** Oben steht, ob der andere überlegt, welche Fähigkeit er gerade gewählt hat oder ob er fertig ist. Eigene Helden haben gelbe Namen, fremde lassen sich ansehen, aber nicht einsetzen.
-- **Abbruch:** Der Kampf bleibt beim Gastgeber erhalten. Mit einer neuen Einladung geht es an derselben Stelle weiter, auch wenn der Gast die Seite neu geladen hat. Lädt der Gastgeber neu, ist der Kampf weg.
+- **Abbruch:** Mit einer neuen Einladung geht es an derselben Stelle weiter, auch wenn einer die Seite neu geladen hat. Weg ist der Kampf nur, wenn der Gastgeber das Fenster schließt. Während des Kampfs bleibt der Bildschirm an, wo der Browser das erlaubt.
 - **Ergebnis:** zeigt Energie und Schaden je Spieler, damit man sieht, ob einer den Vorrat allein verbraucht.
 
 ## Technik
-- `src/core/coop.ts`: Platzverteilung, Prüfung, Reihenfolge. Verschickt werden nur Aufbau und Züge, beide Geräte rechnen selbst. Eine Prüfsumme meldet, wenn sie sich unterscheiden.
+- `src/core/coop.ts`: Platzverteilung, Prüfung, Reihenfolge. Verschickt werden nur Aufbau und Züge, beide Geräte rechnen selbst. Der Gast zeigt seinen Zug sofort und gleicht danach ab. Eine Prüfsumme meldet, wenn sich die Geräte unterscheiden.
 - `src/ui/rtc.ts`: direkte Verbindung der Browser (WebRTC), **kein Server, kein fremder Dienst, keine neue Abhängigkeit**. Folge: Es klappt nur im selben WLAN. Manche Gäste-WLANs trennen Geräte voneinander, dort geht es gar nicht.
 - `src/ui/coop-room.ts`: Einladen, Kampf, Ergebnis. Die Kampfansicht ist dieselbe wie im Solospiel.
 
+## Tempo
+Gemessen beim Gast in einem Handyfenster mit vierfach gebremstem Prozessor, vorher und nach dem Umbau:
+
+| | vorher | jetzt |
+|---|---|---|
+| Tipp bis Wirkung, bei 150 ms Netzlaufzeit | 197 bis 256 ms | 26 bis 74 ms |
+| wieder bedienbar nach eigenem Zug | 843 bis 908 ms | sofort |
+| gesperrt durch einen Zug des anderen | 320 bis 496 ms | gar nicht |
+| verlorene Tipps, während der andere auswählt | 10 von 15 | 0 von 15 |
+
+Die Gegnerphase läuft weiter in Ruhe ab und lässt sich wie im Solospiel antippen, um sie abzukürzen.
+
 ## Geprüft
-- `npm test`: 712 Tests, davon 14 neue in `tests/p29-coop.test.ts`. Darin zwölf ganze Zufallskämpfe, bei denen beide Seiten nach jedem Zug übereinstimmen.
-- Zwei Chromium-Fenster (1280×760 und 390×844) auf einem Rechner: verbinden, falscher Code, gleichzeitige Züge, Abbruch mit Wiedereinstieg, Kampf bis zum Ende, noch einmal, verlassen. Dazu 360×640, 667×375, 820×1180 und 1024×700.
+- `npm test`: 720 Tests, davon 22 in `tests/p29-coop.test.ts`. Darin ganze Zufallskämpfe, auch mit ständig überkreuzten Zügen: Beide Seiten enden beim selben Stand.
+- Zwei Chromium-Fenster im Handyformat auf einem Rechner: verbinden über Links und über Einfügen, Neuladen beim Gastgeber, gleichzeitige Züge, Kampf bis zum Ende, noch einmal, kaputter Link. Die frühere Runde hat auch 1280×760, 360×640, 667×375, 820×1180 und 1024×700 geprüft.
 - Solo: Testkampf A1 und ein gespeicherter Run laufen wie vorher.
 - **Nicht geprüft:** zwei echte Geräte, Safari und Firefox, das Artifact und menschliche Spieler.
 
@@ -29,4 +41,4 @@ Titel → „Zu zweit (Test)“. Ein Spieler wählt seine zwei Helden aus dem St
 3. Stört das Warten aufeinander?
 
 ## Entscheidung für Johannes
-Übers Internet geht es nur mit einem Vermittlungsdienst. Kleinster Schritt: ein öffentlicher STUN-Server, eine Zeile in `rtc.ts`, der dabei die IP-Adressen beider Spieler sieht. Bequemer, mit kurzem Raumcode statt langer Texte: ein eigener kleiner Dienst, zum Beispiel Supabase.
+Übers Internet geht es nur mit einem Vermittlungsdienst. Kleinster Schritt: ein öffentlicher STUN-Server, eine Zeile in `rtc.ts`, der dabei die IP-Adressen beider Spieler sieht. Bequemer, mit einem einzigen Link ohne Antwort und mit Wiederverbinden von selbst: ein eigener kleiner Dienst, zum Beispiel Supabase.
