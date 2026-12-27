@@ -9,7 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP, resolveSkill } from './battle';
+import { GAUGE_MAX, BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP, resolveSkill } from './battle';
 import { SALVAGE_WORLD, SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
@@ -77,6 +77,13 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     if (!hero || !caster || !up(b['heroes'], x['victimUid']) || !((defs[caster['uid'] as string] as Obj)['script'] as unknown[]).some((m) => isObj(m) && m['kind'] === 'hypnosis')) return false;
     return x['skillId'] === null || loadout(hero['defId'] as string, b['learned'] as string[] | undefined).some((k) => k.id === x['skillId'] && hits(k.id));
   };
+  /** Was ein Boss sich merkt, passt zu dem, was seine gespeicherten Regeln kennen. */
+  const memory = (u: Obj): boolean => {
+    const d = defs[u['uid'] as string] as Obj, it = isObj(u['intent']) ? u['intent'] : {}, cores = isObj(d['rebirth']) ? d['rebirth']['cores'] : undefined, yes = (v: unknown) => v === true;
+    return isOpt(u['gauge'], (v) => !!d['gauge'] && int(v, 1, GAUGE_MAX)) && isOpt(u['dam'], (v) => yes(v) && d['gauge'] === 'hold') && isOpt(u['cracked'], (v) => int(v, 1, round)) && isOpt(u['pause'], (v) => yes(v) && yes(d['paired']))
+      && isOpt(u['voiced'], (v) => yes(d['voice']) && team.includes(v)) && isOpt(u['cores'], (v) => ['due', 'done'].includes(String(v)) && yes(u['reborn']) && Array.isArray(cores) && list(cores, (c) => isObj(c) && known(enemyById)(c['id'])))
+      && isOpt(u['fused'], (v) => u['cores'] === 'done' && ['power', 'shield'].includes(String(v))) && (it['kind'] !== 'command' || known(skillById)(it['skillId']));
+  };
   const reborn = (u: Obj): boolean => {
     const d = defs[u['uid'] as string];
     return u['reborn'] === undefined || (u['reborn'] === true && isObj(d) && isObj(d['rebirth']) && Array.isArray(d['rebirth']['script']) && d['rebirth']['script'].length > 0);
@@ -91,7 +98,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     && dict(b['skills'], (x, k) => Object.hasOwn(skillById, k) && isObj(x) && typeof x['readyRound'] === 'number' && int(x['uses']))
     && (b['facing'] === undefined || b['facing'] === 'left' || b['facing'] === 'right')
     && (b['loot'] === undefined || int(b['loot']))
-    && (b['enemies'] as Obj[]).every((u) => reborn(u) && bond(u) && isOpt(u['markedBy'], (id) => u['marked'] === true && team.includes(id)))
+    && (b['enemies'] as Obj[]).every((u) => reborn(u) && memory(u) && bond(u) && isOpt(u['markedBy'], (id) => u['marked'] === true && team.includes(id)))
     && isOpt((b['flags'] as Obj)?.teamCombo, (n) => int(n, 1, round)) && isOpt(b['learned'], isLearned) && isOpt(b['hypnosis'], held)
     && (b['turn'] === undefined || (isObj(b['turn']) && int(b['turn']['tempo']) && typeof b['turn']['loud'] === 'boolean' && isCounter(b['turn']['spent'])))
     && hasBuild(b) && isOpt(b['itemRound'], (x) => int(x)) && isOpt(b['sluiceRound'], (x) => int(x))

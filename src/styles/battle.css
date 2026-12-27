@@ -397,7 +397,7 @@
 @media (orientation: portrait) {
   .plane { top: 7cqh; width: 112cqw; }
   .claw { width: 35%; bottom: 20%; }
-  .plane > img { -webkit-mask: linear-gradient(transparent, #000 16%); mask: linear-gradient(transparent, #000 16%); }
+  .plane > img { -webkit-mask: linear-gradient(transparent, #000 16%, #000 72%, transparent 98%); mask: linear-gradient(transparent, #000 16%, #000 72%, transparent 98%); }
   .flanks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 54fr 46fr; }
   .flanks .unit.enemy { grid-row: 1; }
   .flanks .unit[data-flank='right'] { grid-column: 2; }
@@ -618,3 +618,8 @@
 .unit.cloaked:not(.down) .shadow { opacity: 0.25; }
 .energy .bank { font-size: 12px; color: var(--acc); }
 @media (prefers-reduced-motion: reduce) { .unit .figure { transition: none; } }
+
+/* ---------- Boss-Arenen: Kopfzeile und Figuren bleiben lesbar ---------- */
+.arena::before { content: ''; position: absolute; inset: 0 0 auto; height: 24%; z-index: 1; background: linear-gradient(rgb(11 11 12 / 0.82), rgb(11 11 12 / 0.45) 45%, transparent); }
+.arena[data-lift] .plane::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, rgb(12 12 17 / 0.36) 41%, transparent 72%); }
+.arena[data-lift] ~ .stage .unit .body img { filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.9)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.9)); }

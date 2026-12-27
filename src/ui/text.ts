@@ -2,9 +2,9 @@
 import { enemyById } from '../content/enemies';
 import { worlds } from '../content/worlds';
 import type { ContractDef } from '../content/contracts';
-import { heroById, ownerOf } from '../content/heroes';
+import { skillById, heroById, ownerOf } from '../content/heroes';
 import { expeditionFoes, restPercent, type Push, type RunState } from '../core/run';
-import { BANK_CAP, DRAIN_CAP, facedDamage, FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
+import { BURST, COMMAND, CORE_BLOCK, CRACK_BONUS, GAUGE_DAMAGE, GAUGE_MAX, WAVE_HEROES, BANK_CAP, DRAIN_CAP, facedDamage, FACING_GUARD, LOUD_COST, MARK_BONUS, MARK_BONUS_OIL, MAX_TEMPO, OPEN_BLOCK, SWEEP_DISRUPT, WOUND_DAMAGE, WOUND_DAMAGE_SALT, WOUND_TICKS } from '../core/battle';
 import type { BattleState, Bonus, Deepens, Effect, EnemyDef, EnemyUnit, Flank, Intent, Reaction, Move, SkillDef } from '../core/types';
 import type { Outcome } from '../content/events';
 import type { NodeType } from '../core/map';
@@ -40,7 +40,7 @@ function effectText(fx: Effect, group: boolean, who = 'der Held'): string {
     case 'reflectIntent': return 'Der ausgewählte Einzelangriff trifft den Angreifer selbst. Kein Schaden oder Zusatzeffekt für die Helden. Vier Energie, auch mit Federleicht.';
     case 'redirectIntent': return `Lenkt einen Angriff auf den Helden mit dem meisten Block. Er erhält ${fx.blockBonus} dazu.`;
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen Gegnern' : ''}. Am Rundenende so viel LP-Verlust, dann eine Stufe weniger (maximal fünf).`;
-    case 'seedHeal': return `Notkeim: Nach dem ersten überlebten Angriff mit LP-Verlust sofort +${fx.amount} LP. Verfällt am Rundenende.`;
+    case 'seedHeal': return `Notkeim: Holt beim ersten überlebten Angriff mit LP-Verlust sofort bis zu ${fx.amount} der dabei verlorenen LP zurück. Verfällt am Rundenende.`;
     case 'renew': return `Nächste Runde +${fx.amount} LP (stärkste Heilung zählt).`;
     case 'rally': return `Nächster direkter Treffer des Helden +${fx.amount} in dieser Runde (stärkster Befehl zählt).`;
     case 'reduceCooldown': return `Abklingzeiten des Ziels −${fx.amount}.`;
@@ -98,7 +98,7 @@ function effectShort(fx: Effect, group: boolean): string {
     case 'reflectIntent': return 'Einzelangriff auf Angreifer zurück';
     case 'redirectIntent': return 'Umlenken auf den stärksten Block';
     case 'corrode': return `+${fx.amount} Ätzung${fx.to === 'all-enemies' ? ' an allen' : ''}`;
-    case 'seedHeal': return `Notkeim +${fx.amount} LP`;
+    case 'seedHeal': return `Notkeim bis ${fx.amount} LP`;
     case 'renew': return `+${fx.amount} LP nächste Runde`;
     case 'rally': return `Nächster direkter Treffer +${fx.amount}`;
     default: return effectText(fx, group).replace(/\.$/, '');
@@ -139,7 +139,7 @@ function effectBrief(fx: Effect, group: boolean): Brief[] {
     case 'reflectIntent': return [one('veyr_redirect', 'Angriff zurück')];
     case 'redirectIntent': return [one('veyr_redirect', 'umlenken'), one('block', `+${fx.blockBonus}`)];
     case 'corrode': return [one('corrode', `+${fx.amount}${fx.to === 'all-enemies' ? ' alle' : ''}`)];
-    case 'seedHeal': return [one('seedHeal', `Notkeim +${fx.amount}`)];
+    case 'seedHeal': return [one('seedHeal', `Notkeim bis ${fx.amount}`)];
     case 'renew': return [one('renew', `+${fx.amount} danach`)];
     case 'rally': return [one('rally', `+${fx.amount} Treffer`)];
     case 'brace': return [one('brace', `Konter +${fx.amount}`)];
@@ -238,30 +238,32 @@ export function moveText(m: Move): string {
     case 'charge': return `Lädt auf, Abbruch ab ${m.threshold} LP`;
     case 'hypnosis': return `Lenkt einen Helden, Abbruch ab ${m.threshold} LP`;
     case 'flee': return 'Zieht ab';
-    case 'rest': return 'Wartet';
+    case 'command': return 'Befehl gegen eure meistgenutzte Fähigkeit';
+    case 'rest': return m.aura ? 'Stärkt den Eisenphönix' : 'Wartet';
   }
 }
 
 export function moveValue(m: Move): string {
-  return m.kind === 'attack' || m.kind === 'sweep' ? String(m.damage) : m.kind === 'charge' || m.kind === 'hypnosis' || m.kind === 'rest' || m.kind === 'flee' ? '' : String(m.amount);
+  return m.kind === 'attack' || m.kind === 'sweep' ? String(m.damage) : m.kind === 'charge' || m.kind === 'hypnosis' || m.kind === 'rest' || m.kind === 'flee' || m.kind === 'command' ? '' : String(m.amount);
 }
 
 export function intentSentence(s: BattleState, it: Intent): string {
   const name = (id: string) => [...s.heroes, ...s.enemies].find((u) => u.uid === id)?.name ?? '';
   const deeper = (x: Deepens) => ` und verlängert die Wunde um ${x.woundAdd} Runden, höchstens auf ${x.woundCap}, wenn LP verloren gehen`;
   switch (it.kind) {
-    case 'attack': if (it.reflected) return `trifft sich selbst mit ${it.damage} Schaden`; return `${it.echo?'kopiert '+it.echo+' und ':''}${it.store?'lädt 3 Energie und ':''}${it.release?'entlädt seine Ladung und ':''}greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : it.rider==='sleep' ? ' und schläfert auch durch Block ein' : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
-    case 'sweep': return `trifft alle Helden mit ${it.damage} Schaden${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}`) : ''}`;
+    case 'attack': if (it.reflected) return `trifft sich selbst mit ${it.damage} Schaden`; return `${it.seal?'steht hinter einem Siegel. Bricht ihr seinen Block, fällt der Konter aus. Sonst ':''}${it.echo?'kopiert '+it.echo+' und ':''}${it.store?'lädt 3 Energie und ':''}${it.release?'entlädt seine Ladung und ':''}greift ${name(it.targetId)} mit ${it.damage} Schaden an${it.rider ? (it.woundAdd ? deeper(it) : it.rider==='sleep' ? ' und schläfert auch durch Block ein' : ` und verursacht ${riderText[it.rider]}, wenn LP verloren gehen`) : ''}`;
+    case 'sweep': return `trifft alle Helden mit ${it.damage} Schaden${it.rider ? (it.woundAdd ? deeper(it) : ` und verursacht ${riderText[it.rider]}`) : ''}${it.burst ? `, dazu ${BURST.perWound} je Runde Wunde, höchstens ${BURST.perWound * BURST.cap}. Die Wunden sind danach weg` : ''}${it.builds ? `. Verlieren dadurch mindestens ${WAVE_HEROES} Helden LP, steigt der Druck` : ''}`;
     case 'block': return `erhält ${it.amount} Block`;
     case 'guard': return `schützt ${name(it.targetId)} mit ${it.amount} Block`;
     case 'buff': return `gibt ${it.all ? 'allen Gegnern' : 'sich selbst'} dauerhaft +${it.amount} Schaden`;
     case 'mend': if(it.transfer)return `überträgt bis zu ${it.amount} eigene LP auf ${name(it.targetId)}`; return `heilt ${name(it.targetId)} um bis zu ${it.amount} LP`;
-    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt ${it.next.self ? 'Selbstheilung' : 'eine Heilung'} um ${it.next.amount} LP an` : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
+    case 'charge': return `${it.next.kind === 'buff' ? `kündigt +${it.next.amount} Schaden für alle an` : it.next.kind === 'mend' ? `kündigt ${it.next.self ? 'Selbstheilung' : 'eine Heilung'} um ${it.next.amount} LP an` : it.next.kind === 'sweep' && it.next.burst ? 'lädt einen Wundbruch auf. Bis dahin ruhen eure Wunden, Reinigen hilft' : 'lädt einen schweren Schlag auf'}. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
     case 'flee': return 'zieht sich zurück. Danach ist er weg, ohne Schaden zu machen';
     case 'summon': return `ruft Verstärkung: ${it.name} mit ${it.hp} LP. In dieser Runde greift er nicht an`;
-    case 'multiply': return it.count ? `verdoppelt die Brut: ${it.count} ${it.count === 1 ? 'kommt' : 'kommen'} dazu` : 'findet keine Brut mehr. Es passiert nichts';
+    case 'multiply': return it.fresh ? `ruft ${it.count} neue Brutlinge. In dieser Runde greift er nicht an` : it.count ? `verdoppelt die Brut: ${it.count} ${it.count === 1 ? 'kommt' : 'kommen'} dazu` : 'findet keine Brut mehr. Es passiert nichts';
     case 'hypnosis': return `lenkt ${name(it.targetId)} in der nächsten Runde. ${it.threshold} LP-Verlust in dieser Runde brechen das ab`;
-    case 'rest': return it.broken ? 'ist aus dem Takt und setzt aus' : it.hidden ? 'findet kein sichtbares Ziel' : 'wartet ab';
+    case 'command': return `lauert auf ${skillById[it.skillId]?.name ?? 'eine Fähigkeit'}. Setzt ihr sie in dieser Runde ein, bekommen alle Gegner ${COMMAND.block} Block und dauerhaft +${COMMAND.strength} Schaden`;
+    case 'rest': return it.aura === 'power' ? 'macht den Eisenphönix stärker. Zerstört ihr diesen Kern, sinkt sein Schaden, aber der Schildkern verschmilzt mit ihm' : it.aura === 'shield' ? `gibt dem Eisenphönix ${CORE_BLOCK} Block vor jedem Angriff. Zerstört ihr diesen Kern, endet das, aber der Kraftkern verschmilzt mit ihm` : it.broken ? 'ist aus dem Takt und setzt aus' : it.hidden ? 'findet kein sichtbares Ziel' : 'wartet ab';
   }
 }
 
@@ -295,9 +297,14 @@ export const statusInfo: Record<string, { name: string; text: string; secret?: t
   trail: { name: 'Beutespur', text: 'Trifft ein anderer Held als Miren dieses Ziel noch in dieser Runde, holt der Schwächste so viele LP zurück.' },
   lost: { name: 'Frisch verloren', text: `So viele LP aus der letzten Gegnerphase kann Entzug noch zurückholen, höchstens ${DRAIN_CAP} je Kampf.` },
   corrode: { name: 'Ätzung', text: 'Am Ende der Spielerphase so viel LP-Verlust durch Block hindurch. Danach sinkt die Ätzung um 1, maximal 5.' },
-  seedHeal: { name: 'Notkeim', text: 'Heilt einmal sofort nach einem überlebten Angriff, der LP kostet. Verfällt am Rundenende.' },
+  seedHeal: { name: 'Notkeim', text: 'Holt nach dem ersten überlebten Angriff mit LP-Verlust höchstens die LP zurück, die dieser Treffer gekostet hat. Verfällt am Rundenende.' },
   renew: { name: 'Keimung', text: 'Heilt zu Beginn der nächsten Runde. Nur der höchste Wert zählt, gefallene Helden stehen nicht auf.' },
   rally: { name: 'Befehl', text: 'Der nächste direkte Treffer erhält so viel Zusatzschaden. Nicht stapelbar, verfällt am Rundenende.' },
+  gauge: { name: 'Pegel', text: `Jede Stufe macht seinen nächsten geladenen Schlag um ${GAUGE_DAMAGE} stärker, höchstens ${GAUGE_MAX} Stufen. Danach ist er leer.`, secret: true },
+  cracked: { name: 'Riss', text: `Der nächste direkte Treffer in dieser Runde macht +${CRACK_BONUS} Schaden.`, secret: true },
+  power: { name: 'Kraftkern', text: 'Mit dem Eisenphönix verschmolzen. Sein Schaden bleibt erhöht.', secret: true },
+  shield: { name: 'Schildkern', text: `Mit dem Eisenphönix verschmolzen. Er bekommt vor jedem Angriff ${CORE_BLOCK} Block.`, secret: true },
+  held: { name: 'Wunde ruht', text: 'Die Wunde kostet gerade keine LP. Der Wundbruch wird durch sie stärker, Reinigen hilft.', secret: true },
   hypnosis: { name: 'Unter Einfluss', text: 'Handelt in dieser Runde nicht selbst. Reinigen befreit den Helden.', secret: true },
 };
 export const glossary = () => Object.entries(statusInfo).filter(([, x]) => !x.secret);

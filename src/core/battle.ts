@@ -7,7 +7,7 @@ import { itemById } from '../content/items';
 import { upgradeById } from '../content/upgrades';
 import { pick, type HasRng } from './rng';
 import type {
-  Action, BattleEvent, BattleState, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, Reaction, SkillDef, StepResult, TargetPick, Unit,
+  Action, BattleEvent, BattleState, Core, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, Reaction, SkillDef, StepResult, TargetPick, Unit,
 } from './types';
 
 export const MARK_BONUS = 4;
@@ -124,7 +124,12 @@ function controlUnit(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit,
 /** Der Zug fällt aus. Wer gerade auflädt, verliert auch den angekündigten Schlag, wie bei genug Schaden. */
 function interrupt(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
   const broken = e.intent?.kind === 'charge' || e.intent?.kind === 'hypnosis';
-  if (e.intent?.kind === 'charge') e.step += 1;
+  if (e.intent?.kind === 'charge') {
+    e.step += 1;
+    delete e.gauge;
+    // Der leere Platz hält zwei im selben Takt.
+    if (s.defs[e.uid]!.paired && e.phase !== 2 && alive(s.enemies).length > 1) e.pause = true;
+  }
   setIntent(ev, e, { kind: 'rest', ...(broken && { broken }) }, broken ? 'broken' : 'planned');
   if (broken && e.foreseen) comesTrue(s, ev);
 }
@@ -318,6 +323,68 @@ function spawn(s: BattleState, ev: BattleEvent[], def: EnemyDef, caller: EnemyUn
   ev.push({ type: 'spawned', targetId: e.uid, callerId: caller.uid });
 }
 
+// ---------- Bosse ----------
+
+export const GAUGE_MAX = 3;
+/** Mehr Schaden des geladenen Schlags je Stufe. */
+export const GAUGE_DAMAGE = 2;
+/** So viele Helden müssen durch eine Welle LP verlieren, damit der Druck steigt. */
+export const WAVE_HEROES = 3;
+export const CRACK_BONUS = 6;
+export const BURST = { perWound: 2, cap: 3 };
+export const COMMAND = { block: 6, strength: 1 };
+export const CORE_BLOCK = 6;
+/** Bleibt nur der Kraftkern, wächst sein Zuschlag. */
+export const CORE_FUSED = 1;
+
+const coreOf = (d: EnemyDef): Core | undefined => { const m = d.script[0]!; return m.kind === 'rest' ? m.aura : undefined; };
+const guardedByCore = (s: BattleState, e: EnemyUnit): boolean => e.fused === 'shield' || alive(s.enemies).some((o) => o.caller === e.uid && coreOf(s.defs[o.uid]!) === 'shield');
+
+/** Zusätzlicher Schaden des Wundbruchs an diesem Helden. */
+export const burstOf = (h: HeroUnit): number => BURST.perWound * Math.min(BURST.cap, h.wound);
+/** Solange der Wundbruch lädt oder kommt, ticken Wunden nicht. */
+export const woundsHeld = (s: BattleState): boolean => alive(s.enemies).some((e) => {
+  const it = e.intent, m = it?.kind === 'charge' ? it.next : it;
+  return m?.kind === 'sweep' && !!m.burst;
+});
+
+function fill(ev: BattleEvent[], e: EnemyUnit): void {
+  if (e.hp <= 0 || (e.gauge ?? 0) >= GAUGE_MAX) return;
+  e.gauge = (e.gauge ?? 0) + 1;
+  ev.push({ type: 'gauge', targetId: e.uid, value: e.gauge });
+}
+
+/** Ist der Block weg, fällt der Konter hinter dem Siegel aus. */
+function breakSeal(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
+  if (e.hp <= 0 || e.block > 0 || e.intent?.kind !== 'attack' || !e.intent.seal || s.phase !== 'player') return;
+  e.cracked = s.round;
+  setIntent(ev, e, { kind: 'rest', broken: true }, 'broken');
+  ev.push({ type: 'statusApplied', targetId: e.uid, statusId: 'cracked', value: CRACK_BONUS });
+}
+
+/** Ein Kern ist zerstört: Der andere verschmilzt mit dem Boss. Das zählt nicht als Sieg über ihn. */
+function fuse(s: BattleState, ev: BattleEvent[], core: EnemyUnit): void {
+  const boss = s.enemies.find((e) => e.uid === core.caller && e.hp > 0), lost = coreOf(s.defs[core.uid]!);
+  if (!boss || !lost || boss.fused) return;
+  const other = alive(s.enemies).find((o) => o.caller === boss.uid && !!coreOf(s.defs[o.uid]!));
+  if (!other) return;
+  const kept = coreOf(s.defs[other.uid]!)!;
+  other.hp = 0;
+  other.block = 0;
+  other.marked = false;
+  delete other.markedBy;
+  other.intent = null;
+  boss.fused = kept;
+  const strength = s.defs[boss.uid]!.rebirth!.strength;
+  if (kept === 'power') boss.strength += CORE_FUSED;
+  else {
+    boss.strength = Math.max(0, boss.strength - strength);
+    const it = boss.intent;
+    if (it?.kind === 'attack' || it?.kind === 'sweep') setIntent(ev, boss, { ...it, damage: Math.max(0, it.damage - strength) }, 'weakened');
+  }
+  ev.push({ type: 'fused', actorId: boss.uid, targetId: other.uid, core: kept });
+}
+
 /** Tiefe Kopie; die unveränderlichen Gegnerdaten werden geteilt. */
 function clone(s: BattleState): BattleState {
   const { defs, ...rest } = s;
@@ -353,6 +420,11 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'cloak' });
   }
   for (const e of alive(s.enemies)) {
+    if (e.cores !== 'due') continue;
+    e.cores = 'done';
+    for (const d of s.defs[e.uid]!.rebirth!.cores!) spawn(s, ev, d, e);
+  }
+  for (const e of alive(s.enemies)) {
     if (e.oath !== 'due') continue;
     e.oath = 'done';
     const { hp = 0, strength = 0, call } = s.defs[e.uid]!.oath!;
@@ -371,7 +443,9 @@ function beginRound(s: BattleState, ev: BattleEvent[], bonusEnergy: number): voi
     delete e.lastHitBy;
     delete e.hitBy;
     delete e.foreseen;
+    delete e.cracked;
     planIntent(s, e);
+    settlePlan(s, ev, e);
     // Wer auflädt, steht am Boden. Sonst ließe sich der Schlag ohne Flächenschaden nicht aufhalten.
     flightState(ev, e, !!s.defs[e.uid]!.flight && s.round % 2 === 1 && e.intent?.kind !== 'charge');
     if (e.storedEnergy && !scriptOf(s, e).some((m) => m.kind === 'attack' && m.release)) discharge(ev, e);
@@ -441,10 +515,25 @@ function scriptOf(s: BattleState, e: EnemyUnit): Move[] {
   return def.script;
 }
 
+/** Was eine frisch geplante Absicht sofort auslöst. */
+function settlePlan(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
+  const it = e.intent, m = it?.kind === 'attack' && it.seal ? scriptOf(s, e)[(e.step - 1 + scriptOf(s, e).length) % scriptOf(s, e).length]! : undefined;
+  if (m?.kind === 'attack' && m.seal) gainBlock(ev, e, m.seal - e.block);
+  if ((it?.kind === 'attack' || it?.kind === 'sweep') && guardedByCore(s, e)) gainBlock(ev, e, CORE_BLOCK);
+}
+
 function planIntent(s: BattleState, e: EnemyUnit): void {
   const prev = e.intent;
   const def = s.defs[e.uid]!;
   let move: Move;
+  if (def.brood?.again && !e.calls && e.hp <= e.maxHp / 2) {
+    // Die Gelegenheit gibt es einmal, auch wenn gerade noch Brut lebt.
+    e.calls = 1;
+    if (!broodOf(s, e).length) {
+      e.intent = { kind: 'multiply', count: def.brood.start, fresh: true };
+      return;
+    }
+  }
   const young = def.brood && s.round % 2 === 0 ? broodOf(s, e).length : 0;
   if (young) {
     // Die Verdopplung ersetzt einen Zug, das Muster läuft danach dort weiter, wo es war.
@@ -455,6 +544,12 @@ function planIntent(s: BattleState, e: EnemyUnit): void {
     // Ein angekündigter Schlag kommt immer, auch wenn gerade die Phase wechselt.
     move = prev.next;
     e.step += 1;
+    delete e.gauge;
+    if (def.paired && def.scriptAlone && e.phase !== 2 && alive(s.enemies).length === 1) e.pause = true;
+  } else if (e.pause) {
+    delete e.pause;
+    e.intent = { kind: 'rest' };
+    return;
   } else if (def.summon && e.hp <= e.maxHp * (def.summon.at[e.calls ?? 0] ?? -1) && !alive(s.enemies).some((o) => o.caller === e.uid)) {
     // Der Ruf ersetzt einen Zug, das Muster läuft danach dort weiter, wo es war.
     e.calls = (e.calls ?? 0) + 1;
@@ -491,13 +586,14 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       const base = echo ? Math.min(ECHO_CAP, echo.lastStrike!.damage) : m.damage;
       return {
         kind: 'attack', targetId: target.uid, damage: total(base) + (m.release ? (e.storedEnergy ?? 0) : 0), ...(echo && { echo: echo.name }), ...(m.store && { store: true as const }), ...(m.release && { release: true as const }), ...riders(m), ...(m.heavy && { heavy: true }),
-        ...(m.bonus && { bonus: m.bonus }), ...(m.pick === 'busiest' && { tracks: true }), ...(order && { order }),
+        ...(m.seal && { seal: true as const }), ...(m.bonus && { bonus: m.bonus }), ...(m.pick === 'busiest' && { tracks: true }), ...(order && { order }),
       };
     }
     case 'sweep':
-      return { kind: 'sweep', damage: total(m.damage), ...riders(m), ...(m.heavy && { heavy: true }) };
+      return { kind: 'sweep', damage: total(m.damage), ...riders(m), ...(m.heavy && { heavy: true }), ...(m.burst && { burst: true as const }), ...(m.builds && { builds: true as const }) };
     case 'hypnosis': {
-      const target = spender(s);
+      const target = chosen(s, e);
+      if (target && s.defs[e.uid]!.voice) e.voiced = target.uid;
       return target ? { kind: 'hypnosis', targetId: target.uid, threshold: m.threshold } : { kind: 'attack', targetId: pickHero(s, 'random').uid, damage: total(m.instead) };
     }
     case 'guard': {
@@ -506,8 +602,11 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       return { kind: 'guard', amount: m.amount, targetId: [...others].sort((a, b) => a.hp - b.hp || a.slot - b.slot)[0]!.uid };
     }
     case 'charge': {
-      const script = scriptOf(s, e);
-      return { kind: 'charge', threshold: m.threshold, next: script[e.step % script.length]! };
+      const script = scriptOf(s, e), def = s.defs[e.uid]!, next = script[e.step % script.length]!, more = GAUGE_DAMAGE * (def.gauge ? e.gauge ?? 0 : 0);
+      return {
+        kind: 'charge', threshold: m.threshold + (def.hardens && e.hp < e.maxHp / 2 ? def.hardens : 0),
+        next: more && (next.kind === 'attack' || next.kind === 'sweep') ? { ...next, damage: next.damage + more } : next,
+      };
     }
     case 'mend':
       return mendIntent(s, e, m.amount, m.self, m.transfer);
@@ -517,8 +616,12 @@ function toIntent(s: BattleState, e: EnemyUnit, m: Move): Intent {
       return { kind: 'block', amount: m.amount };
     case 'flee':
       return { kind: 'flee' };
+    case 'command': {
+      const skillId = favourite(s);
+      return skillId ? { kind: 'command', skillId } : { kind: 'rest' };
+    }
     case 'rest':
-      return { kind: 'rest' };
+      return { kind: 'rest', ...(m.aura && { aura: m.aura }) };
   }
 }
 
@@ -556,6 +659,15 @@ const broodOf = (s: BattleState, e: EnemyUnit): EnemyUnit[] => alive(s.enemies).
 function spender(s: BattleState): HeroUnit | undefined {
   const list = visibleHeroes(s), spent = (h: HeroUnit) => s.stats.energyByHero[h.uid] ?? 0;
   return list.length < 2 ? undefined : list.sort((a, b) => spent(b) - spent(a) || a.slot - b.slot)[0];
+}
+
+/** Wen eine Hypnose trifft. */
+function chosen(s: BattleState, e: EnemyUnit): HeroUnit | undefined {
+  if (!s.defs[e.uid]!.voice) return spender(s);
+  const list = visibleHeroes(s);
+  if (list.length < 2) return undefined;
+  const others = e.phase === 1 ? list.filter((h) => h.uid !== e.voiced) : list;
+  return [...others].sort((a, b) => b.hp - a.hp || a.slot - b.slot)[0];
 }
 
 function pickHero(s: BattleState & HasRng, how: TargetPick): HeroUnit {
@@ -699,6 +811,11 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
     return 0;
   }
   if (raw > 0 && hitType === 'area') flightState(ev, u, false);
+  if (u.side === 'enemy' && cause === 'skill' && !bypassBlock && raw > 0 && u.cracked === s.round) {
+    delete u.cracked;
+    raw += CRACK_BONUS;
+    ev.push({ type: 'statusRemoved', targetId: u.uid, statusId: 'cracked' });
+  }
   const pierce = bypassBlock || cause === 'wound' || cause === 'relic';
   const blocked = pierce ? 0 : Math.min(u.block, raw);
   const before = u.hp;
@@ -722,7 +839,8 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
     if (cause === 'attack' && amount > 0 && u.hp > 0 && seed) {
       delete s.flags[SEED_HEAL + u.uid];
       ev.push({ type: 'statusRemoved', targetId: u.uid, statusId: 'seedHeal' });
-      const heal = Math.min(seed, u.maxHp - u.hp);
+      // Notkeim kann nur den gerade überlebten Treffer rückgängig machen, nie ältere Wunden.
+      const heal = Math.min(seed, amount, u.maxHp - u.hp);
       u.hp += heal;
       if (heal) ev.push({ type: 'healed', targetId: u.uid, amount: heal, hp: u.hp });
     }
@@ -738,6 +856,7 @@ function hurt(s: BattleState, ev: BattleEvent[], sourceId: string, u: HeroUnit |
   }
   else {
     u.lostThisRound += amount;
+    if (blocked > 0) breakSeal(s, ev, u);
     if (u.hp > 0 && u.intent?.kind === 'charge' && u.lostThisRound >= u.intent.threshold) {
       interrupt(s, ev, u);
     } else if (u.hp > 0 && u.intent?.kind === 'hypnosis' && u.lostThisRound >= u.intent.threshold) {
@@ -765,6 +884,7 @@ function rise(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
     ev.push({ type: 'statusRemoved', targetId: e.uid, statusId: 'corrode' });
   }
   ev.push({ type: 'reborn', targetId: e.uid, hp: e.hp, maxHp: e.maxHp, strength: e.strength });
+  if (s.defs[e.uid]!.rebirth!.cores) e.cores = 'due';
   setIntent(ev, e, { kind: 'rest' }, 'planned');
 }
 
@@ -806,8 +926,9 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
       s.loot = (s.loot ?? 0) + bounty;
       ev.push({ type: 'loot', targetId: u.uid, amount: bounty });
     }
+    fuse(s, ev, u);
     for (const e of alive(s.enemies)) {
-      if (e.caller === u.uid && (s.defs[u.uid]!.summon || s.defs[u.uid]!.brood)) {
+      if (e.caller === u.uid && (s.defs[u.uid]!.summon || s.defs[u.uid]!.brood || s.defs[u.uid]!.rebirth?.cores)) {
         retreat(ev, e);
       } else if (e.uid === u.caller && e.intent?.kind === 'multiply') {
         setIntent(ev, e, { kind: 'multiply', count: broodOf(s, e).length }, 'weakened');
@@ -832,7 +953,8 @@ function defeat(s: BattleState, ev: BattleEvent[], u: HeroUnit | EnemyUnit): voi
     } else if (it?.kind === 'mend' && it.targetId === u.uid) {
       setIntent(ev, e, mendIntent(s, e, it.amount, false, it.transfer), 'retarget');
     } else if (it?.kind === 'hypnosis' && it.targetId === u.uid) {
-      const target = spender(s);
+      const target = chosen(s, e);
+      if (target && s.defs[e.uid]!.voice) e.voiced = target.uid;
       setIntent(ev, e, target ? { ...it, targetId: target.uid } : { kind: 'rest' }, 'retarget');
     }
   }
@@ -911,6 +1033,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
       if (amount === 0) return;
       target.block -= amount;
       ev.push({ type: 'blockRemoved', targetId: target.uid, amount, block: target.block });
+      breakSeal(s, ev, target);
       return;
     }
     case 'damage': {
@@ -1298,7 +1421,7 @@ export function sluiceInfo(s: BattleState): SluiceInfo | null {
     if (!rule || it?.kind !== 'charge' || it.next.kind !== 'sweep') continue;
     const now = chargedDamage(s, e), used = s.sluiceRound === s.round;
     const script = scriptOf(s, e), full = script[e.step % script.length] as Extract<Move, { kind: 'sweep' }>;
-    return { uid: e.uid, cost: rule.cost, used, from: now + full.damage - it.next.damage, to: used ? now : now - Math.min(it.next.damage, rule.less) };
+    return { uid: e.uid, cost: rule.cost, used, from: now + full.damage + GAUGE_DAMAGE * (s.defs[e.uid]!.gauge ? e.gauge ?? 0 : 0) - it.next.damage, to: used ? now : now - Math.min(it.next.damage, rule.less) };
   }
   return null;
 }
@@ -1339,6 +1462,16 @@ function enemiesNotice(s: BattleState, ev: BattleEvent[], actor: HeroUnit, skill
       e.lastHitBy = actor.uid;
     }
     const it = e.intent;
+    if (it?.kind === 'command' && it.skillId === skillId) {
+      ev.push({ type: 'commanded', actorId: e.uid, skillId });
+      for (const o of alive(s.enemies)) {
+        gainBlock(ev, o, COMMAND.block);
+        o.strength += COMMAND.strength;
+        ev.push({ type: 'statusApplied', targetId: o.uid, statusId: 'strength', value: o.strength });
+      }
+      setIntent(ev, e, { kind: 'rest' }, 'planned');
+      continue;
+    }
     if (it?.kind !== 'attack') continue;
     if (it.order === skillId) {
       s.skills[skillId]!.readyRound += 1;
@@ -1392,13 +1525,14 @@ export function endRound(state: BattleState): StepResult {
     e.intent = { ...rest, damage: rest.damage + bonusOf(s, e) };
   }
 
+  const held = woundsHeld(s);
   for (const h of s.heroes) {
     if (h.hp <= 0) continue;
     if (h.jam) {
       h.jam = false;
       ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'jam' });
     }
-    if (h.wound > 0) {
+    if (h.wound > 0 && !held) {
       h.wound -= 1;
       hurt(s, ev, h.uid, h, has(s, 'salzkristall') ? WOUND_DAMAGE_SALT : WOUND_DAMAGE, 'wound');
       if (s.phase !== 'player') return { state: s, events: ev };
@@ -1415,11 +1549,18 @@ export function endRound(state: BattleState): StepResult {
   note(before);
   for (const e of s.enemies) {
     if (e.hp <= 0 || !e.intent) continue;
+    const tide = s.defs[e.uid]!.gauge === 'hold', acts = !controlActive(s, e), lostBefore = s.stats.hpLost;
+    let rises = tide && !!e.dam && e.block > (fresh.get(e.uid) ?? 0);
+    delete e.dam;
     e.block = Math.min(e.block, fresh.get(e.uid) ?? 0);
-    const from = ev.length;
-    if (controlActive(s, e)) ev.push({ type: 'enemyActed', actorId: e.uid, kind: 'rest' });
+    const from = ev.length, did = e.intent.kind;
+    if (!acts) ev.push({ type: 'enemyActed', actorId: e.uid, kind: 'rest' });
     else enemyTurn(s, ev, e, e.intent);
     note(from);
+    if (tide && acts && did === 'block') e.dam = true;
+    // Höchstens eine Stufe je Runde. Eine Welle leert den Pegel und füllt ihn nicht.
+    rises ||= tide && acts && did === 'attack' && s.stats.hpLost > lostBefore;
+    if (rises && s.phase === 'player' && did !== 'charge') fill(ev, e);
     if (s.phase !== 'player') return { state: s, events: ev };
   }
 
@@ -1457,6 +1598,7 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
       ev.push({ type: 'statusApplied', targetId: target.uid, statusId: rider, value: rider === 'wound' ? target.wound : 1 });
     }
   };
+  const began = ev.length;
   ev.push({ type: 'enemyActed', actorId: e.uid, kind: it.kind, ...('targetId' in it && { targetId: it.targetId }), ...('heavy' in it && it.heavy && { heavy: true }) });
   switch (it.kind) {
     case 'attack': {
@@ -1485,8 +1627,13 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
     case 'sweep':
       for (const h of alive(s.heroes)) {
         if (s.phase !== 'player') return;
-        strike(h, it);
+        strike(h, it.burst ? { ...it, damage: it.damage + burstOf(h) } : it);
+        if (it.burst && h.wound > 0) {
+          h.wound = 0;
+          ev.push({ type: 'statusRemoved', targetId: h.uid, statusId: 'wound' });
+        }
       }
+      if (it.builds && new Set(ev.slice(began).flatMap((x) => (x.type === 'damage' && x.sourceId === e.uid && x.cause === 'attack' && x.amount > 0 ? [x.targetId] : []))).size >= WAVE_HEROES) fill(ev, e);
       return;
     case 'block':
       return gainBlock(ev, e, it.amount);
@@ -1518,6 +1665,10 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
       return spawn(s, ev, s.defs[e.uid]!.summon!.unit, e);
     case 'multiply':
       // Gezählt wird erst jetzt: Was ihr vorher erwischt habt, verdoppelt sich nicht mehr.
+      if (it.fresh) {
+        for (let n = 0; n < it.count; n++) spawn(s, ev, s.defs[e.uid]!.brood!.unit, e);
+        return;
+      }
       for (const _ of broodOf(s, e)) spawn(s, ev, s.defs[e.uid]!.brood!.unit, e);
       return;
     case 'hypnosis':
@@ -1527,6 +1678,7 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
       checkEnd(s, ev);
       return;
     case 'charge':
+    case 'command':
     case 'rest':
       return;
   }

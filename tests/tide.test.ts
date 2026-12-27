@@ -13,11 +13,13 @@ import { act, battle, dummy } from './util';
 
 const tide = enemyById['gezeitenrichter']!;
 const next = (s: BattleState) => endRound(s).state;
+/** Eine Runde, in der sein Pegel nicht steigt: kein Schaden, kein Block, der übrig bleibt. */
+const dry = (s: BattleState) => { s.heroes.forEach((h) => { h.block = 99; }); delete s.enemies[0]!.dam; return next(s); };
 /** Kampf in der Runde, in der er die Flut lädt. Die Helden sind dabei wieder heil. */
 function charging(over: Partial<BattleConfig> = {}, phase2 = false): BattleState {
   let s = battle([tide], over);
   if (phase2) s.enemies[0]!.hp = 50;
-  while (s.enemies[0]!.intent!.kind !== 'charge') { s = next(s); s.heroes.forEach((h) => { h.hp = h.maxHp; }); }
+  while (s.enemies[0]!.intent!.kind !== 'charge') { s = dry(s); s.heroes.forEach((h) => { h.hp = h.maxHp; }); }
   return s;
 }
 const wave = (s: BattleState) => { const it = next(s).enemies[0]!.intent as Extract<Intent, { kind: 'sweep' }>; return [it.kind, it.damage]; };
@@ -31,7 +33,7 @@ describe('Gezeitenrichter', () => {
     let s = battle([tide]);
     const kinds: string[] = [];
     for (let i = 0; i < 6; i++) { kinds.push(s.enemies[0]!.intent!.kind); s = next(s); s.heroes.forEach((h) => { h.hp = h.maxHp; }); }
-    expect(kinds).toEqual(['attack', 'block', 'charge', 'sweep', 'attack', 'attack']);
+    expect(kinds).toEqual(['attack', 'block', 'attack', 'charge', 'sweep', 'attack']);
     expect([tide.maxHp, tide.startBlock, tide.tier]).toEqual([110, 8, 'boss']);
     expect(chargedDamage(charging(), charging().enemies[0]!)).toBe(14);
     const late = charging({}, true);
@@ -88,7 +90,7 @@ describe('Gezeitenrichter', () => {
 
   test('beim nächsten Aufladen geht sie wieder auf', () => {
     let s = openSluice(charging()).state;
-    do { s = next(s); s.heroes.forEach((h) => { h.hp = h.maxHp; }); } while (s.enemies[0]!.intent!.kind !== 'charge');
+    do { s = dry(s); s.heroes.forEach((h) => { h.hp = h.maxHp; }); } while (s.enemies[0]!.intent!.kind !== 'charge');
     expect(sluiceInfo(s)).toMatchObject({ used: false, from: 14, to: 11 });
   });
 

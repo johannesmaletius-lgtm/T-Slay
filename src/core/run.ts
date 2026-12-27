@@ -58,7 +58,7 @@ export interface Reward {
   camp?: boolean;
   /** Wie oft wurde schon neu ausgelegt? */
   rerolls?: number;
-  /** Weitere Verbesserungen, die danach noch genommen werden dürfen. */
+  /** Weitere Verbesserungen, die danach noch genommen werden dürfen. 0: die erste Bonuswahl ist bereits getroffen. */
   extra?: number;
   /** Etwas für den Beutel. */
   item?: string;
@@ -134,6 +134,8 @@ export const difficultySteps: Record<RunMode, DifficultySteps> = {
 /** Die Meistergrade 6 bis 10, nur in der Expedition. Jeder ist eine eigene Regel, keiner erhöht LP oder Schaden. */
 export const maxDifficulty: Record<RunMode, number> = { kurz: 5, expedition: 10 };
 export const masterSteps = { water: 25, block: 2, rest: 0.27, threshold: 2 };
+/** Der erste Boss einer Expedition ist sonst auch ab Grad 3 kaum gefährlich. Gilt nur für seine eigenen Angriffe, nicht für Gerufene oder Schwellen. */
+export const firstBoss = { grade: 3, damage: 1.35 };
 export const isMaster = (r: { mode?: RunMode; difficulty: number }, grade: 6 | 7 | 8 | 9 | 10): boolean => r.mode === 'expedition' && r.difficulty >= grade;
 const REST = 0.35, START_WATER = 30;
 const stepsOf = (r: RunState): DifficultySteps => difficultySteps[r.mode ?? 'kurz'];
@@ -145,7 +147,7 @@ export function difficultyText(mode: RunMode): string[] {
     'Grundregeln',
     `Gegner haben ${pct(s.hp - 1)} mehr LP`,
     `Lager heilen ${pct(s.rest)} statt ${pct(REST)}`,
-    `Alle Angriffe machen ${s.damage} Schaden mehr`,
+    `Alle Angriffe machen ${s.damage} Schaden mehr${mode === 'expedition' ? `, die Bosse in Mareen dazu ${pct(firstBoss.damage - 1)}` : ''}`,
     'Karawanen verlangen ein Viertel mehr',
     `Bosse haben weitere ${pct(s.boss - 1)} LP${s.hardDamage ? `, alle Angriffe +${s.hardDamage} Schaden, Bosse zusätzlich +${s.hardBossDamage ?? 0}` : ''}`,
     `Ihr startet mit ${m.water} statt ${START_WATER} Wasser`,
@@ -309,7 +311,8 @@ function sectionSet(r: RunState): string[] | undefined {
 function fightDefs(r: RunState, ids: string[], tier: Tier): EnemyDef[] {
   const push = r.mode === 'expedition' ? expeditionFoes[r.act]![tier === 'boss' ? 'boss' : 'foe'] : { hp: 1, damage: 0 };
   return ids.map((id) => {
-    const d = scaleEnemy(id, r.difficulty, push.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage, stepsOf(r));
+    let d = scaleEnemy(id, r.difficulty, push.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage, stepsOf(r));
+    if (tier === 'boss' && r.act === 0 && r.mode === 'expedition' && r.difficulty >= firstBoss.grade) d = eachMove(d, (m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: Math.round(m.damage * firstBoss.damage) } : m));
     if (tier === 'elite' && isMaster(r, 7)) return { ...d, startBlock: (d.startBlock ?? 0) + masterSteps.block };
     return tier === 'boss' && isMaster(r, 10) ? eachMove(d, (m) => (m.kind === 'charge' ? { ...m, threshold: m.threshold + masterSteps.threshold } : m)) : d;
   });
@@ -606,11 +609,15 @@ export function takeRelic(run: RunState, i: number): RunState {
   return r;
 }
 
+/** Ablehnungswasser gibt es nur, wenn aus diesem Angebot noch keine Option genommen wurde. */
+export const skipBoonWater = (w: Reward): number =>
+  w.boons.length > 0 && !w.boonTaken && !w.practiceSwap && w.extra !== 0 ? SKIP_WATER : 0;
+
 export function leaveReward(run: RunState): RunState {
   if (run.screen !== 'reward' || !run.reward) return run;
   const r = structuredClone(run);
-  const { boss, boons, boonTaken, camp, practiceSwap } = r.reward!;
-  if (boons.length > 0 && !boonTaken && !practiceSwap) r.water += SKIP_WATER;
+  const { boss, camp } = r.reward!;
+  r.water += skipBoonWater(r.reward!);
   r.reward = null;
   if (boss) {
     r.act += 1;

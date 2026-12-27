@@ -22,6 +22,12 @@ const brutling: EnemyDef = {
 /** Wunden des Glasstachels sammeln sich an. */
 const splinter = { rider: 'wound', woundAdd: 2, woundCap: 4 } as const;
 
+/** Die Kerne des Eisenphönix. Feste LP auf jedem Härtegrad, keine eigenen Angriffe. */
+const cores: EnemyDef[] = [
+  { id: 'glutkern_kraft', name: 'Kraftkern', maxHp: 16, tier: 'normal', line: 'In dem spitzen Kern brennt das Feuer weiter, das den Eisenphönix nach seinem ersten Sturz wieder antreibt.', script: [{ kind: 'rest', aura: 'power' }] },
+  { id: 'glutkern_schild', name: 'Schildkern', maxHp: 6, tier: 'normal', line: 'Der runde Kern hält die glühenden Platten des Eisenphönix zusammen, solange er unversehrt neben ihm schwebt.', script: [{ kind: 'rest', aura: 'shield' }] },
+];
+
 const bluetenmotte: EnemyDef = {
   id: 'bluetenmotte', flight: true, name: 'Blütenmotte', maxHp: 22, tier: 'normal', look: 'sandglasmotte', line: 'Die Wurzelmutter züchtet diese Motten in den dunklen Gewächshäusern von Noctum. Mit dem Blütenstaub, den sie tragen, halten sie die anderen Pflanzen und Tiere am Leben.',
   script: [{ kind: 'charge', threshold: 8 }, { kind: 'mend', amount: 14 }, { kind: 'attack', damage: 9 }, { kind: 'guard', amount: 8 }],
@@ -57,22 +63,24 @@ export const enemies: EnemyDef[] = [
   wachposten,
   {
     id: 'schildkommandant', name: 'Schildkommandant', maxHp: 95, startBlock: 10, tier: 'boss', line: 'Der Kommandant hat den größten Teil seines Lebens innerhalb der Küstenfestung verbracht. Er hält den Schutz der Anlage für wichtiger als das Leben der Leute, die darunter leiden.',
-    script: [{ kind: 'attack', damage: 19 }, { kind: 'block', amount: 18 }, { kind: 'sweep', damage: 11 }, { kind: 'attack', damage: 15, pick: 'lowest', rider: 'stun' }, { kind: 'mend', amount: 8, transfer: true }],
+    script: [{ kind: 'attack', damage: 19 }, { kind: 'attack', damage: 18, seal: 14 }, { kind: 'sweep', damage: 11 }, { kind: 'attack', damage: 15, pick: 'lowest', rider: 'stun' }, { kind: 'mend', amount: 8, transfer: true }],
     phaseAt: 0.5,
-    script2: [{ kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 20, heavy: true }, { kind: 'attack', damage: 20, rider: 'wound' }, { kind: 'block', amount: 16 }, { kind: 'attack', damage: 24, pick: 'lowest' }],
+    script2: [{ kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 20, heavy: true }, { kind: 'attack', damage: 22, seal: 16 }, { kind: 'attack', damage: 20, rider: 'wound' }, { kind: 'attack', damage: 24, pick: 'lowest' }],
     summon: { at: [0.7, 0.35], unit: wachposten },
   },
   {
     id: 'gezeitenrichter', name: 'Gezeitenrichter', maxHp: 110, startBlock: 8, tier: 'boss', line: 'Der Gezeitenrichter überwacht die alten Schleusen der Küstenfestung. Unter seinem Kommando wurden sie zu einem Teil der Kontrolle über die Wasserstationen.',
-    script: [{ kind: 'attack', damage: 20 }, { kind: 'block', amount: 12 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 14, heavy: true }, { kind: 'attack', damage: 13, rider: 'sleep' }],
+    script: [{ kind: 'attack', damage: 22 }, { kind: 'block', amount: 12 }, { kind: 'attack', damage: 15, rider: 'sleep' }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 14, heavy: true }],
     phaseAt: 0.5,
-    script2: [{ kind: 'charge', threshold: 22 }, { kind: 'sweep', damage: 18, heavy: true }, { kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'block', amount: 10 }],
-    sluice: { cost: 1, less: 3 },
+    script2: [{ kind: 'charge', threshold: 22 }, { kind: 'sweep', damage: 18, heavy: true }, { kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'block', amount: 10 }, { kind: 'attack', damage: 16 }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 15, heavy: true }],
+    sluice: { cost: 1, less: 3 }, gauge: 'hold',
   },
   {
     id: 'brutmeister', name: 'Gezeitenbrüter', maxHp: 100, startBlock: 6, tier: 'boss', look: 'samenhueterin', line: 'In den Becken unter der Festung hat der Gezeitenbrüter eine eigene Gemeinschaft aus Lebewesen gezogen. Nur wenige Menschen wissen, was sich in diesen Gewässern verbirgt.',
     script: [{ kind: 'attack', damage: 18 }, { kind: 'block', amount: 10 }, { kind: 'sweep', damage: 9 }, { kind: 'attack', damage: 22 }, { kind: 'rest' }],
-    brood: { start: 2, unit: brutling },
+    phaseAt: 0.5,
+    script2: [{ kind: 'sweep', damage: 10 }, { kind: 'attack', damage: 20 }, { kind: 'rest' }],
+    brood: { start: 2, unit: brutling, again: true },
   },
   brutling,
 
@@ -103,28 +111,32 @@ export const enemies: EnemyDef[] = [
   },
   {
     id: 'wuestenschatten_linke_klaue', name: 'Linke Klaue', maxHp: 85, tier: 'boss', look: 'boss/sahr/claw-left', flank: 'left', line: 'Tief unter den Dünen lebt eine der ältesten Kreaturen von Sahr. Wenn sie aufsteigt, geraten ganze Sandhänge in Bewegung.',
-    script: [{ kind: 'sweep', damage: 10 }, { kind: 'block', amount: 12 }, { kind: 'attack', damage: 17 }, { kind: 'guard', amount: 8 }],
-    phaseAt: 0.5,
-    script2: [{ kind: 'sweep', damage: 12 }, { kind: 'block', amount: 10 }, { kind: 'sweep', damage: 10, rider: 'wound' }, { kind: 'rest' }],
-    scriptAlone: [{ kind: 'sweep', damage: 10 }, { kind: 'block', amount: 12 }, { kind: 'attack', damage: 18 }, { kind: 'rest' }],
+    // Beide Klauen teilen sich einen Takt aus sechs Zügen: Immer lädt höchstens eine.
+    script: [{ kind: 'sweep', damage: 10 }, { kind: 'block', amount: 10 }, { kind: 'charge', threshold: 16 }, { kind: 'sweep', damage: 15, heavy: true }, { kind: 'rest' }, { kind: 'block', amount: 8 }],
+    scriptAlone: [{ kind: 'sweep', damage: 10 }, { kind: 'attack', damage: 18 }, { kind: 'charge', threshold: 16 }, { kind: 'sweep', damage: 16, heavy: true }, { kind: 'rest' }],
+    paired: true, hardens: 2,
   },
   {
     id: 'wuestenschatten_rechte_klaue', name: 'Rechte Klaue', maxHp: 90, tier: 'boss', look: 'boss/sahr/claw-right', flank: 'right', line: 'Die Karawanen erzählen seit Generationen von dem Schatten unter dem Sand. Selbst erfahrene Reisende weichen dem Gebiet aus, in dem seine Spuren zu sehen sind.',
-    script: [{ kind: 'attack', damage: 19, pick: 'lowest' }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 29, heavy: true }, { kind: 'rest' }],
-    phaseAt: 0.5,
-    script2: [{ kind: 'attack', damage: 20 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 32, heavy: true }, { kind: 'block', amount: 10 }],
+    script: [{ kind: 'block', amount: 8 }, { kind: 'attack', damage: 19 }, { kind: 'rest' }, { kind: 'block', amount: 8 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 30, heavy: true }],
     scriptAlone: [{ kind: 'attack', damage: 20 }, { kind: 'charge', threshold: 16 }, { kind: 'attack', damage: 30, heavy: true }, { kind: 'rest' }],
+    paired: true, hardens: 2,
   },
   {
     id: 'stimmweberin', name: 'Stimmweberin', maxHp: 156, startBlock: 6, tier: 'boss', look: 'musterleser', line: 'Die Stimmweberin gehört zu den Mutanten, die in den abgelegenen Siedlungen von Sahr leben. Ihre ungewöhnliche Art zu sprechen hat ihr unter den Karawanen einen zweifelhaften Ruf eingebracht.',
     script: [{ kind: 'attack', damage: 21, pick: 'highest' }, { kind: 'hypnosis', threshold: 12, instead: 20 }, { kind: 'block', amount: 8 }, { kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 26 }, { kind: 'rest' }],
+    phaseAt: 0.5,
+    script2: [{ kind: 'hypnosis', threshold: 14, instead: 20 }, { kind: 'sweep', damage: 10 }, { kind: 'attack', damage: 22 }, { kind: 'rest' }],
+    voice: true,
   },
   {
     id: 'glasstachel', name: 'Glasstachel', maxHp: 152, startBlock: 6, tier: 'boss', look: 'glasskorpion', line: 'In den Glasfeldern von Sahr gibt es Tiere, deren Panzer mit der Umgebung verschmilzt. Der Glasstachel ist eines der größten Exemplare, das die Karawanen je gesehen haben.',
     script: [
-      { kind: 'attack', damage: 17, pick: 'lowest', ...splinter }, { kind: 'attack', damage: 20, pick: 'wounded', bonus: { when: 'wounded', amount: 4 }, ...splinter }, { kind: 'sweep', damage: 10, ...splinter },
-      { kind: 'block', amount: 10 }, { kind: 'charge', threshold: 18 }, { kind: 'attack', damage: 28, heavy: true, ...splinter }, { kind: 'rest' },
+      { kind: 'attack', damage: 17, pick: 'lowest', ...splinter }, { kind: 'attack', damage: 20, pick: 'wounded', bonus: { when: 'wounded', amount: 4 }, ...splinter }, { kind: 'block', amount: 10 },
+      { kind: 'sweep', damage: 9, ...splinter }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 8, heavy: true, burst: true }, { kind: 'rest' },
     ],
+    phaseAt: 0.5,
+    script2: [{ kind: 'attack', damage: 17, pick: 'lowest', ...splinter }, { kind: 'sweep', damage: 8, ...splinter }, { kind: 'charge', threshold: 16 }, { kind: 'sweep', damage: 8, heavy: true, burst: true }, { kind: 'rest' }],
   },
 
   // ---------- Noctum: im Takt der Presse ----------
@@ -155,22 +167,26 @@ export const enemies: EnemyDef[] = [
     oath: { when: 'direktor', hp: 8, strength: 2 },
     script: [{ kind: 'guard', amount: 16 }, { kind: 'attack', damage: 19 }, { kind: 'guard', amount: 14 }, { kind: 'sweep', damage: 11 }],
     scriptAlone: [{ kind: 'attack', damage: 24, pick: 'lowest' }, { kind: 'charge', threshold: 22 }, { kind: 'sweep', damage: 23, heavy: true }],
+    paired: true,
   },
   {
     id: 'direktor', name: 'Der Direktor', maxHp: 112, tier: 'boss', line: 'Der Direktor leitet einen Teil der Wasserverteilung von Noctum. Seit er die Liefermengen verwaltet, haben sich die Werke ausgebreitet, während die Siedlungen draußen immer weniger erhalten.',
     oath: { when: 'klammer', hp: 8, strength: 2 },
-    script: [{ kind: 'attack', damage: 13, store: true }, { kind: 'buff', amount: 2, all: true }, { kind: 'charge', threshold: 24 }, { kind: 'attack', damage: 32, release: true, pick: 'highest', heavy: true }],
-    scriptAlone: [{ kind: 'sweep', damage: 13 }, { kind: 'attack', damage: 22, pick: 'lowest', rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'sweep', damage: 25, heavy: true }, { kind: 'block', amount: 18 }],
+    script: [{ kind: 'attack', damage: 15, store: true }, { kind: 'command' }, { kind: 'charge', threshold: 24 }, { kind: 'attack', damage: 32, release: true, pick: 'highest', heavy: true }],
+    scriptAlone: [{ kind: 'sweep', damage: 13 }, { kind: 'command' }, { kind: 'attack', damage: 22, pick: 'lowest', rider: 'wound' }, { kind: 'charge', threshold: 26 }, { kind: 'sweep', damage: 25, heavy: true }, { kind: 'block', amount: 12 }],
+    paired: true,
   },
   {
     id: 'eisenphoenix', name: 'Eisenphönix', maxHp: 96, startBlock: 8, tier: 'boss', look: 'arenachampion', line: 'Nach Jahren der Arbeit in den heißesten Hallen von Haus Varr wurde der Eisenphönix zu einem Wahrzeichen der Werkstätten. Seine Geschichte ist in den alten Reparaturbüchern verzeichnet.',
     script: [{ kind: 'attack', damage: 18, store: true }, { kind: 'block', amount: 12 }, { kind: 'sweep', damage: 12 }, { kind: 'attack', damage: 24, release: true }, { kind: 'rest' }],
-    rebirth: { hp: 110, strength: 3, script: [{ kind: 'sweep', damage: 14 }, { kind: 'attack', damage: 28, pick: 'lowest' }, { kind: 'block', amount: 13 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 21, heavy: true }, { kind: 'rest' }] },
+    rebirth: { hp: 110, strength: 3, cores, script: [{ kind: 'sweep', damage: 14 }, { kind: 'attack', damage: 28, pick: 'lowest' }, { kind: 'block', amount: 13 }, { kind: 'charge', threshold: 20 }, { kind: 'sweep', damage: 21, heavy: true }, { kind: 'rest' }] },
   },
   {
     id: 'druckorakel', name: 'Druckorakel', maxHp: 166, startBlock: 8, tier: 'boss', look: 'direktor', line: 'Haus Ozai ließ das Druckorakel für die Überwachung der zentralen Leitungen errichten. Kaum jemand betritt die Kammer, in der es seitdem seinen Dienst verrichtet.',
-    script: [{ kind: 'sweep', damage: 9 }, { kind: 'sweep', damage: 11 }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 17, heavy: true }, { kind: 'rest' }, { kind: 'sweep', damage: 12 }],
+    script: [{ kind: 'sweep', damage: 8, builds: true }, { kind: 'sweep', damage: 9, builds: true }, { kind: 'sweep', damage: 11, builds: true }, { kind: 'charge', threshold: 18 }, { kind: 'sweep', damage: 10, heavy: true }, { kind: 'rest' }],
+    gauge: 'wave',
   },
+  ...cores,
 
   // ---------- Expedition, Mareen: Schutz, Beute, Signal ----------
   {

@@ -2,6 +2,7 @@ import * as R from '../core/run';
 import type { RunState } from '../core/run';
 import type { BattleState } from '../core/types';
 import { scenarios } from '../content/scenarios';
+import { enemyById } from '../content/enemies';
 import { worldFoes, worlds } from '../content/worlds';
 import { createBackdrop, type Backdrop } from './art/backdrop';
 import { arenaUrl, preload, setIllustrated } from './art';
@@ -196,7 +197,7 @@ export class App {
   private enterWorld(first: boolean): void {
     const r = this.run!;
     this.back.setScene(worlds[r.act]!.id);
-    preload([...r.team, ...worldFoes(r.act, r.mode === 'expedition' ? 'expedition' : 'kurz'), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
+    preload([...r.team, ...worldFoes(r.act, r.mode === 'expedition' ? 'expedition' : 'kurz'), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, ...R.bossOf(r).flatMap((id) => enemyById[id]!.rebirth?.cores?.map((c) => c.id) ?? []), stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     setScene(sceneFor('interlude', worlds[r.act]!.id));
     sfx.land(worlds[r.act]!.id);
     this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
