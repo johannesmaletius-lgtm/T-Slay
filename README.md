@@ -1,6 +1,6 @@
 # T-Slay
 
-Ein taktisches Roguelike für den Browser. Vier von acht Helden teilen sich vier Energie pro Runde, die Gegner zeigen offen, was sie vorhaben. Drei Welten, ein Ziel: das Wasser zurückbringen.
+Ein taktisches Roguelike für den Browser. Vier von zwölf Helden teilen sich vier Energie pro Runde, die Gegner zeigen offen, was sie vorhaben. Drei Welten, ein Ziel: das Wasser zurückbringen.
 
 ![Kampf in T-Slay](docs/design/spielstand-kampf.webp)
 
@@ -32,7 +32,7 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | `npm run sim:boss -- 60` | die beiden Bosse von Mareen mit denselben Teams vergleichen |
 | `npm run assets` | Bilder aus `design-assets/` prüfen und übernehmen |
 
-`src/core` enthält die Regeln ohne Oberfläche, `src/content` Gegner, Welten und Texte, `src/ui` die Darstellung. Heldenwerte kommen nur aus [hero-roster-v1.json](docs/gameplay/hero-roster-v1.json) (Startteam) und [p15-additions.json](docs/gameplay/p15-additions.json) (vier weitere Helden, Alternativen, Verbesserungen).
+`src/core` enthält die Regeln ohne Oberfläche, `src/content` Gegner, Welten und Texte, `src/ui` die Darstellung. Heldenwerte kommen nur aus [hero-roster-v1.json](docs/gameplay/hero-roster-v1.json) (Startteam) und [p15-additions.json](docs/gameplay/p15-additions.json) (vier weitere Helden, Alternativen, Verbesserungen); Orven, Jarek, Miren und Neris stehen in [p27-heroes.ts](src/content/p27-heroes.ts).
 
 Schrift: Archivo (OFL 1.1). Kein Tracking, keine externen Dienste.
 

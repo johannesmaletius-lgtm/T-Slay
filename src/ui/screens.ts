@@ -4,7 +4,7 @@ import { resolveSkill } from '../core/battle';
 import type { RunState } from '../core/run';
 import type { SkillDef } from '../core/types';
 import type { MapNode } from '../core/map';
-import { heroById, heroes, ownerOf } from '../content/heroes';
+import { heroById, heroes, ownerOf, unlockOrder } from '../content/heroes';
 import { upgradeById } from '../content/upgrades';
 import { relicById, relics } from '../content/relics';
 import { enemies, enemyById } from '../content/enemies';
@@ -496,7 +496,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Blick '), 'lässt sich in manchen Kämpfen mit den Pfeilen drehen. Beobachtet dabei die Zahlen über euren Helden.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 15 % seiner maximalen LP zurück (aufgerundet).'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere vom selben Platz. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
-      h('p', h('b', 'Neue Helden '), 'kommen mit jedem ganz gewonnenen Run dazu: erst Ilyan, dann Rask, Talia und Zahir. Vor dem Aufbruch wählt ihr vier und stellt sie auf.'),
+      h('p', h('b', 'Neue Helden '), `kommen mit jedem ganz gewonnenen Run dazu, in dieser Reihenfolge: ${unlockOrder.map((id) => heroById[id]!.displayName).join(', ')}. Vor dem Aufbruch wählt ihr vier und stellt sie auf.`),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),

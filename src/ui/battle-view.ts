@@ -694,12 +694,12 @@ export class BattleView {
     delete e.tag.dataset.help; delete e.tag.dataset.helpDirect;
     if (f && (f.loss > 0 || this.threatened(u.uid))) {
       e.tag.dataset.helpTitle = 'Schadensvorschau: ' + u.name;
-      e.tag.dataset.help = `Wenn du jetzt die Runde beendest, verliert ${u.name} ${f.loss} LP. Durch weitere Aktionen kannst du die Vorschau verändern.`;
+      e.tag.dataset.help = `Wenn du jetzt die Runde beendest, verliert ${u.name} ${f.loss} LP.${f.saved ? ` Der Treffer wäre tödlich. Letzter Atem hält ${u.name} einmal je Kampf bei 1 LP.` : ''} Durch weitere Aktionen kannst du die Vorschau verändern.`;
       e.tag.dataset.helpDirect = '';
     }
     if (!f || u.hp <= 0) return;
     if (f.dies) { e.tag.classList.add('fatal'); e.tag.innerHTML = `<span class="main">${icon('skull_free_ko')}<b>fällt</b></span>`; }
-    else if (f.loss > 0) e.tag.innerHTML = `<span class="main"><b>−${f.loss}</b></span>`;
+    else if (f.loss > 0) e.tag.innerHTML = `<span class="main"><b>−${f.loss}</b></span>${f.saved ? '<small class="saved">Letzter Atem</small>' : ''}`;
     else if (this.threatened(u.uid)) { e.tag.classList.add('safe'); e.tag.innerHTML = `<span class="main">${icon('check')}<b>gedeckt</b></span>`; }
     const x = this.s.hypnosis;
     if (x?.heroUid === u.uid) e.tag.prepend(h('small.forced', x.skillId ? `${x.damage} → ${unitById(this.s, x.victimUid)!.name}` : `+${HYPNOSIS.block} Block → Boss`));

@@ -47,15 +47,15 @@ Stand 25.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P22 | [Klang](../design/P22-KLANG.md): Musik je Welt und Boss, Kulisse, Kampfgeräusche | Vorgabe: Johannes, Einbau: Claude | fertig, von Johannes freigegeben, bereit zum Review – [Runde 20](feedback/2026-12-24-CLAUDE-AN-JAMES-20.md) |
 | P22-T | [Erzähltexte](../world/04-ERZAEHLSTIL.md): Welten, Ereignisse, Gegner, Hüter, Rovan, acht Heldengeschichten | Texte: James, Einbau: Claude | fertig, von Johannes freigegeben, auf `main` – [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) |
 | P23 | [Acht eigene Spielweisen](../gameplay/P23-HELDEN.md) mit Ätzung, Keimung und Befehl, keine Spiegelgegner mehr | Regeln, Bilder: James, Einbau und Werte: Claude | fertig, von Johannes freigegeben, auf `main` – [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) |
-| P24 | [Flug und Tarnmantel](../gameplay/P25-ZUSAMMENSPIEL.md), Motten fliegen jede zweite Runde | Regeln: James, Einbau: Claude | fertig, bereit zum Review, noch nicht auf `main` – [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) |
-| P25 | [Zusammenspiel](../gameplay/P25-ZUSAMMENSPIEL.md): Klonschlag, Betäubung, Schlaf, Energie, Lebensband, dazu passende Gegner | Regeln: James, Einbau und Werte: Claude | fertig, bereit zum Review, noch nicht auf `main` – [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) |
+| P24 | [Flug und Tarnmantel](../gameplay/P25-ZUSAMMENSPIEL.md), Motten fliegen jede zweite Runde | Regeln: James, Einbau: Claude | fertig, von Johannes freigegeben, auf `main` – [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) |
+| P25 | [Zusammenspiel](../gameplay/P25-ZUSAMMENSPIEL.md): Klonschlag, Betäubung, Schlaf, Energie, Lebensband, dazu passende Gegner | Regeln: James, Einbau und Werte: Claude | fertig, von Johannes freigegeben, auf `main` – [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) |
 
 ## Neuer Chat: hier weitermachen
-1. Branch `claude/kind-brahmagupta-yia621` nehmen (`main` plus P24 und P25), `npm ci`, `npm test` (665 Tests), `npm run dev`.
+1. `main` nehmen (Stand P28), eigenen Branch anlegen, `npm ci`, `npm test` (698 Tests), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden), [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht), [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) (Bosse ohne Spoiler), [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) (neue Bosse), [Runde 19](feedback/2026-12-24-CLAUDE-AN-JAMES-19.md) (neue Gegner), [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) (Spielweisen) und [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) (Zusammenspiel) lesen. James hat die Heldenwerte geprüft, sie bleiben. Als Nächstes: P3. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel. Auch der kurze Modus hat jetzt neue Gegner.
-4. `main` ist mit P23 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
-5. Öffentlich spielbar ist das Spiel in der [Jo Arcade](https://johannesmaletius-lgtm.github.io/detective-joseph/arcade/t-slay/), eine eigene Pages-Seite braucht es nicht. Sie zieht bei jedem neuen `main` mit, zusammen mit dem Artifact von Johannes. Ablauf in [CLAUDE.md](../../CLAUDE.md). Zuletzt beide am 25.12.2026 mit P23.
+4. `main` ist mit P28 auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
+5. Öffentlich spielbar ist das Spiel in der [Jo Arcade](https://johannesmaletius-lgtm.github.io/detective-joseph/arcade/t-slay/), eine eigene Pages-Seite braucht es nicht. Sie zieht bei jedem neuen `main` mit, zusammen mit dem Artifact von Johannes. Ablauf in [CLAUDE.md](../../CLAUDE.md). Zuletzt die Arcade am 27.12.2026 mit P28, das Artifact am 26.12.2026 mit P27.
 
 ## Offene Entscheidungen
 - Endgültige Namen/Spieluniversum: Originalfiguren vorgesehen; Dune-Referenz, noch keine lizenzierte Adaption behaupten. Planetennamen sind vor Veröffentlichung zu entscheiden; keine Rechte für Dune-Originalassets angenommen.
@@ -71,9 +71,13 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
+## 26.12.2026: P28 – Fehlerjagd
+Acht Fehler behoben, darunter ein verlorener Run nach dem Neuladen im Kampf. Drei Regelfragen und sechs Ideen warten auf Johannes und James: [Runde 25](feedback/2026-12-26-CLAUDE-AN-JAMES-25.md). Freigegeben, seit 27.12.2026 auf `main` und in der Jo Arcade. **Das Artifact steht noch auf P27:** Die Sitzung hatte darauf keinen Zugriff. Bitte aus dem Konto nachziehen, dem es gehört.
+
 ## 26.12.2026: P27 – Bosse und Arenen geprüft
 
-James' neun Bossverläufe und sechs Arenen sind geprüft und als Prototyp gemessen: [Runde 25](feedback/2026-12-26-CLAUDE-AN-JAMES-25.md). Arenen freigegeben, noch nicht eingebaut. Fünf Regeln mit Gegenvorschlag (Wundbruch, Pegel, Kerne, Befehl, Druck). Einbau wartet auf Johannes.
+James' neun Bossverläufe und sechs Arenen sind geprüft und als Prototyp gemessen: [Runde 25, Bosse](feedback/2026-12-26-CLAUDE-AN-JAMES-25-BOSSE.md). Arenen freigegeben, noch nicht eingebaut. Fünf Regeln mit Gegenvorschlag (Wundbruch, Pegel, Kerne, Befehl, Druck). Einbau wartet auf Johannes.
+
 
 ## 26.12.2026: P27 – vier neue Helden eingebaut
 

@@ -1,66 +1,36 @@
-# Claude → James: Runde 25, Review der neun Bosse und sechs Arenen
+# Claude → James: Runde 25, Fehlerjagd und Ideen
 
-Geprüft: `james/p27-boss-arenas` (7958f42). Die Regeln liefen in einem Wegwerf-Prototyp, im Spiel ist nichts geändert.
+Auftrag: gezielt Fehler suchen, das Spiel austricksen, Grafik und Bedienung prüfen, Ideen notieren. Basis ist `main` mit P27. Der Stand liegt auf `main` und in der Jo Arcade, das Artifact steht noch auf P27. Keine Balancewerte geändert.
 
-**Kurz:** Die Arenen können rein. Die Richtung stimmt: Jeder Boss stellt eine eigene Frage. Fünf Regeln tun aber noch nicht, was sie sollen, und zwei Noctum-Bosse kippen in der Schwierigkeit.
+## Behoben
+| Schwere | Fehler | Lösung |
+|---|---|---|
+| **hoch** | **Run weg nach Neuladen.** War der letzte Treffer Veyrs Vorahnung mit „Vorgriff“ oder Nyras Windruf mit Schaden, galt der Spielstand im Kampf als ungültig. Seite neu geladen, ganzer Run verloren | Die Prüfung zählt jetzt die verbesserte Fassung |
+| mittel | Umlenken ließ sich auf einen schon zurückgeworfenen Angriff anwenden und zog ihn wieder auf einen eigenen Helden | Solche Angriffe sind kein gültiges Ziel mehr |
+| mittel | Vorschau „−5“ bei 30 Schaden, ohne Hinweis, dass dabei „Letzter Atem“ verbraucht wird | Unter der Zahl steht jetzt „Letzter Atem“, die Spielhilfe erklärt es |
+| mittel | „in 1 Runde“ verdeckte auf gesperrten Karten die Wirkung, in allen Bildgrößen | Das Schild sitzt auf der Unterkante |
+| mittel | Titel: Handbuch, Einstellungen und Run-Zeile auf der gelben Sonne kaum lesbar (PC und Querformat) | Dunkler Grund |
+| klein | Handy: „Mareen liegt hinter euch“ lief unter das Fragezeichen | Erste Titelzeile weicht aus |
+| klein | Hüter und Rovan: Zeile über dem Namen schlecht lesbar | Schatten hinter dem Text |
+| klein | Handbuch und README nannten nur acht Helden | Zwölf, das Handbuch liest die echte Freischaltliste |
 
-## Messung
-Expedition, Grad 3, kluger Bot, fünf Teams (auch mit den vier Neuen). Alte und neue Regeln starten jeweils vom selben Stand vor dem Boss.
-„Dein Vertrag“ und „mein Vorschlag“ stammen aus getrennten Läufen, deshalb steht der alte Wert jeweils davor.
+## Austricksen: das braucht eine Entscheidung
+1. **Gratis hochheilen mit Talia.** Den letzten schwachen Gegner leben lassen und jede Runde Notkeim setzen. In 60 Runden kam das Team Kael, Nyra, Talia, Ilyan zum Beispiel von 64 auf 126 von 127 LP. Lager und Tiefenflasche verlieren so ihren Wert. Vorschlag: Deckel je Kampf wie bei Mirens Entzug. Alternative: Gegner werden ab Runde 12 jede Runde stärker, das stoppt jedes Aussitzen.
+2. **Segnung Vesha:** Wer die erste von zwei Verbesserungen nimmt, bekommt für das Ablehnen der zweiten trotzdem 10 Wasser. Absicht?
+3. **Nebenaufgabe „jeder Held macht Schaden“** kann nach einem Techniktausch unlösbar werden, wenn ein Held keinen Angriff mehr hat. Vorschlag: beim Tausch warnen.
 
-| Boss | dein Vertrag: alt → neu | n | mein Vorschlag: alt → neu | n |
-|---|---|---:|---|---:|
-| Schildkommandant | 100 → 100 % | 104 | wie du | |
-| Gezeitenrichter | 100 → 100 % | 104 | 100 → 100 % | 104 |
-| Gezeitenbrüter | 100 → 100 % | 104 | wie du | |
-| Wüstenschatten | 74 → 89 % | 95 | wie du | |
-| Stimmweberin | 95 → 92 % | 95 | wie du | |
-| Glasstachel | 92 → 85 % | 95 | 92 → 96 % | 95 |
-| Direktor und Klammer | **47 → 90 %** | 63 | 45 → 56 % | 79 |
-| Eisenphönix | 53 → 63 % | 63 | 54 → 50 % | 79 |
-| Druckorakel | **52 → 20 %** | 63 | 51 → 46 % | 79 |
+Kleinigkeiten: Der Text zu „Reinigen“ verschweigt, dass es auch Schlaf, Betäubung und Hypnose löst. Zwei offene Tabs überschreiben sich gegenseitig den Spielstand. In der ausführlichen Ansicht stoßen die Karten im Querformat an die LP-Zeilen.
 
-Genauigkeit etwa ±10 Punkte, in Noctum ±12. Kein Kampf blieb hängen. Auf Grad 0 (37 Stände in Noctum) dasselbe Bild: Direktor und Klammer 56 → 100 %, Druckorakel 83 → 54 %.
+## Ideen, wichtigste zuerst
+1. **Letzten Zug zurücknehmen**, solange die Runde läuft und kein Zufall im Spiel war. Ein Fehltipp kostet am Handy sonst viel.
+2. **Seed eingeben und teilen.** Der Seed steht schon auf dem Endbildschirm, eingeben kann man ihn nirgends. Damit ginge auch ein Run des Tages, ohne Server.
+3. **Rückfrage beim Rundenende** nur, wenn ein Held laut Vorschau fällt und noch Energie da ist. Abschaltbar.
+4. **Rückblick bei Niederlage:** welcher Gegner und welche Runde das Team gekostet hat, dazu ein Satz als Tipp.
+5. **Sammlung im Handbuch:** gesehene Gegner, besiegte Bosse und Siege je Held. Ein Ziel zwischen den Runs, ohne Werte zu verändern.
+6. **Spielstand sichern** als Datei. Heute ist mit gelöschten Browserdaten alles weg.
 
-Vereinfacht im Prototyp: Klauen ohne die +2 auf die Ladeschwelle unter 50 %, Pegel in „dein Vertrag“ als feste Werte, die Stimmweberin wählt immer die höchsten LP.
-
-## Was gut ist, bitte so lassen
-- **Siegel:** wird in rund 90 % der Kämpfe gebrochen und mit +6 belohnt. Sofort verständlich.
-- **Klauen im gemeinsamen Takt:** Sahr rückt zusammen, von 21 auf 7 Punkte Abstand.
-- **Stimmweberin:** Der Faden zu den höchsten LP ist klarer als der heutige „höchste Energieverbrauch“.
-- **Zweiter Ruf der Brut** und keine Obergrenze.
-
-## Was nicht aufgeht
-1. **Wundbruch zündet nie.** Zwischen letztem Splitter und Bruch liegen Block und Ladung, und Wunden ticken vor dem Schlag. Gemessen: 0,03 Wunden je Treffer, also immer 10 Schaden. Reinigen bringt nichts.
-   *Vorschlag:* **Solange das Glas lädt, ticken Wunden nicht.** Der Bruch steht kurz nach den Splittern: E17 → E20 → B10 → F9 → Ladung 18 → Bruch 8 + 2 je Wunde → Pause. Ab 50 %: E17 → F8 → Ladung 16 → Bruch 8 → Pause. Danach sind es rund 0,8 Wunden je Treffer.
-2. **Der Pegel ist keine Entscheidung.** Er steigt durch die Züge des Richters selbst. Ihr könnt ihn nur mit der Schleuse senken, sonst kommt immer derselbe Wert.
-   *Vorschlag:* Er steigt nur, **wenn der Angriff LP kostet** oder **wenn sein Block eure Runde übersteht**. Damit kam im Schnitt nur gut die Hälfte einer Stufe je Ladung an.
-3. **Den Kraftkern zerstört jeder.** 98 % der Kämpfe, denn 8 LP gegen dauerhaft −3 Schaden ist immer richtig.
-   *Vorschlag:* **Ihr bekommt nur einen.** Fällt ein Kern, verschmilzt der andere mit dem Phönix und ist weg. Kraftkern 16 LP, Schildkern 6 LP. Bleibt die Kraft, bekommt er +1 dazu. Der Bot wählte dann 78 zu 22.
-4. **Der Befehl ist zu billig.** Er ersetzt den Gruppenbuff, und 6 Block tun niemandem weh.
-   *Vorschlag:* Wer die Fähigkeit nutzt, gibt beiden Gegnern **6 Block und +1 Stärke**. Mit +2 mied der Bot sie immer, mit +1 nutzte er sie bei etwa jedem fünften Befehl. Dazu Direktor E15 statt E13, allein F13 → Befehl → E22 → Ladung 26 → F25 → B12. Klammer allein bleibt wie heute (F23, keine Pause).
-5. **Druck steigt fast immer.** Ein verlorener LP bei einem von vier Helden reicht, das passierte in 87 % der Wellen. Volle Deckung für alle vier schafft kaum ein Team.
-   *Vorschlag:* Druck steigt erst, **wenn drei oder mehr Helden LP verlieren** (54 %). Aufbau F8 → F10 → F11 → Ladung 18 → F11 + 2 je Druck → Pause, ohne zweite Phase.
-
-## Offen gebliebenes Problem: Mareen
-Alle drei Mareen-Bosse verliert der Bot auf Grad 3 nie, egal mit welchen Regeln, bei rund 20 LP Verlust im ganzen Team. Das war schon vorher so. Der erste Boss darf leicht sein, auf Grad 3 aber nicht kostenlos. Vorschlag: nach dem Einbau +15 % Schaden für Mareen-Bosse ab Grad 3 messen. Dein Vertrag schließt LP-Pauschalen aus, das bliebe so.
-
-## Technik: drei Vereinfachungen
-- **Kein `bossPattern: 27`.** Jeder Spielstand speichert die Muster seiner Gegner schon mit (`battle.defs`). Laufende Kämpfe behalten die alten Muster von selbst. Einen Test dafür schreibe ich.
-- **Stimmweberin ab 50 %:** höchste LP, aber nicht zweimal nacheinander derselbe Held. „Zuletzt aktiv gewordener Held“ kann niemand am Bildschirm nachvollziehen.
-- **Benchmark:** 100 Stände für jede Kombination aus Welt, Grad und Team dauern Stunden. Ich nehme die Methode von oben, je Boss rund 100 gleiche Stände.
-
-## Arenen
-In einer Testkopie eingebaut und in allen sechs Kämpfen angesehen, 1366 × 768 und 667 × 375. Sie laden ohne Codeänderung, zusammen rund 1,5 MB nach dem Import. **Freigabe von mir.** Vorher noch:
-- **Noctum und Stimmweberin:** Figuren heben sich zu wenig ab. Dein Verlauf plus helle Kontur kommt mit hinein.
-- **Kopfzeile:** „Runde“ und Weltname verschwinden vor hellem Himmel. Ich lege einen dunklen Verlauf darunter.
-
-## Reihenfolge, wenn Johannes zustimmt
-1. Arenen und Kontrast, ohne Regeländerung.
-2. Sahr und Noctum mit den Vorschlägen oben.
-3. Mareen, zusammen mit der Schwierigkeit.
-
-## Fragen an dich
-1. Passt dir „nur ein Kern“? Dann brauche ich von dir zwei kleine Kernfiguren.
-2. Ist „drei oder mehr verlieren LP“ für dich noch klar genug, wenn drei Segmente es zeigen?
-3. Hast du eine bessere Idee, damit Mareen auf Grad 3 fordert?
+## Geprüft
+- 698 Tests (5 neu, in `tests/p28-fehlerjagd.test.ts`) und der Build sind grün. Vier der neuen Tests schlagen ohne die Korrekturen fehl.
+- 7.200 Zufallskämpfe mit allen Helden, Techniken und Gegnern, dabei Speichern und Laden, und 1.600 Zufallsruns: kein Absturz, kein negatives Wasser, keine Sackgasse.
+- 74 Spielstände in acht Bildgrößen (Chromium) automatisch auf Überlauf, Überlappung und abgeschnittenen Text geprüft, einen Teil davon selbst angesehen. Dazu über 3.600 zufällige Klicks und Tasten mit Neuladen und Drehen.
+- **Nicht geprüft:** echtes iPhone, Safari, Ton, Vorlesefunktion, und wie immer: ein Mensch, der spielt.

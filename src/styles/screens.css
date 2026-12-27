@@ -559,3 +559,14 @@
 
 .interlude > .story { scrollbar-color: var(--ash) rgb(11 11 12 / .55); }
 @media (orientation: landscape) and (max-height: 520px) { .end-screen { gap: 4px; padding-block: 8px; } }
+
+/* Hilfe und Menü stehen oben rechts. Nur die erste Titelzeile weicht ihnen aus. */
+@media (max-width: 560px) {
+  .screen:not(.has-art) > .head h1::before { content: ''; float: right; width: 44px; height: 1em; }
+  .reward > .head h1 { font-size: clamp(24px, 7vw, 34px); }
+}
+
+/* Auf breiten Bildern liegt die helle Sonne hinter diesen Zeilen. */
+.title-screen nav .cta.text { padding-inline: 12px; }
+.title-screen nav :is(.cta.text, .cta.quiet) { background: rgb(11 11 12 / 0.82); }
+.title-screen > .tiny { padding: 3px 8px; color: var(--bone); background: rgb(11 11 12 / 0.82); }

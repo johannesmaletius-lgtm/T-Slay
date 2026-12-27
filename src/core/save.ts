@@ -9,7 +9,7 @@ import { eventById } from '../content/events';
 import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
-import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP } from './battle';
+import { BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP, resolveSkill } from './battle';
 import { SALVAGE_WORLD, SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
 
 export function serializeRun(r: RunState): string {
@@ -63,7 +63,9 @@ function isBattle(b: unknown, team: unknown[]): boolean {
   const unit = (u: unknown): u is Obj => isObj(u) && typeof u['uid'] === 'string' && typeof u['name'] === 'string' && int(u['slot']) && int(u['maxHp'], 1) && int(u['hp'], 0, u['maxHp']) && int(u['block']) && isOpt(u['airborne'], (v) => v === true) && (u['airborne'] !== true || (u['hp'] as number)>0);
   const round = b['round'] as number;
   const control = (u: Obj): boolean => isOpt(u['controlWard'], (v) => int(v, 1, round + 3)) && isOpt(u['control'], (v) => isObj(v) && ['stun', 'sleep'].includes(String(v['kind'])) && int(v['round'], round, round + 1));
-  const heroStrike = (u: Obj): boolean => isOpt(u['lastStrike'], (v) => isObj(v) && int(v['round'], 1, round) && int(v['order'], 1) && typeof v['skillId'] === 'string' && ownerOf[v['skillId']] === u['uid'] && skillById[v['skillId']]!.effects.some((fx) => fx.type === 'damage'));
+  /** Es zählt die verbesserte Fassung: Manche Technik macht erst mit ihr Schaden. */
+  const hits = (id: string): boolean => isUpgradeMap(b['upgrades']) && resolveSkill(id, b['upgrades'] as Record<string, 'a' | 'b'>)!.effects.some((fx) => fx.type === 'damage');
+  const heroStrike = (u: Obj): boolean => isOpt(u['lastStrike'], (v) => isObj(v) && int(v['round'], 1, round) && int(v['order'], 1) && typeof v['skillId'] === 'string' && ownerOf[v['skillId']] === u['uid'] && hits(v['skillId']));
   const enemyStrike = (u: Obj): boolean => isOpt(u['lastStrike'], (v) => isObj(v) && int(v['round'], 1, round) && int(v['damage'])) && isOpt(u['storedEnergy'], (v) => int(v, 1, 6));
   const heroes = list(b['heroes'], (u) => unit(u) && control(u) && heroStrike(u) && team.includes(u['defId']) && int(u['wound']) && typeof u['jam'] === 'boolean' && isOpt(u['cloaked'], (v) => v === true) && (u['cloaked'] !== true || (u['hp'] as number)>0));
   const enemies = list(b['enemies'], (u) => unit(u) && control(u) && enemyStrike(u) && (known(enemyById)(u['defId']) || u['defId'] === 'wuestenschatten') && Object.hasOwn(defs, u['uid'] as string) && u['cloaked'] === undefined && (u['airborne'] !== true || (isObj(defs[u['uid'] as string]) && (defs[u['uid'] as string] as Obj)['flight']===true)) && (u['oath'] === undefined || (['due', 'done'].includes(String(u['oath'])) && isObj((defs[u['uid'] as string] as Obj)['oath']))) && int(u['step']) && (u['intent'] === null || (isObj(u['intent']) && typeof u['intent']['kind'] === 'string')));
@@ -73,7 +75,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
     if (!isObj(x) || b['phase'] !== 'player' || x['expiresRound'] !== b['round'] || !int(x['damage']) || x['heroUid'] === x['victimUid']) return false;
     const hero = up(b['heroes'], x['heroUid']), caster = up(b['enemies'], x['casterUid']);
     if (!hero || !caster || !up(b['heroes'], x['victimUid']) || !((defs[caster['uid'] as string] as Obj)['script'] as unknown[]).some((m) => isObj(m) && m['kind'] === 'hypnosis')) return false;
-    return x['skillId'] === null || loadout(hero['defId'] as string, b['learned'] as string[] | undefined).some((k) => k.id === x['skillId'] && k.effects.some((fx) => fx.type === 'damage'));
+    return x['skillId'] === null || loadout(hero['defId'] as string, b['learned'] as string[] | undefined).some((k) => k.id === x['skillId'] && hits(k.id));
   };
   const reborn = (u: Obj): boolean => {
     const d = defs[u['uid'] as string];
