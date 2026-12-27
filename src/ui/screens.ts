@@ -148,7 +148,7 @@ function relicCard(id: string, onclick: () => void, extra?: Node, disabled = fal
 
 // ---------- Titel ----------
 
-export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onLearn(): void; onBook(): void; onSettings(): void }): HTMLElement {
+export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boolean; onContinue(): void; onNew(difficulty: number, mode: R.RunMode): void; onLearn(): void; onCoop(): void; onBook(): void; onSettings(): void }): HTMLElement {
   // `wish` bleibt beim Wechsel der Länge erhalten, auch wenn der kurze Run nur bis 5 geht.
   let wish = o.meta.unlocked;
   let mode: R.RunMode = 'expedition';
@@ -178,7 +178,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
-      btn('Einführung', o.onLearn, 'quiet'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+      btn('Einführung', o.onLearn, 'quiet'), btn('Zu zweit (Test)', o.onCoop, 'quiet'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
     pickDiff,

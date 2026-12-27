@@ -17,6 +17,16 @@ import { sfx } from './sound';
 import { strikeOf } from './sound-scenes';
 import { bonusNote, bookEntry, describeSkill, facedSentence, flankText, hasPartner, moveText, moveValue, openingHint, reactionTrait, skillBrief, statusInfo, statusText, traits, woundText } from './text';
 
+/** Zu zweit rechnet nicht die Ansicht: Sie meldet, was gewünscht ist, und zeigt über `receive`, was gilt. */
+export interface CoopSeat {
+  /** Die Helden dieses Geräts. */
+  mine: string[];
+  use(skillId: string, targetId?: string): void;
+  toggleReady(): void;
+  aim(skillId: string | null): void;
+  status(): { ready: boolean; partnerReady: boolean; text: string };
+}
+
 export interface BattleViewOptions {
   state: BattleState;
   act: number;
@@ -36,6 +46,7 @@ export interface BattleViewOptions {
   /** Großes Bild eines Bosskampfs. */
   arena: string | null;
   onTutorialDone(): void;
+  coop?: CoopSeat;
 }
 
 interface UnitEls {
@@ -71,6 +82,9 @@ export class BattleView {
   private skip = false;
   /** Auswahl, die während einer Animation getippt wurde. Läuft danach, in derselben Reihenfolge. */
   private queue: (() => void)[] = [];
+  /** Züge, die während einer Animation vom anderen Gerät kamen. */
+  private inbox: [BattleState, BattleEvent[]][] = [];
+  private mate = h('div.mate-state');
   /** Figur, deren Antippen die laufende Aktion ausgelöst hat. Ihr zweiter Tipp wählt niemanden aus. */
   private aimed: string | null = null;
   private dead = false;
@@ -99,7 +113,7 @@ export class BattleView {
 
   constructor(private o: BattleViewOptions) {
     this.s = o.state;
-    this.hero = alive(this.s.heroes)[0]?.uid ?? '';
+    this.hero = this.firstHero();
     this.threads.classList.add('threads');
     this.threads.setAttribute('aria-hidden', 'true');
     const team = h('div.side.team');
@@ -114,7 +128,7 @@ export class BattleView {
       this.stage.classList.add('flanks');
       this.stage.append(this.gaze);
     }
-    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.topRight), this.stage, this.hint, this.hud);
+    this.el = h('section.battle', { class: `tier-${o.tier}`, 'aria-label': 'Kampf' }, this.plane ? h('div.arena', this.plane) : null, h('header.top', this.roundEl, o.coop ? this.mate : null, o.topRight), this.stage, this.hint, this.hud);
     this.stage.addEventListener('click', (e) => { if (!(e.target as Element).closest('.unit,.info,.sluice')) this.cancel(); });
     this.el.addEventListener('pointerdown', () => { if (this.busy) this.skipMotion(); });
     window.addEventListener('keydown', (e) => this.onKey(e), { signal: this.abort.signal });
@@ -128,6 +142,34 @@ export class BattleView {
     this.dead = true;
     this.abort.abort();
     this.observer.disconnect();
+  }
+
+  private isMine(uid: string): boolean { return !this.o.coop || this.o.coop.mine.includes(uid); }
+  private firstHero(): string { const up = alive(this.s.heroes); return (up.find((u) => this.isMine(u.uid)) ?? up[0])?.uid ?? ''; }
+
+  // ---------- Zu zweit ----------
+
+  /** Ein gültiger Zug, der eigene oder der des anderen. Läuft gerade noch einer, kommt er danach. */
+  receive(state: BattleState, events: BattleEvent[]): void {
+    if (this.busy) this.inbox.push([state, events]); else void this.commit(state, events);
+  }
+
+  /** Der Kampf ist gleich geblieben, aber der andere ist fertig, zielt oder ist weg. */
+  refresh(): void {
+    if (this.busy) this.renderMate(); else this.renderHud();
+  }
+
+  refuse(text: string): void {
+    this.aimed = null;
+    sfx.deny();
+    this.say(text);
+  }
+
+  private renderMate(): void {
+    const x = this.o.coop?.status();
+    if (!x) return;
+    this.mate.textContent = x.text;
+    this.mate.classList.toggle('ready', x.partnerReady);
   }
 
   // ---------- Aufbau ----------
@@ -220,7 +262,7 @@ export class BattleView {
   private buildUnit(u: HeroUnit | EnemyUnit): HTMLElement {
     const size = figureSize(u.defId);
     const e: UnitEls = {
-      root: h('button.unit', { class: u.side, type: 'button', 'data-uid': u.uid, 'data-def': u.defId, style: `--w:${size.w};--h:${size.h}` }) as HTMLButtonElement,
+      root: h('button.unit', { class: `${u.side}${this.o.coop && u.side === 'hero' && this.isMine(u.uid) ? ' mine' : ''}`, type: 'button', 'data-uid': u.uid, 'data-def': u.defId, style: `--w:${size.w};--h:${size.h}` }) as HTMLButtonElement,
       fig: figureEl(u.defId), tag: h('div.tag'), bar: h('div.bar'), fill: h('i.fill'), loss: h('i.loss'), hp: h('span.hp'), block: h('span.block'), status: h('span.status'), chip: h('div.chip'), floats: h('div.floats'),
     };
     e.bar.append(e.fill, e.loss);
@@ -346,6 +388,11 @@ export class BattleView {
 
   /** Grund für eine Sperre oder null. */
   private whyNot(skillId: string): string | null {
+    return this.isMine(ownerOf[skillId]!) ? this.blocked(skillId) : 'Diesen Helden führt dein Mitspieler';
+  }
+
+  /** Dasselbe allein nach den Kampfregeln, egal wer den Helden führt. */
+  private blocked(skillId: string): string | null {
     const info = skillInfo(this.s, skillId);
     const targets = legalTargets(this.s, skillId);
     const v = validateAction(this.s, { actorId: info.owner, skillId, targetId: targets[0] });
@@ -430,6 +477,12 @@ export class BattleView {
 
   private async act(targetId?: string): Promise<void> {
     if (this.busy) return;
+    if (this.o.coop && this.skill) {
+      const skill = this.skill;
+      this.drop();
+      this.sync();
+      return this.o.coop.use(skill, targetId);
+    }
     const r: UseResult = this.skill ? useSkill(this.s, { actorId: skillInfo(this.s, this.skill).owner, skillId: this.skill, targetId }) : useItem(this.s, this.item!, targetId);
     if (!r.ok) { sfx.deny(); this.say(reasonText[r.reason!]); return; }
     if (this.item !== null) this.bag = false;
@@ -440,6 +493,7 @@ export class BattleView {
 
   private async finishRound(): Promise<void> {
     if (this.busy || this.s.phase !== 'player') return;
+    if (this.o.coop) { sfx.tap(); return this.o.coop.toggleReady(); }
     this.drop();
     this.bag = false;
     this.inspect = null;
@@ -453,6 +507,7 @@ export class BattleView {
     this.busy = true;
     this.skip = false;
     this.queue = [];
+    if (events[0]?.type === 'enemyPhase') this.drop();
     this.s = next;
     this.o.onChange(next);
     this.el.classList.add('busy');
@@ -467,9 +522,18 @@ export class BattleView {
       if (!this.dead) {
         this.busy = false;
         this.el.classList.remove('busy');
-        if ((unitById(this.s, this.hero)?.hp ?? 0) <= 0) this.hero = alive(this.s.heroes)[0]?.uid ?? '';
+        if ((unitById(this.s, this.hero)?.hp ?? 0) <= 0) this.hero = this.firstHero();
         this.aimed = null;
+        // Der andere kann inzwischen die Energie oder das Ziel genommen haben.
+        if (this.skill && this.whyNot(this.skill)) this.drop();
         this.sync();
+        const more = this.inbox.shift();
+        if (more) {
+          const kept = this.queue;
+          void this.commit(...more);
+          this.queue = kept;
+          return;
+        }
         this.o.onSettled?.();
         if (this.s.phase !== 'player') this.o.onEnd(this.s);
         else for (const run of this.queue.splice(0)) run();
@@ -496,7 +560,7 @@ export class BattleView {
       e.root.classList.toggle('held', s.hypnosis?.heroUid === u.uid);
       e.root.classList.toggle('reborn', u.side === 'enemy' && !!u.reborn);
       e.root.classList.toggle('selected', u.uid === this.hero && !this.bag && s.phase === 'player');
-      e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)));
+      e.root.classList.toggle('spent', u.side === 'hero' && u.hp > 0 && !skillsOf(s, u.defId).some((k) => !this.blocked(k.id)));
       e.root.classList.toggle('legal', targets.includes(u.uid));
       e.root.classList.toggle('illegal', aiming && !targets.includes(u.uid));
       e.root.disabled = u.hp <= 0;
@@ -517,6 +581,7 @@ export class BattleView {
     this.renderSluice();
     this.renderInfo();
     this.renderHint();
+    this.o.coop?.aim(this.skill);
     requestAnimationFrame(() => this.drawThreads());
   }
 
@@ -816,8 +881,8 @@ export class BattleView {
     if (!bag.length) this.bag = false;
     const row = h('div.portraits', { role: 'group', 'aria-label': 'Helden', style: `--n:${bag.length ? 5 : 4}` });
     [...s.heroes].reverse().forEach((u, i) => {
-      const usable = u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id)), on = u.uid === this.hero && !this.bag;
-      row.append(h('button.pick', { type: 'button', class: [on ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent'].join(' '), 'data-key': `held-${u.uid}`, 'aria-pressed': on, 'aria-label': `${u.name} wählen, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
+      const usable = u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.blocked(k.id)), mine = !!this.o.coop && this.isMine(u.uid), on = u.uid === this.hero && !this.bag;
+      row.append(h('button.pick', { type: 'button', class: [on ? 'on' : '', u.hp <= 0 ? 'ko' : '', usable ? '' : 'spent', mine ? 'mine' : ''].join(' '), 'data-key': `held-${u.uid}`, 'aria-pressed': on, 'aria-label': `${u.name} ${this.isMine(u.uid) ? 'wählen' : 'ansehen, führt dein Mitspieler'}, Taste ${i + 1}`, disabled: u.hp <= 0, onclick: () => this.selectHero(u.uid) }, portraitEl(u.defId), h('span', u.name)));
     });
     if (bag.length) row.append(h('button.pick.bag', { type: 'button', class: [this.bag ? 'on' : '', s.itemRound === s.round ? 'spent' : ''].join(' '), 'data-key': 'beutel', 'aria-pressed': this.bag, 'aria-label': `Beutel mit ${bag.length} ${bag.length === 1 ? 'Gegenstand' : 'Gegenständen'} öffnen, Taste 5`, onclick: () => this.openBag() }, h('span.portrait', { html: icon('bag') }), h('span', 'Beutel')));
     const skills = h('div.skills', { role: 'group', 'aria-label': this.bag ? 'Beutel' : `Fähigkeiten von ${hero?.name ?? ''}` });
@@ -831,7 +896,7 @@ export class BattleView {
     if (hero && !this.bag) skillsOf(s, hero.defId).forEach((sk, i) => {
       const info = skillInfo(s, sk.id), why = this.whyNot(sk.id), mod = modById[s.mods?.[sk.id] ?? ''];
       const copied = info.def.effects.some((fx) => fx.type === 'cloneHit') ? cloneSource(s, hero.uid) : undefined;
-      const lock = hero.control?.round === s.round ? 'setzt aus' : s.hypnosis?.heroUid === hero.uid ? 'gelenkt' : info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : why ? (info.affordable ? 'kein Ziel' : 'zu teuer') : '';
+      const lock = hero.control?.round === s.round ? 'setzt aus' : s.hypnosis?.heroUid === hero.uid ? 'gelenkt' : info.usesLeft === 0 ? 'verbraucht' : info.usedNow ? 'eingesetzt' : info.lockedRounds > 0 ? `in ${info.lockedRounds} ${info.lockedRounds === 1 ? 'Runde' : 'Runden'}` : this.blocked(sk.id) ? (info.affordable ? 'kein Ziel' : 'zu teuer') : why ? 'Mitspieler' : '';
       skills.append(h('button.skill', { type: 'button', class: [this.skill === sk.id ? 'on' : '', why ? 'off' : '', s.upgrades[sk.id] ? 'up' : ''].join(' '), 'data-skill': sk.id, title: describeSkill(info.def) + (copied ? ` Aktuell: ${copied.name}.` : ''), 'aria-label': `${info.def.name}. ${describeBattleSkill(info,s.energy,why,mod?.text)}`, ...help(info.def.name, describeBattleSkill(info, s.energy, why, mod?.text)), 'data-key': `skill-${sk.id}`, 'aria-disabled': !!why, 'aria-pressed': this.skill === sk.id, onclick: () => this.clickSkill(sk.id) },
         h('span.glyph', { html: icon(sk.id) }),
         h('span.txt', skillTitle(info.def.name), h('span.desc', describeSkill(info.def), mod ? h('i.mod', { title: mod.text, html: icon(`mod_${mod.id}`) }, mod.name) : null), briefRow(info.def, mod?.id, info.usesLeft)),
@@ -842,9 +907,12 @@ export class BattleView {
     const pips = Array.from({ length: Math.max(s.maxEnergy, s.energy) }, (_, i) => `<i class="${i < s.energy ? 'full' : ''}">${icon('energy')}</i>`).join('');
     const over = s.phase !== 'player';
     const playable = !over && (openSluice(s).ok || s.heroes.some((u) => u.hp > 0 && skillsOf(s, u.defId).some((k) => !this.whyNot(k.id))));
+    const coop = this.o.coop?.status();
+    this.renderMate();
+    const endHelp = coop ? help('Fertig', 'Die Runde endet erst, wenn ihr beide fertig seid. Solange dein Mitspieler noch überlegt, kannst du es zurücknehmen oder weiter handeln.') : help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.');
     this.hud.append(row, skills, h('div.end',
       h('div.energy', { ...help('Energie', `${s.energy} von ${s.maxEnergy} Energie. Alle vier Helden teilen diesen Vorrat. Fähigkeiten kosten Energie. Zu Beginn einer neuen Runde wird sie wieder aufgefüllt. Eine verbrauchte fremde Marke, eine Kette oder ein fremder Kampfbefehl gibt 1 Energie zurück, danach zwei Runden Pause (keine Kopien).${bank ? ` Nächste Runde ${later} Energie.` : ''} ${s.flags['teamCombo'] === undefined || s.round - s.flags['teamCombo'] >= 3 ? 'Zusammenspiel bereit.' : `Zusammenspiel: noch ${3 - (s.round - s.flags['teamCombo'])} Runde(n).`}`, true), role: 'button', tabindex: 0, html: `<span class="pips">${pips}</span><b>${s.energy}</b>${bank ? `<small class="bank">${later}</small>` : ''}`, 'aria-label': `${s.energy} Energie übrig${bank ? `, nächste Runde ${later}` : ''}` }),
-      h('button.cta', { type: 'button', 'data-key': 'ende', ...help('Runde beenden', 'Beendet eure Aktionen. Die Gegner führen ihre sichtbaren Absichten aus. Danach beginnt die nächste Runde mit neuer Energie.'), class: playable ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, 'Runde beenden')));
+      h('button.cta', { type: 'button', 'data-key': 'ende', ...endHelp, class: playable || coop?.ready ? 'quiet' : '', disabled: over, onclick: () => void this.finishRound() }, !coop || (coop.partnerReady && !coop.ready) ? 'Runde beenden' : coop.ready ? 'Doch noch nicht' : 'Fertig')));
     if (back) this.hud.querySelector<HTMLElement>(`[data-key="${back}"]`)?.focus({ preventScroll: true });
   }
 
@@ -884,9 +952,9 @@ export class BattleView {
         : this.tutorialStep <= 2 ? (this.s.energy > 0 ? `Noch ${this.s.energy} Energie für das ganze Team. Jeder Held darf handeln, in jeder Reihenfolge.` : 'Energie verbraucht. Beende die Runde.')
           : 'Tippe einen Gegner an, um sein Muster zu sehen.';
     } else if (this.o.tutorial && this.tutorialStep >= 9) this.o.onTutorialDone();
-    if (!text && this.s.round === 1 && !this.s.acted.length && this.s.phase === 'player') text = openingHint(Object.values(this.s.defs)) || (this.o.intro ?? '');
+    if (!text && this.s.round === 1 && !this.s.acted.length && this.s.phase === 'player') text = (!this.o.coop && openingHint(Object.values(this.s.defs))) || (this.o.intro ?? '');
     this.hint.textContent = text;
-    this.hint.classList.toggle('ambient', !this.skill && this.item === null && !this.o.tutorial);
+    this.hint.classList.toggle('ambient', !this.skill && this.item === null && !this.o.tutorial && !this.o.coop);
     this.hint.classList.toggle('on', !!text);
   }
 

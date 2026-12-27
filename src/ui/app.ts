@@ -9,6 +9,7 @@ import { stationArtId } from './art/world-visuals';
 import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
+import { CoopRoom } from './coop-room';
 import { ContextHelp } from './context-help';
 import { Training, way } from './training-view';
 import { introduce } from './text';
@@ -28,6 +29,7 @@ export class App {
   private battle: BattleView | null = null;
   private contextHelp: ContextHelp;
   private training: Training | null = null;
+  private room: CoopRoom | null = null;
   private returnFocus: Element | null = null;
   private shownAt = 0;
   /** Kampfende, das auf das Schließen des Menüs wartet. */
@@ -110,6 +112,7 @@ export class App {
 
   private title = (): void => {
     const hadRun = !!this.run;
+    this.leaveRoom();
     this.close();
     // Endete der Run gerade unter dem offenen Menü, bleibt das Ergebnis stehen.
     if (hadRun && !this.run) return;
@@ -127,6 +130,7 @@ export class App {
         else go();
       },
       onLearn: () => { sfx.select(); this.teach(null); },
+      onCoop: () => { sfx.select(); this.playTogether(); },
       onBook: () => this.open(S.bookScreen(null, this.close)),
       onSettings: () => this.open(S.settingsModal(this.meta, this.change, this.close)),
     });
@@ -279,6 +283,29 @@ export class App {
     this.battle = view;
   }
 
+  // ---------- Zu zweit ----------
+
+  /** Koop-Prototyp: ein Kampf, ohne Run und ohne Speicherstand. Ein laufender Run liegt unberührt im Speicher. */
+  private playTogether(): void {
+    this.run = null;
+    this.room = new CoopRoom({
+      show: (el) => { this.close(); el.append(h('div.corner', this.contextHelp.button())); this.show(el); },
+      fight: (view) => { this.close(); this.show(view.el); this.battle = view; },
+      scene: (id) => { this.back.setScene(id === 'title' ? 'title' : 'maren'); setScene(id === 'title' ? titleScene : sceneFor('battle', 'maren', 'boss')); },
+      open: (el) => this.open(el), title: this.title, tools: () => h('div.right', this.menuButton()),
+      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
+      whenClear: (then) => { if (this.layer.firstChild) this.pending = then; else then(); },
+    });
+    this.room.lobby();
+  }
+
+  private leaveRoom(): void {
+    if (!this.room) return;
+    this.room.leave();
+    this.room = null;
+    this.pending = null;
+  }
+
   // ---------- Überlagerungen ----------
 
   private menuButton(): HTMLElement {
@@ -294,7 +321,7 @@ export class App {
     sfx.tap();
     this.open(S.settingsModal(this.meta, this.change, this.close, [
       { label: 'Handbuch', run: () => this.open(S.bookScreen(this.run, this.close)) },
-      ...(this.training ? [] : [{ label: 'Einführung', run: () => this.teach(null) }]),
+      ...(this.training || this.room ? [] : [{ label: 'Einführung', run: () => this.teach(null) }]),
       { label: 'Zum Titel', run: () => { if (location.hash) history.replaceState(null, '', location.pathname); this.title(); } },
     ]));
   }

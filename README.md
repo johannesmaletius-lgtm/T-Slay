@@ -21,6 +21,8 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | Pfeile links, rechts | Blick drehen, nur gegen den Boss in Sahr |
 | Esc | abbrechen |
 
+**Zu zweit (Test):** ein einzelner Kampf auf zwei Geräten im selben WLAN, über den Knopf auf dem Titel. Zum lokalen Ausprobieren `npm run dev -- --host` starten und die Netzwerkadresse auf beiden Geräten öffnen. Einzelheiten in [Runde 26](docs/zusammenarbeit/feedback/2026-12-27-CLAUDE-AN-JAMES-26.md).
+
 ## Entwickeln
 | Befehl | Zweck |
 |---|---|
