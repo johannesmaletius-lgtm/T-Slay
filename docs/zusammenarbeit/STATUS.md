@@ -71,6 +71,9 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
+## 27.12.2026: P28 – Notkeim und Vesha korrigiert
+James' Korrekturen ([Messung](feedback/2026-12-27-JAMES-P28-BALANCE-EXPLOITS.md)) sind unverändert übernommen: Notkeim heilt höchstens den gerade erlittenen Verlust, Vesha gibt kein Wasser mehr, wenn schon eine Verbesserung genommen wurde. Auf dem Branch `claude/great-lamport-pwq7v9`, 738 Tests grün, wartet auf die Freigabe von Johannes.
+
 ## 27.12.2026: P27 – neun Bosse und sechs Arenen eingebaut
 Alle neun Begegnungen haben neue Regeln, sechs davon eine eigene Arena, der Eisenphönix zwei Kerne. Werte und Abweichungen: [Runde 27](feedback/2026-12-27-CLAUDE-AN-JAMES-27.md). Auf dem Branch `claude/great-lamport-pwq7v9`, 729 Tests grün, am 27.12.2026 von Johannes für `main` und beide Links freigegeben.
 
