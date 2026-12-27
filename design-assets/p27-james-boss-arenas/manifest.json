@@ -1,0 +1,77 @@
+{
+  "version": "p27-1",
+  "assets": [
+    {
+      "id": "boss/schildkommandant/arena",
+      "path": "design-assets/p27-james-boss-arenas/schildkommandant.webp",
+      "width": 1672,
+      "height": 941,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 436234,
+      "sha256": "9243c64da1d527f552a92e4ed5ecc797f1df97ed33da4b4900cd710246ffa2ac",
+      "notes": "Opake Kulisse ohne Figuren. Separate Originalfigur enemy/schildkommandant/idle-01."
+    },
+    {
+      "id": "boss/brutmeister/arena",
+      "path": "design-assets/p27-james-boss-arenas/brutmeister.webp",
+      "width": 1672,
+      "height": 941,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 448810,
+      "sha256": "1727f5908b0431ce887cac665bd7f711701c277438bd9315cc058c1c6ab57e94",
+      "notes": "Opake Kulisse ohne Figuren. Separate Originalfigur enemy/brutmeister/idle-01."
+    },
+    {
+      "id": "boss/stimmweberin/arena",
+      "path": "design-assets/p27-james-boss-arenas/stimmweberin.webp",
+      "width": 1672,
+      "height": 941,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 455590,
+      "sha256": "1b1205fa2dbf24628cfd69fd803a3ebac46ddac4e04a46dbe89ccbe7a0c90c24",
+      "notes": "Opake Kulisse ohne Figuren. Separate Originalfigur enemy/stimmweberin/idle-01."
+    },
+    {
+      "id": "boss/glasstachel/arena",
+      "path": "design-assets/p27-james-boss-arenas/glasstachel.webp",
+      "width": 1672,
+      "height": 941,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 262242,
+      "sha256": "fd9648db5a5a9318c14e036d817ea8f592c91724164e73569309a57dab7c98bc",
+      "notes": "Opake Kulisse ohne Figuren. Separate Originalfigur enemy/glasstachel/idle-01."
+    },
+    {
+      "id": "boss/eisenphoenix/arena",
+      "path": "design-assets/p27-james-boss-arenas/eisenphoenix.webp",
+      "width": 1672,
+      "height": 941,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 644564,
+      "sha256": "024497db5a2188f4e683a9f309a9eb330f31274fe4b34b130a87104c31bcfe88",
+      "notes": "Opake Kulisse ohne Figuren. Separate Originalfigur enemy/eisenphoenix/idle-01."
+    },
+    {
+      "id": "boss/druckorakel/arena",
+      "path": "design-assets/p27-james-boss-arenas/druckorakel.webp",
+      "width": 1672,
+      "height": 941,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "alpha": false,
+      "bytes": 537550,
+      "sha256": "948614f56ef9676f11d6cd158614ad3a03e811a7ed4d7fc3648f82c44cf339a9",
+      "notes": "Opake Kulisse ohne Figuren. Separate Originalfigur enemy/druckorakel/idle-01."
+    }
+  ]
+}
