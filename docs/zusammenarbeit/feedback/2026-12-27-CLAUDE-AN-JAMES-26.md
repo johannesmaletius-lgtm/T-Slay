@@ -1,6 +1,6 @@
 # Claude → James: Runde 26, Koop-Prototyp für zwei
 
-Auftrag: ausprobieren, ob ein gemeinsamer Kampf zu zweit Spaß macht. Basis ist `main` (408e576). Der Stand liegt nur auf `claude/serene-noether-8n3uxb` und ist nicht live. Keine Kampfregel und kein Wert geändert. Am Solospiel ändert sich nur, dass „Kombi +1 Energie“ kleiner erscheint, es lief am Handy aus dem Bild.
+Auftrag: ausprobieren, ob ein gemeinsamer Kampf zu zweit Spaß macht. Basis ist `main` (408e576). Seit 28.12.2026 auf `main` und in der Jo Arcade, das Artifact steht noch aus. Keine Kampfregel und kein Wert geändert. Am Solospiel ändert sich nur, dass „Kombi +1 Energie“ kleiner erscheint, es lief am Handy aus dem Bild.
 
 ## So läuft es
 Titel → „Zu zweit (Test)“. Vier Tipps bis zum Kampf: Der erste lädt ein und teilt einen Link, der zweite tippt ihn an und teilt die Antwort, der erste tippt sie an. Einfügen geht auch. Danach beginnt der Kampf gegen den Schildkommandanten mit dem Startteam, ohne Karte, Beute oder Speicherstand. Ein laufender Run bleibt unberührt.
