@@ -1,6 +1,6 @@
 # Claude → James: Runde 26, Koop-Prototyp für zwei
 
-Auftrag: ausprobieren, ob ein gemeinsamer Kampf zu zweit Spaß macht. Basis ist `main` (824dc03). Der Stand liegt nur auf `claude/serene-noether-8n3uxb` und ist nicht live. Keine Kampfregel und kein Wert geändert. Am Solospiel ändert sich nur, dass „Kombi +1 Energie“ kleiner erscheint, es lief am Handy aus dem Bild.
+Auftrag: ausprobieren, ob ein gemeinsamer Kampf zu zweit Spaß macht. Basis ist `main` (408e576). Der Stand liegt nur auf `claude/serene-noether-8n3uxb` und ist nicht live. Keine Kampfregel und kein Wert geändert. Am Solospiel ändert sich nur, dass „Kombi +1 Energie“ kleiner erscheint, es lief am Handy aus dem Bild.
 
 ## So läuft es
 Titel → „Zu zweit (Test)“. Vier Tipps bis zum Kampf: Der erste lädt ein und teilt einen Link, der zweite tippt ihn an und teilt die Antwort, der erste tippt sie an. Einfügen geht auch. Danach beginnt der Kampf gegen den Schildkommandanten mit dem Startteam, ohne Karte, Beute oder Speicherstand. Ein laufender Run bleibt unberührt.
@@ -30,13 +30,15 @@ Gemessen beim Gast in einem Handyfenster mit vierfach gebremstem Prozessor, vorh
 Die Gegnerphase läuft weiter in Ruhe ab und lässt sich wie im Solospiel antippen, um sie abzukürzen.
 
 ## Geprüft
-- `npm test`: 720 Tests, davon 22 in `tests/p29-coop.test.ts`. Darin ganze Zufallskämpfe, auch mit ständig überkreuzten Zügen: Beide Seiten enden beim selben Stand.
+- `npm test`: 760 Tests, davon 22 in `tests/p29-coop.test.ts`. Darin ganze Zufallskämpfe, auch mit ständig überkreuzten Zügen: Beide Seiten enden beim selben Stand.
 - Zwei Chromium-Fenster im Handyformat auf einem Rechner: verbinden über Links und über Einfügen, Neuladen beim Gastgeber, gleichzeitige Züge, Kampf bis zum Ende, noch einmal, kaputter Link. Verbinden und Kampfbeginn auch in 1280×760, 360×640, 667×375, 820×1180 und 1024×700.
 - Zweite Prüfung mit zwei getrennten Browsern, einer davon zeitweise eingefroren wie ein gesperrtes Handy: Nach 9 Sekunden geht es ohne Verlust weiter. Nach längerer Pause meldet jeder den Abbruch, das Neuverbinden behält den Stand. Auch geprüft: Neuladen auf beiden Seiten, Link im selben Fenster, beendeter Run beim Start über einen Link.
 - Dabei behoben: Eine Antwort verfiel nach etwa vier Minuten, jetzt hält sie auch neun Minuten (länger nicht getestet). Leerer Bildschirm bei langsamem Beitritt und ohne WebRTC. Nutzlose Einladung ohne Netz. Der Bildschirm blieb nach „Noch einmal“ auch nach dem Verlassen wach. „Verbindung ist weg“ statt Ergebnis, wenn der andere nach dem Kampf schnell ging.
-- `p21-roster.test.ts` braucht hier allein rund 4 von erlaubten 5 Sekunden und überschreitet sie, wenn nebenher Browser laufen. Einzeln und im ruhigen Gesamtlauf besteht er. Nicht angefasst.
+- Dritte Prüfung (28.12.2026), jetzt auf `main` mit den neuen Bossen (408e576): Firefox 153 und Chromium in beide Richtungen, eingebettetes Fenster wie im Artifact, echte Fingertipps, Menü während der andere zieht, verschiedenes Tempo, 900 Zufallskämpfe.
+- Dabei behoben: Firefox als Gast gab auf, wenn das Handy des Gastgebers beim Verschicken schlief. Ein Doppeltipp auf „Fertig“ hob sich selbst auf. Eingebettet war von einem Link die Rede, obwohl es dort nur einen Code gibt, und das Kopieren scheiterte. Ablehnungston mitten im Sieg.
+- `p21-roster.test.ts` riss unter Last die Zeitgrenze von 5 Sekunden, er braucht allein bis zu 4. Er hat jetzt 30 Sekunden, der Inhalt ist unverändert.
 - Solo: Testkampf A1 und ein gespeicherter Run laufen wie vorher.
-- **Nicht geprüft:** zwei echte Geräte, echtes WLAN mit Aussetzern, Safari und Firefox, das Wachhalten des Bildschirms, das Artifact und menschliche Spieler.
+- **Nicht geprüft:** zwei echte Geräte, echtes WLAN mit Aussetzern, Safari, das Wachhalten des Bildschirms, das Artifact und menschliche Spieler.
 
 ## Fragen für den Spieltest
 1. Ist der gemeinsame Vorrat spannend, oder spielt am Ende einer für beide? Alternative: jeder 2 Energie, übrige lässt sich verschenken.

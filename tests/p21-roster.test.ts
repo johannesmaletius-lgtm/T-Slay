@@ -38,7 +38,7 @@ describe('P21: ein vollständiger neuer Gegnerroster',()=>{
      expect(a!.path).toContain(d.id);expect(a!.dayPath).toContain('-day.webp');expect(a!.inkPath).toContain('-ink.webp');
    }
  });
- test('jede neue Taktik kommt aus vorhandenem regulär erreichbaren Gegnerpool; 80 echte Mapseeds je Welt und Härte',()=>{
+ test('jede neue Taktik kommt aus vorhandenem regulär erreichbaren Gegnerpool; 80 echte Mapseeds je Welt und Härte',{timeout:30_000},()=>{
     for(const act of [0,1,2]) for(const difficulty of [0,8]){
       const normalSeen=new Set<string>(),eliteSeen=new Set<string>();
       for(let i=0;i<80;i++){

@@ -25,7 +25,7 @@ function wire() {
 
 function spy() {
   const log: string[] = [];
-  const on: CoopEvents = { start: () => log.push('start'), step: (_s, ev) => log.push(`step:${ev[0]!.type}`), info: () => {}, refuse: (t) => log.push(`no:${t}`), lost: () => log.push('lost'), broken: () => log.push('broken') };
+  const on: CoopEvents = { start: () => log.push('start'), step: (_s, ev) => log.push(`step:${ev[0]?.type ?? 'still'}`), info: () => {}, refuse: (t) => log.push(`no:${t}`), lost: () => log.push('lost'), broken: () => log.push('broken') };
   return { log, on };
 }
 
@@ -183,12 +183,15 @@ describe('Zu zweit: ein Kampf auf zwei Geräten', () => {
           if (own.length && rnd() < 0.85) { const m = own[Math.floor(rnd() * own.length)]!; g.use(m.skillId, m.targetId); moves++; } else if (!g.ready(g.seat) || rnd() < 0.1) g.toggleReady();
         }
         // Mal kommt alles an, mal nur ein Teil.
-        if (rnd() < 0.6) { w.flush(); same(host, guest); expect([guest.ready(0), guest.ready(1)]).toEqual([host.ready(0), host.ready(1)]); }
+        if (rnd() < 0.6) { w.flush(); same(host, guest); if (host.state.phase === 'player') expect([guest.ready(0), guest.ready(1)]).toEqual([host.ready(0), host.ready(1)]); }
       }
       w.flush();
       same(host, guest);
       expect(host.state.phase).not.toBe('player');
       expect([...a, ...b].filter((t) => /^(broken|lost)/.test(t))).toEqual([]);
+      // Nach dem letzten Schlag kommt keine Ablehnung mehr.
+      const end = b.map((t) => t.startsWith('step')).lastIndexOf(true);
+      expect(b.slice(end + 1)).toEqual([]);
       refused += b.filter((t) => t.startsWith('no')).length;
     }
     expect(refused).toBeGreaterThan(0);

@@ -89,6 +89,7 @@ export class BattleView {
   private trail: Promise<void> = Promise.resolve();
   /** Ein Finger liegt auf. Neu gezeichnet wird erst danach, sonst träfe der Tipp einen Knopf, den es nicht mehr gibt. */
   private held = false;
+  private readyAt = -1000;
   /** Figur, deren Antippen die laufende Aktion ausgelöst hat. Ihr zweiter Tipp wählt niemanden aus. */
   private aimed: string | null = null;
   private dead = false;
@@ -532,7 +533,14 @@ export class BattleView {
 
   private async finishRound(): Promise<void> {
     if (this.busy || this.s.phase !== 'player') return;
-    if (this.o.coop) { sfx.tap(); return this.o.coop.toggleReady(); }
+    if (this.o.coop) {
+      // Der zweite Tipp eines Doppeltipps nähme „Fertig“ gleich wieder zurück.
+      const now = performance.now();
+      if (now - this.readyAt < 400) return;
+      this.readyAt = now;
+      sfx.tap();
+      return this.o.coop.toggleReady();
+    }
     this.drop();
     this.bag = false;
     this.inspect = null;

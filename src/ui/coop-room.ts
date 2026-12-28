@@ -5,7 +5,7 @@ import { enemyById } from '../content/enemies';
 import { arenaUrl, portraitEl, preload } from './art';
 import { BattleView } from './battle-view';
 import { h } from './dom';
-import { invite, join, rtcAvailable, shareable, unpack, type Card, type HostInvitation } from './rtc';
+import { invite, join, linkable, rtcAvailable, shareable, unpack, type Card, type HostInvitation } from './rtc';
 import { sfx } from './sound';
 
 export interface RoomHost {
@@ -26,6 +26,8 @@ const PATIENCE = 20_000;
 const MAIL = 'tslay.koop.antwort', SAVE = 'tslay.koop.kampf';
 const NO_NET = 'Dieses Gerät ist gerade in keinem Netz. Schalte das WLAN ein und versuch es noch einmal.';
 const LOST = 'Es kommt keine Verbindung zustande. Seid ihr beide im selben WLAN, und ist ein VPN ausgeschaltet?';
+/** Eingebettet gibt es keinen Link zum Antippen, nur einen Code zum Einfügen. */
+const links = linkable();
 const btn = (label: string, onclick: () => void, cls = '') => h('button.cta', { type: 'button', class: cls, onclick }, label) as HTMLButtonElement;
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 const names = (ids: string[]) => ids.map((id) => heroById[id]!.displayName).join(' und ');
@@ -42,7 +44,9 @@ function sendBox(code: string, what: string): { el: HTMLElement; send(): void } 
   area.addEventListener('focus', () => area.select());
   const copy = () => {
     const done = (ok: boolean) => { note.textContent = ok ? `${what} kopiert. Jetzt deinem Mitspieler schicken.` : 'Bitte den Text im Feld selbst kopieren.'; if (!ok) area.select(); };
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); else done(false);
+    // In einem eingebetteten Fenster ist die Zwischenablage oft gesperrt. Der alte Weg über die Auswahl geht dort trotzdem.
+    const byHand = () => { area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* bleibt beim Hinweis */ } done(ok); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => done(true), byHand); else byHand();
   };
   const share = () => navigator.share({ title: 'T-Slay zu zweit', url: text }).then(() => { note.textContent = `${what} verschickt.`; }, () => {});
   const send = () => { if (canShare) void share(); else copy(); };
@@ -54,7 +58,7 @@ function pasteBox(label: string, kind: Card['kind'], use: (card: Card) => void):
   const say = h('p.code-note', { role: 'status' });
   const area = h('input.code', { 'aria-label': label, placeholder: 'Hier einfügen', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', oninput: () => {
     const card = unpack(area.value);
-    say.textContent = !area.value.trim() ? '' : !card ? 'Das ist kein vollständiger Link.' : card.kind !== kind ? (kind === 'answer' ? 'Das ist eine Einladung. Hier gehört die Antwort hin.' : 'Das ist eine Antwort. Sie gehört in das Fenster, in dem die Einladung entstand.') : '';
+    say.textContent = !area.value.trim() ? '' : !card ? 'Das ist kein vollständiger Link oder Code.' : card.kind !== kind ? (kind === 'answer' ? 'Das ist eine Einladung. Hier gehört die Antwort hin.' : 'Das ist eine Antwort. Sie gehört in das Fenster, in dem die Einladung entstand.') : '';
     if (card?.kind === kind) use(card);
   } }) as HTMLInputElement;
   return h('div.paste', area, say);
@@ -128,7 +132,7 @@ export class CoopRoom {
         this.game = this.create({ seed: newSeed(), guest: startTeam.filter((id) => !this.pick.includes(id)) });
         void this.host(true);
       }, old ? 'quiet' : 'main')),
-      h('section.group', h('h2', 'Beitreten'), h('p.sub', 'Tippe einfach auf den Link, den du bekommen hast. Oder füg ihn hier ein.'), pasteBox('Einladung', 'offer', (card) => void this.accept(card)), note ? h('p.code-note', { role: 'alert' }, note) : null),
+      h('section.group', h('h2', 'Beitreten'), h('p.sub', links ? 'Tippe einfach auf den Link, den du bekommen hast. Oder füg ihn hier ein.' : 'Füg hier den Code ein, den du bekommen hast.'), pasteBox('Einladung', 'offer', (card) => void this.accept(card)), note ? h('p.code-note', { role: 'alert' }, note) : null),
     ]);
   }
 
@@ -159,12 +163,12 @@ export class CoopRoom {
     this.expect(x);
     this.stayAwake();
     const box = sendBox(x.code, 'Einladung');
-    if (now) box.send();
     this.say = h('p.code-note', { role: 'status' });
     this.page('Einladung', 'Lass dieses Fenster offen, bis ihr verbunden seid.', [
       h('section.group', h('h2', '1. Einladung schicken'), box.el),
-      h('section.group', h('h2', '2. Antwort antippen'), h('p.sub', 'Dein Mitspieler schickt dir einen Link zurück. Tippe darauf und komm hierher zurück. Oder füg ihn hier ein.'), pasteBox('Antwort deines Mitspielers', 'answer', (card) => void this.redeem(card)), this.say),
+      h('section.group', h('h2', links ? '2. Antwort antippen' : '2. Antwort einfügen'), h('p.sub', links ? 'Dein Mitspieler schickt dir einen Link zurück. Tippe darauf und komm hierher zurück. Oder füg ihn hier ein.' : 'Dein Mitspieler schickt dir einen Code zurück. Füg ihn hier ein.'), pasteBox('Antwort deines Mitspielers', 'answer', (card) => void this.redeem(card)), this.say),
     ]);
+    if (now) box.send();
   }
 
   private async redeem(card: Card, quiet = false): Promise<boolean> {
@@ -192,7 +196,7 @@ export class CoopRoom {
     this.expect(x);
     this.stayAwake();
     if (this.game?.seat === 0) this.game = null;
-    this.page('Du bist dabei', 'Schick noch die Antwort zurück. Sobald dein Mitspieler sie angetippt hat, geht es hier von selbst los.', [h('section.group', h('h2', 'Antwort schicken'), sendBox(x.code, 'Antwort').el)]);
+    this.page('Du bist dabei', 'Schick noch die Antwort zurück. Sobald dein Mitspieler sie angetippt oder eingefügt hat, geht es hier von selbst los.', [h('section.group', h('h2', 'Antwort schicken'), sendBox(x.code, 'Antwort').el)]);
   }
 
   /** Dieses Fenster kam aus einem Antwort-Link. Die Einladung wartet in einem anderen, dorthin geht der Code. */
@@ -294,7 +298,7 @@ export class CoopRoom {
     sfx.select();
     this.view = null;
     if (this.game!.seat === 0) return void this.host();
-    this.page('Neu verbinden', 'Lass dir von deinem Mitspieler eine neue Einladung schicken und tippe darauf. Oder füg sie hier ein.', [h('section.group', pasteBox('Einladung', 'offer', (card) => void this.accept(card)))]);
+    this.page('Neu verbinden', links ? 'Lass dir von deinem Mitspieler eine neue Einladung schicken und tippe darauf. Oder füg sie hier ein.' : 'Lass dir von deinem Mitspieler eine neue Einladung schicken und füg sie hier ein.', [h('section.group', pasteBox('Einladung', 'offer', (card) => void this.accept(card)))]);
   }
 
   private modal(text: string, ...actions: HTMLElement[]): HTMLElement {

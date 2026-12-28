@@ -333,7 +333,8 @@ export class CoopGame {
     } else if (m.t === 'no') {
       this.pending.shift();
       if (this.rebase()) this.on.step(this.state, []);
-      this.on.refuse(m.text);
+      // Ist der Kampf inzwischen entschieden, braucht es keinen Hinweis mehr.
+      if (this.state.phase === 'player') this.on.refuse(m.text);
     }
   }
 

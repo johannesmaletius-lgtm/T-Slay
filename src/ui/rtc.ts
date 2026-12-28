@@ -77,8 +77,10 @@ export function sdpOf(c: Card): string {
     `a=setup:${c.kind === 'offer' ? 'active' : 'passive'}`, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', ''].join('\r\n');
 }
 
-/** Ein Link, der das Spiel gleich an der richtigen Stelle öffnet. In einem eingebetteten Fenster gibt es keinen, dort bleibt der nackte Code. */
-export const shareable = (code: string): string => (window.top === window && /^https?:$/.test(location.protocol) ? `${location.origin}${location.pathname}#koop=${code}` : code);
+/** Eingebettet, etwa als Artifact, führt kein Link an die richtige Stelle. Dort bleibt der nackte Code. */
+export const linkable = (): boolean => window.top === window && /^https?:$/.test(location.protocol);
+/** Ein Link, der das Spiel gleich an der richtigen Stelle öffnet. */
+export const shareable = (code: string): string => (linkable() ? `${location.origin}${location.pathname}#koop=${code}` : code);
 
 // ---------- Verbindung ----------
 
@@ -147,6 +149,22 @@ export async function invite(): Promise<HostInvitation | null> {
   };
 }
 
+/**
+ * Firefox gibt endgültig auf, wenn es fünf Sekunden lang keinen Weg zum Prüfen hat, etwa weil das Handy des Gastgebers gerade schläft.
+ * Ein Weg ins Leere hält es bei der Sache, bis sich der Gastgeber meldet. 192.0.2.1 ist für Beispiele reserviert, dort ist niemand.
+ */
+function keepTrying(pc: RTCPeerConnection): void {
+  if (!/Firefox\//.test(navigator.userAgent)) return;
+  let n = 0;
+  const more = () => {
+    if (pc.connectionState === 'connected' || ['closed', 'failed'].includes(pc.iceConnectionState)) return window.clearInterval(timer);
+    n++;
+    void pc.addIceCandidate({ candidate: `candidate:${100 + n} 1 udp 1 192.0.2.1 ${1024 + (n % 60000)} typ host`, sdpMid: '0' }).catch(() => {});
+  };
+  const timer = window.setInterval(more, 4000);
+  more();
+}
+
 /** Gast: aus der Einladung die Antwort machen. */
 export async function join(offer: Card): Promise<Invitation | 'offline' | null> {
   const pc = new RTCPeerConnection(config), ready = gathered(pc);
@@ -154,6 +172,7 @@ export async function join(offer: Card): Promise<Invitation | 'offline' | null> 
   try {
     await pc.setRemoteDescription({ type: 'offer', sdp: sdpOf(offer) });
     await pc.setLocalDescription();
+    keepTrying(pc);
   } catch { pc.close(); return null; }
   await ready;
   const card = cardOf('answer', pc.localDescription!.sdp, tagOf(offer.ufrag + offer.pwd));
