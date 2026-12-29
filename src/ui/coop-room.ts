@@ -1,10 +1,14 @@
-/** Koop-Prototyp: einladen, verbinden, ein Kampf, Ergebnis. Die Regeln stehen in `core/coop.ts`, die Verbindung in `rtc.ts`. */
+/**
+ * Koop-Prototyp: einladen, verbinden, ein Kampf, Ergebnis. Die Regeln stehen in `core/coop.ts`.
+ * Zwei Wege zueinander: übers Internet mit einem einzigen Link (`online.ts`), oder direkt im selben WLAN mit Einladung und Antwort (`rtc.ts`), wenn der Dienst fehlt.
+ */
 import { CoopGame, coopFoe, type CoopSetup, type Link } from '../core/coop';
 import { heroById, skillById, startTeam } from '../content/heroes';
 import { enemyById } from '../content/enemies';
 import { arenaUrl, portraitEl, preload } from './art';
 import { BattleView } from './battle-view';
 import { h } from './dom';
+import { OnlineRoom, newRoom, onlineAvailable, roomOf } from './online';
 import { invite, join, linkable, rtcAvailable, shareable, unpack, type Card, type HostInvitation } from './rtc';
 import { sfx } from './sound';
 
@@ -23,11 +27,12 @@ export interface RoomHost {
 
 const PATIENCE = 20_000;
 /** Im Speicher des Browsers: die Antwort aus einem angetippten Link, für das Fenster mit der Einladung. Und der laufende Kampf des Gastgebers. */
-const MAIL = 'tslay.koop.antwort', SAVE = 'tslay.koop.kampf';
+const MAIL = 'tslay.koop.antwort', SAVE = 'tslay.koop.kampf', /** Beim Gast: der Raum, in dem er gerade spielt. */ SEAT = 'tslay.koop.raum';
 const NO_NET = 'Dieses Gerät ist gerade in keinem Netz. Schalte das WLAN ein und versuch es noch einmal.';
 const LOST = 'Es kommt keine Verbindung zustande. Seid ihr beide im selben WLAN, und ist ein VPN ausgeschaltet?';
 /** Eingebettet gibt es keinen Link zum Antippen, nur einen Code zum Einfügen. */
 const links = linkable();
+const NO_SERVICE = 'Der Vermittlungsdienst ist gerade nicht erreichbar. Bist du im Internet?';
 const btn = (label: string, onclick: () => void, cls = '') => h('button.cta', { type: 'button', class: cls, onclick }, label) as HTMLButtonElement;
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 const names = (ids: string[]) => ids.map((id) => heroById[id]!.displayName).join(' und ');
@@ -54,9 +59,11 @@ function sendBox(code: string, what: string): { el: HTMLElement; send(): void } 
 }
 
 /** Feld für einen Link oder Code vom anderen. Sobald etwas Brauchbares darin steht, geht es ohne weiteren Knopf los. */
-function pasteBox(label: string, kind: Card['kind'], use: (card: Card) => void): HTMLElement {
+function pasteBox(label: string, kind: Card['kind'], use: (card: Card) => void, enter?: (room: string) => void): HTMLElement {
   const say = h('p.code-note', { role: 'status' });
   const area = h('input.code', { 'aria-label': label, placeholder: 'Hier einfügen', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', oninput: () => {
+    const room = enter && roomOf(area.value);
+    if (room) return enter(room);
     const card = unpack(area.value);
     say.textContent = !area.value.trim() ? '' : !card ? 'Das ist kein vollständiger Link oder Code.' : card.kind !== kind ? (kind === 'answer' ? 'Das ist eine Einladung. Hier gehört die Antwort hin.' : 'Das ist eine Antwort. Sie gehört in das Fenster, in dem die Einladung entstand.') : '';
     if (card?.kind === kind) use(card);
@@ -70,6 +77,9 @@ export class CoopRoom {
   private pick: string[] = startTeam.slice(0, 2);
   /** Schon vorbereitet, wenn der Knopf gedrückt wird: Das Teilen-Menü öffnet sich nur direkt nach einem Tipp. */
   private next: HostInvitation | null = null;
+  /** Der Raum beim Vermittlungsdienst. Er überdauert Aussetzer und auch das Gehen des anderen. */
+  private online: OnlineRoom | null = null;
+  private code: string | null = null;
   private cancel: (() => void) | null = null;
   private say: HTMLElement = h('p.code-note', { role: 'status' });
   private over = false;
@@ -90,6 +100,7 @@ export class CoopRoom {
     this.next?.cancel();
     this.cancel?.();
     this.game?.leave();
+    this.online?.close();
     void this.awake?.release();
   }
 
@@ -100,6 +111,8 @@ export class CoopRoom {
 
   /** Der Weg über einen angetippten Link. */
   arrive(card: Card | null, code: string): void {
+    const room = roomOf(code);
+    if (room) return onlineAvailable() ? this.enter(room) : this.lobby('Diese Einladung geht übers Internet, das kann diese Fassung nicht.');
     if (!rtcAvailable()) return this.lobby();
     if (!card) return this.lobby('Der Link ist unvollständig. Lass ihn dir noch einmal schicken.');
     if (card.kind === 'offer') return void this.accept(card);
@@ -107,10 +120,12 @@ export class CoopRoom {
     this.deliver(code);
   }
 
-  lobby(note = ''): void {
+  /** `direct` heißt: im selben WLAN, ohne Dienst. */
+  lobby(note = '', direct = !onlineAvailable()): void {
     this.o.scene('title');
-    if (!rtcAvailable()) return this.page('Zu zweit', 'Dieser Browser kann sich nicht direkt mit einem anderen verbinden.', []);
-    void this.prepare().catch(() => {});
+    this.drop();
+    if (direct && !rtcAvailable()) return this.page('Zu zweit', 'Dieser Browser kann sich nicht direkt mit einem anderen verbinden.', []);
+    if (direct) void this.prepare().catch(() => {});
     const picks = h('div.faces', { role: 'group', 'aria-label': 'Deine zwei Helden' }), rest = h('p.sub');
     const draw = () => {
       picks.replaceChildren(...startTeam.map((id) => h('button.face-tab', { type: 'button', class: this.pick.includes(id) ? 'in on' : '', 'aria-pressed': this.pick.includes(id), 'data-pick': id, onclick: () => {
@@ -124,25 +139,86 @@ export class CoopRoom {
       rest.textContent = `Du führst ${names(this.pick)}, dein Mitspieler ${names(startTeam.filter((id) => !this.pick.includes(id)))}.`;
     };
     draw();
-    const old = this.saved();
-    this.page('Zu zweit', 'Ein Testkampf gegen einen Boss. Jeder führt zwei Helden, die Energie teilt ihr euch. Beide Geräte müssen im selben WLAN sein.', [
-      old ? h('section.group', h('h2', 'Euer Kampf ist noch da'), h('p.sub', `Runde ${old.state.round}. Du führst ${names(old.mine)}.`), btn('Kampf fortsetzen', () => { sfx.select(); this.game = old; void this.host(true); }, 'main')) : null,
-      h('section.group', h('h2', 'Einladen'), picks, rest, btn('Mitspieler einladen', () => {
-        sfx.select();
-        this.game = this.create({ seed: newSeed(), guest: startTeam.filter((id) => !this.pick.includes(id)) });
-        void this.host(true);
-      }, old ? 'quiet' : 'main')),
-      h('section.group', h('h2', 'Beitreten'), h('p.sub', links ? 'Tippe einfach auf den Link, den du bekommen hast. Oder füg ihn hier ein.' : 'Füg hier den Code ein, den du bekommen hast.'), pasteBox('Einladung', 'offer', (card) => void this.accept(card)), note ? h('p.code-note', { role: 'alert' }, note) : null),
+    const old = this.saved(), seat = direct ? null : roomOf(store.get(sessionStorage, SEAT) ?? '');
+    const start = (game: CoopGame, code: string | null) => { sfx.select(); this.game = game; if (direct) void this.host(true); else this.openRoom(code ?? newRoom(), true); };
+    this.page('Zu zweit', `Ein Testkampf gegen einen Boss. Jeder führt zwei Helden, die Energie teilt ihr euch. ${direct ? 'Beide Geräte müssen im selben WLAN sein.' : 'Ihr könnt an verschiedenen Orten sein.'}`, [
+      seat ? h('section.group', h('h2', 'Dein Platz ist noch da'), h('p.sub', 'Du warst als Gast in einem Kampf.'), btn('Zurück in den Kampf', () => { sfx.select(); this.enter(seat); }, 'main')) : null,
+      old ? h('section.group', h('h2', 'Euer Kampf ist noch da'), h('p.sub', `Runde ${old.game.state.round}. Du führst ${names(old.game.mine)}.`), btn('Kampf fortsetzen', () => start(old.game, old.room), 'main')) : null,
+      h('section.group', h('h2', 'Einladen'), picks, rest, btn('Mitspieler einladen', () => start(this.create({ seed: newSeed(), guest: startTeam.filter((id) => !this.pick.includes(id)) }), null), old || seat ? 'quiet' : 'main')),
+      h('section.group', h('h2', 'Beitreten'), h('p.sub', links ? 'Tippe einfach auf den Link, den du bekommen hast. Oder füg ihn hier ein.' : 'Füg hier den Code ein, den du bekommen hast.'), pasteBox('Einladung', 'offer', (card) => void this.accept(card), direct ? undefined : (room) => this.enter(room)), note ? h('p.code-note', { role: 'alert' }, note) : null),
     ]);
   }
 
   private create(setup?: CoopSetup): CoopGame { this.finished = false; return new CoopGame(this.events, setup); }
 
-  private saved(): CoopGame | null {
+  private saved(): { game: CoopGame; room: string | null } | null {
     const text = store.get(sessionStorage, SAVE);
     if (!text) return null;
-    try { return CoopGame.resume(this.events, JSON.parse(text)); } catch { return null; }
+    try {
+      const x = JSON.parse(text), game = CoopGame.resume(this.events, x);
+      return game && { game, room: typeof x.room === 'string' ? roomOf(x.room) : null };
+    } catch { return null; }
   }
+
+  // ---------- Übers Internet ----------
+
+  /** Gastgeber: Der Raum steht sofort fest, der Link lässt sich also gleich mit dem ersten Tipp teilen. */
+  private openRoom(code: string, now = false): void {
+    this.stayAwake();
+    const box = sendBox(code, 'Einladung');
+    this.say = h('p.code-note', { role: 'status' });
+    this.page('Einladung', 'Sobald dein Mitspieler den Link antippt, geht es los. Lass dieses Fenster so lange offen.', [h('section.group', h('h2', 'Link schicken'), box.el, this.say)]);
+    this.connect(code, 0, 'Warte auf deinen Mitspieler …');
+    this.keep();
+    if (now) box.send();
+  }
+
+  /** Gast: Der Link genügt, eine Antwort braucht es nicht. */
+  private enter(code: string): void {
+    this.o.scene('title');
+    this.stayAwake();
+    this.next?.cancel();
+    this.next = null;
+    this.game = null;
+    this.say = h('p.code-note', { role: 'status' }, 'Verbindung wird aufgebaut …');
+    this.page('Du bist eingeladen', 'Gleich geht es los.', [h('section.group', this.say)]);
+    this.connect(code, 1, 'Dein Mitspieler ist gerade nicht da. Sobald er das Spiel wieder offen hat, geht es hier von selbst los.');
+  }
+
+  private drop(): void { this.online?.close(); this.online = null; this.code = null; }
+
+  private connect(code: string, seat: 0 | 1, waiting: string): void {
+    this.drop();
+    this.code = code;
+    let up = false;
+    const tell = (...x: (string | HTMLElement)[]) => { if (this.online === room && !this.view) this.say.replaceChildren(...x); };
+    const room: OnlineRoom = this.online = new OnlineRoom(code, seat, {
+      line: (on) => {
+        if (up && !on) tell('Die Verbindung ist kurz weg, sie wird wiederhergestellt …');
+        up = on;
+        // Der Gast bekommt erst Bescheid, wenn auf sein Klopfen niemand antwortet.
+        if (on) window.setTimeout(() => { if (up) tell(waiting); }, seat ? 3000 : 0);
+      },
+      joined: (link) => {
+        if (this.over || this.online !== room) return link.close();
+        this.game ??= this.create();
+        const away = !this.game.connected;
+        this.game.attach(link);
+        // Der Gast wartet auf den Aufbau, der Gastgeber hat ihn schon. Lädt nur der Gast neu, bleibt hier alles stehen.
+        if (seat === 1) return;
+        if (away || !this.view) this.fight(); else this.view.refresh();
+      },
+      full: () => tell('An diesem Kampf sitzen schon zwei. Lass dir einen eigenen Link schicken.'),
+      moved: () => {
+        this.game?.leave();
+        this.drop();
+        this.page('Weiter im anderen Fenster', 'Du hast den Kampf in einem neueren Fenster geöffnet. Dieses hier kannst du schließen.', []);
+      },
+    });
+    window.setTimeout(() => { if (!up) tell(NO_SERVICE, ' ', ...(seat ? [] : [btn('Im selben WLAN spielen', () => { sfx.tap(); this.lobby('', true); }, 'quiet')])); }, PATIENCE / 2);
+  }
+
+  // ---------- Im selben WLAN ----------
 
   private async prepare(): Promise<HostInvitation | null> {
     this.next?.cancel();
@@ -251,13 +327,14 @@ export class CoopRoom {
       // Ist der Kampf schon entschieden, folgt gleich das Ergebnis.
       if (this.game!.started && this.game!.state.phase === 'player') this.lost();
     },
-    broken: () => this.o.open(this.modal('Die beiden Geräte sind sich über den Kampf nicht einig, vermutlich läuft hier und dort eine andere Version. Ladet das Spiel auf beiden neu.', btn('Zum Titel', this.o.title, 'main'))),
+    broken: () => { this.drop(); store.set(sessionStorage, SEAT, null); this.o.open(this.modal('Die beiden Geräte sind sich über den Kampf nicht einig, vermutlich läuft hier und dort eine andere Version. Ladet das Spiel auf beiden neu.', btn('Zum Titel', this.o.title, 'main'))); },
   };
 
-  /** Der Gastgeber merkt sich den Verlauf: Lädt sein Handy die Seite neu, ist der Kampf noch da. */
+  /** Lädt ein Handy die Seite neu, ist der Kampf noch da: Der Gastgeber merkt sich den Verlauf, der Gast nur den Raum. */
   private keep(): void {
     const g = this.game;
-    if (g?.seat === 0) store.set(sessionStorage, SAVE, g.state.phase === 'player' ? JSON.stringify(g.save()) : null);
+    if (g?.seat === 1 && this.code) store.set(sessionStorage, SEAT, this.code);
+    if (g?.seat === 0) store.set(sessionStorage, SAVE, g.state.phase === 'player' ? JSON.stringify({ ...g.save(), room: this.code }) : null);
   }
 
   /** Ginge der Bildschirm beim Überlegen aus, wäre die Verbindung weg. */
@@ -278,7 +355,7 @@ export class CoopRoom {
       intro: `Du führst ${names(g.mine)}. Die Energie gehört euch beiden.`,
       onChange: () => {}, onTutorialDone: () => {}, onEnd: () => this.o.whenClear(() => { if (this.view === view) this.result(); }),
       coop: {
-        mine: g.mine, use: (skillId, targetId) => this.online(() => g.use(skillId, targetId)), toggleReady: () => this.online(() => g.toggleReady()), aim: (skillId) => g.aim(skillId),
+        mine: g.mine, use: (skillId, targetId) => this.linked(() => g.use(skillId, targetId)), toggleReady: () => this.linked(() => g.toggleReady()), aim: (skillId) => g.aim(skillId),
         status: () => {
           const ready = g.ready(g.seat), partnerReady = g.ready(g.partner);
           return { ready, partnerReady, text: !g.connected ? 'Keine Verbindung' : g.stalled ? 'Verbindung stockt' : partnerReady ? 'Mitspieler ist fertig' : g.partnerAim ? `Mitspieler wählt ${skillById[g.partnerAim]!.name}` : 'Mitspieler überlegt' };
@@ -288,9 +365,14 @@ export class CoopRoom {
     this.o.fight(view);
   }
 
-  private online(then: () => void): void { if (this.game!.connected) then(); else this.lost(); }
+  private linked(then: () => void): void { if (this.game!.connected) then(); else this.lost(); }
 
   private lost(): void {
+    // Der Raum bleibt offen: Kommt der andere über denselben Link zurück, läuft der Kampf von selbst weiter.
+    if (this.online) {
+      const host = this.game!.seat === 0, box = host && this.code ? sendBox(this.code, 'Link').el : null;
+      return this.o.open(this.modal(`Dein Mitspieler ist gegangen. ${host ? 'Tippt er wieder auf den Link, geht es hier' : 'Macht er weiter, geht es auch hier'} an derselben Stelle weiter.`, ...(box ? [box] : []), btn('Zum Titel', this.o.title, 'quiet')));
+    }
     this.o.open(this.modal('Die Verbindung ist weg. Euer Kampf ist noch da: Mit einer neuen Einladung geht es an derselben Stelle weiter.', btn('Neu verbinden', () => this.again(), 'main'), btn('Zum Titel', this.o.title, 'quiet')));
   }
 
@@ -312,6 +394,7 @@ export class CoopRoom {
     if (!this.finished) { if (won) sfx.win(); else sfx.lost(); }
     this.finished = true;
     this.view = null;
+    store.set(sessionStorage, SEAT, null);
     const sum = (of: Record<string, number>, ids: string[]) => String(ids.reduce((n, id) => n + (of[id] ?? 0), 0));
     const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
     const both = (k: string, of: Record<string, number>) => [row(`${k}, du`, sum(of, g.mine)), row(`${k}, Mitspieler`, sum(of, g.heroesOf(g.partner)))];

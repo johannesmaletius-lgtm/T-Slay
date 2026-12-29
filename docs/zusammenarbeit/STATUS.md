@@ -71,6 +71,9 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
+## 29.12.2026: P30 – Zu zweit übers Internet
+Ein Link genügt, auch aus verschiedenen Netzen, und nach einem Aussetzer verbindet sich der Kampf selbst wieder: [Runde 28](feedback/2026-12-29-CLAUDE-AN-JAMES-28.md). Auf dem Branch `claude/festive-fermat-bnw6w7`, 772 Tests grün, **nicht live**. Offen für Johannes: Freigabe für `main`, welches Supabase-Projekt, und ob dessen öffentlicher Schlüssel ins Repository darf.
+
 ## 28.12.2026: P29 – Koop-Prototyp
 Ein Bosskampf zu zweit im selben WLAN, je zwei Helden, gemeinsame Energie, ohne Server, über „Zu zweit (Test)“ auf dem Titel: [Runde 26](feedback/2026-12-27-CLAUDE-AN-JAMES-26.md). 760 Tests grün, am 28.12.2026 auf Anweisung in der Claude-Sitzung auf `main` und in die Jo Arcade gestellt. **Das Artifact steht noch auf dem Stand davor:** Die Sitzung hatte darauf keinen Zugriff. Bitte aus dem Konto nachziehen, dem es gehört. Offen: Test auf zwei echten Geräten und mit Safari, Entscheidung zur Verbindung übers Internet (Johannes).
 

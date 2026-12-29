@@ -21,7 +21,7 @@ Danach die angezeigte Adresse im Browser öffnen. Der Spielstand liegt nur im ei
 | Pfeile links, rechts | Blick drehen, nur gegen den Boss in Sahr |
 | Esc | abbrechen |
 
-**Zu zweit (Test):** ein einzelner Kampf auf zwei Geräten im selben WLAN, über den Knopf auf dem Titel. Zum lokalen Ausprobieren `npm run dev -- --host` starten und die Netzwerkadresse auf beiden Geräten öffnen. Einzelheiten in [Runde 26](docs/zusammenarbeit/feedback/2026-12-27-CLAUDE-AN-JAMES-26.md).
+**Zu zweit (Test):** ein einzelner Kampf auf zwei Geräten, über den Knopf auf dem Titel. Übers Internet genügt ein Link. Dafür braucht der Build zwei Angaben aus der Umgebung oder aus `.env.local` (wird nicht eingecheckt): `VITE_KOOP_URL`, die Adresse des Supabase-Projekts, und `VITE_KOOP_KEY`, dessen öffentlicher Schlüssel (`sb_publishable_…`, nie ein geheimer). Ohne sie geht es nur im selben WLAN. Einzelheiten in [Runde 28](docs/zusammenarbeit/feedback/2026-12-29-CLAUDE-AN-JAMES-28.md), die Spielregeln in [Runde 26](docs/zusammenarbeit/feedback/2026-12-27-CLAUDE-AN-JAMES-26.md).
 
 ## Entwickeln
 | Befehl | Zweck |
