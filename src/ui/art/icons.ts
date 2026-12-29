@@ -7,6 +7,7 @@
  */
 
 import { p7Icons } from './p7-icons';
+import { p31Icons } from './p31-icons';
 import { skillById } from '../../content/heroes';
 import type { Effect } from '../../core/types';
 
@@ -42,6 +43,7 @@ const drawings: Record<string, string> = {
   flight: p('M2 12L27 19L32 39L37 19L62 12L53 32L38 44L32 57L26 44L11 32Z') + p('M25 14L32 3L39 14L32 25Z', ACC),
   cloak: p('M32 4L46 14L42 25L55 55H9L22 25L18 14ZM32 15L25 22L32 29L39 22Z') + l('M5 43H16M48 43H59', 4, ACC),
   ...p7Icons,
+  ...p31Icons,
   schutzfuge: p7Icons['rel_schutzfuge']!,
   tropfenfaenger: p7Icons['rel_tropfenfaenger']!,
   aetzschluessel: p7Icons['rel_aetzschluessel']!,

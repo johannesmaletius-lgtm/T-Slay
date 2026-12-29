@@ -58,7 +58,7 @@ export class App {
       const again = e.timeStamp - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30;
       if (again && this.shownAt >= last.t) { e.stopPropagation(); e.preventDefault(); } else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }, { capture: true });
-    this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.close, 3)); });
+    this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.meta.wins, this.close, 3)); });
     addEventListener('hashchange', () => void this.fromLink());
     if (this.fromLink()) return;
     const test = /^#szenario-(a[123])$/.exec(location.hash);
@@ -137,7 +137,7 @@ export class App {
       },
       onLearn: () => { sfx.select(); this.teach(null); },
       onCoop: () => { sfx.select(); this.playTogether(); },
-      onBook: () => this.open(S.bookScreen(null, this.close)),
+      onBook: () => this.open(S.bookScreen(null, this.meta.wins, this.close)),
       onSettings: () => this.open(S.settingsModal(this.meta, this.change, this.close)),
     });
     title.append(h('div.corner', this.contextHelp.button()));
@@ -188,7 +188,7 @@ export class App {
     const seed = Math.random().toString(36).slice(2, 8);
     // Segnungen kommen erst dazu, wenn jemand die Grundregeln kennt.
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-    this.run = R.newRun({ seed, id, difficulty, mode, team, contracts: this.meta.tutorialDone });
+    this.run = R.newRun({ seed, id, difficulty, mode, team, known: this.meta.wins, contracts: this.meta.tutorialDone });
     this.change({ runs: this.meta.runs + 1, team });
     saveRun(this.run);
     this.enterWorld(true);
@@ -263,14 +263,14 @@ export class App {
 
   private finish(): void {
     const r = this.run!;
-    const { meta, grade, hero } = settle(this.meta, r);
+    const { meta, grade, hero, find } = settle(this.meta, r);
     setScene(titleScene);
     if (r.screen === 'lost') sfx.lost(); else sfx.won();
     // Erst der Sieg samt Kennung, dann der Run: Bricht es dazwischen ab, zählt er trotzdem nur einmal.
     if (meta !== this.meta) this.change(meta);
     saveRun(null);
     this.run = null;
-    const end = () => this.show(S.endScreen(r, grade, hero, () => this.teach({ d: r.difficulty, mode: r.mode ?? 'kurz' }), this.title));
+    const end = () => this.show(S.endScreen(r, grade, hero, find, () => this.teach({ d: r.difficulty, mode: r.mode ?? 'kurz' }), this.title));
     const newcomer = () => (hero ? this.show(S.newcomerScreen(hero, () => { sfx.select(); end(); })) : end());
     if (r.screen === 'won') this.thanks(r.act, r.contract, newcomer); else end();
   }
@@ -337,7 +337,7 @@ export class App {
   private menu(): void {
     sfx.tap();
     this.open(S.settingsModal(this.meta, this.change, this.close, [
-      { label: 'Handbuch', run: () => this.open(S.bookScreen(this.run, this.close)) },
+      { label: 'Handbuch', run: () => this.open(S.bookScreen(this.run, this.meta.wins, this.close)) },
       ...(this.training || this.room ? [] : [{ label: 'Einführung', run: () => this.teach(null) }]),
       { label: 'Zum Titel', run: () => { if (location.hash) history.replaceState(null, '', location.pathname); this.title(); } },
     ]));

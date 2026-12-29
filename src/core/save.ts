@@ -1,7 +1,7 @@
 import { heroById, loadout, skillById, ownerOf } from '../content/heroes';
 import { altById } from '../content/alternatives';
 import { contractById } from '../content/contracts';
-import { BAG_SIZE, itemById } from '../content/items';
+import { itemById } from '../content/items';
 import { modById } from '../content/mods';
 import { questById } from '../content/quests';
 import { enemyById } from '../content/enemies';
@@ -11,7 +11,7 @@ import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
 import { GAUGE_MAX, BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP, resolveSkill } from './battle';
 import { isMaster } from '../content/masteries';
-import { SALVAGE_WORLD, SAVE_VERSION, isTeam, masterOptions, maxDifficulty, type RunMode, type RunState } from './run';
+import { SALVAGE_WORLD, SAVE_VERSION, bagSize, isTeam, masterOptions, maxDifficulty, type RunMode, type RunState } from './run';
 import type { Grade, MasterId } from './types';
 
 export function serializeRun(r: RunState): string {
@@ -35,8 +35,8 @@ const isOpt = (v: unknown, ok: (x: unknown) => boolean): boolean => v === undefi
 /** Je Platz höchstens eine gelernte Fähigkeit. */
 const isLearned = (v: unknown): boolean => list(v, known(altById)) && new Set((v as string[]).map((id) => altById[id]!.replaces)).size === v.length;
 const isMods = (v: unknown): boolean => dict(v, (x, k) => known(modById)(x) && Object.hasOwn(skillById, k));
-const isBag = (v: unknown): boolean => list(v, known(itemById)) && v.length <= BAG_SIZE;
-const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o['mods'], isMods) && isOpt(o['items'], isBag);
+const isBag = (o: Obj): boolean => list(o['items'], known(itemById)) && o['items'].length <= bagSize(o as unknown as RunState);
+const hasBuild = (o: Obj): boolean => isOpt(o['learned'], isLearned) && isOpt(o['mods'], isMods) && (o['items'] === undefined || (Array.isArray(o['relics']) && isBag(o)));
 const isCounter = (v: unknown): boolean => dict(v, (x) => typeof x === 'number');
 /** Ein Vermerk für die nächste Runde gehört immer einem Helden aus diesem Kampf. */
 const isFlags = (v: unknown, heroes: unknown, enemies: unknown): boolean => isCounter(v) && Object.entries(v as Record<string, number>).every(([k, n]) => {
@@ -121,7 +121,7 @@ function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;
   const team = r['team'], map = r['map'], maxHp = r['maxHp'], hp = r['hp'];
   if (!isTeam(team) || !isMap(map) || !isOpt(r['id'], (x) => typeof x === 'string' && x !== '')) return false;
-  if (!isOpt(r['wins'], (x) => int(x)) || !isOpt(r['salvaged'], (x) => int(x, 0, SALVAGE_WORLD))) return false;
+  if (!isOpt(r['wins'], (x) => int(x)) || !isOpt(r['known'], (x) => int(x)) || !isOpt(r['salvaged'], (x) => int(x, 0, SALVAGE_WORLD))) return false;
   if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
   if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;

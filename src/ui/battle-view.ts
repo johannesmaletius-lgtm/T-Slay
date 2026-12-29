@@ -54,6 +54,8 @@ interface UnitEls {
 }
 
 const KEYS = ['Q', 'W', 'E'];
+/** Warum ein Gegenstand gerade nichts bewirken würde. */
+const noUse: Record<string, string> = { item_rauchkapsel: 'Gerade greift niemand an', item_klarsalz: 'Niemand hat einen negativen Zustand' };
 /** So viele Brutlinge stehen höchstens einzeln da. Auf einem flachen Handy ist neben dem Boss nur für vier Platz. */
 const swarm = (): number => (window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? 4 : 8);
 
@@ -385,7 +387,7 @@ export class BattleView {
 
   private whyNoItem(i: number): string | null {
     if (this.s.itemRound === this.s.round) return reasonText.item;
-    return itemTargets(this.s, i).length ? null : 'Alle sind bei vollen LP';
+    return itemTargets(this.s, i).length ? null : noUse[this.s.items![i]!] ?? 'Alle sind bei vollen LP';
   }
 
   // ---------- Zielen: Fähigkeit oder Gegenstand ----------

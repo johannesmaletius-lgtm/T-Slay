@@ -2,7 +2,8 @@
 import { heroById, heroes, loadout, ownerOf, skillById, startTeam } from '../content/heroes';
 import { altById, alternatives } from '../content/alternatives';
 import { contracts } from '../content/contracts';
-import { BAG_SIZE, items as allItems } from '../content/items';
+import { BAG_SIZE, items } from '../content/items';
+import { findOpen } from '../content/unlocks';
 import { modById, mods as allMods } from '../content/mods';
 import { questById, quests, type QuestDef } from '../content/quests';
 import { upgrades as allUpgrades, upgradeById } from '../content/upgrades';
@@ -122,6 +123,8 @@ export interface RunState {
   /** Noch offene Zusagen eines Ereignisses. */
   pending: Outcome | null;
   seenEvents: string[];
+  /** Siege vor dem Aufbruch. Danach richtet sich, welche Funde es in diesem Run gibt. */
+  known?: number;
   /** Nur Expedition: gewonnene normale Kämpfe. Daran hängt, wann es Verbesserungen gibt. */
   wins?: number;
   stats: { battles: number; rounds: number; waterEarned: number; hpLost: number; energyByHero: Record<string, number>; usesBySkill: Record<string, number>; damageByHero: Record<string, number> };
@@ -174,7 +177,7 @@ export const unlockedBy = (r: RunState, unlocked: number): number | null => (r.s
 export const isTeam = (team: unknown, open: readonly string[] = heroes.map((h) => h.id)): team is string[] =>
   Array.isArray(team) && team.length === startTeam.length && new Set(team).size === team.length && team.every((id) => open.includes(id));
 
-export function newRun(opts: { seed: string; id?: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode }): RunState {
+export function newRun(opts: { seed: string; id?: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode; known?: number }): RunState {
   const team = [...(opts.team ?? startTeam)];
   if (!isTeam(team)) throw new Error(`Kein gültiges Team: ${team}`);
   const r: RunState = {
@@ -187,6 +190,7 @@ export function newRun(opts: { seed: string; id?: string; difficulty?: number; t
   for (const id of team) r.hp[id] = r.maxHp[id] = heroById[id]!.maxHp;
   if (opts.mode) r.mode = opts.mode;
   if (opts.id) r.id = opts.id;
+  if (opts.known) r.known = opts.known;
   drawMap(r);
   r.quest = { id: pick(r, questPool(r)).id, n: 0 };
   chooseBoss(r);
@@ -316,6 +320,7 @@ function fightDefs(r: RunState, ids: string[], tier: Tier): EnemyDef[] {
     let d = scaleEnemy(id, r.difficulty, push.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage, stepsOf(r));
     if (tier === 'boss' && r.act === 0 && r.mode === 'expedition' && r.difficulty >= firstBoss.grade) d = eachMove(d, (m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: Math.round(m.damage * firstBoss.damage) } : m));
     if (tier === 'elite' && isMaster(r, 7)) return { ...d, startBlock: (d.startBlock ?? 0) + masterSteps.block };
+    if (tier === 'boss' && r.relics.includes('jagdhorn')) d = { ...d, maxHp: Math.round(d.maxHp * 0.92) };
     return tier === 'boss' && isMaster(r, 10) ? eachMove(d, (m) => (m.kind === 'charge' ? { ...m, threshold: m.threshold + masterSteps.threshold } : m)) : d;
   });
 }
@@ -385,7 +390,7 @@ export function finishBattle(run: RunState): RunState {
   if (long && normal) r.wins = (r.wins ?? 0) + 1;
   r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons, ...(practiceSwap ? { practiceSwap: true } : {}), relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
   if (tier === 'elite') {
-    r.reward.item = pick(r, allItems.filter((x) => !r.items?.includes(x.id))).id;
+    r.reward.item = pick(r, openItems(r).filter((x) => !r.items?.includes(x.id))).id;
     if (r.contract === 'varr') r.reward.extra = 1;
   }
   if (advanceQuest(r, b, tier)) r.reward.mods = offerMods(r, 3, boons.flatMap((x) => x.kind === 'mod' ? [x.skillId] : x.kind === 'skill' ? [swapPreview(r, x.id)!.off] : []));
@@ -429,10 +434,23 @@ const canLighten = (r: RunState, skillId: string): boolean => {
   return def.cost > 0 && !def.effects.some((fx) => fx.type === 'reflectIntent');
 };
 
+/** Bringt diese Gravur der Technik etwas? */
+function modFits(r: RunState, skillId: string, mod: string): boolean {
+  const def = resolveSkill(skillId, r.upgrades)!, foe = def.target.includes('enemy'), hits = def.effects.some((fx) => fx.type === 'damage' && fx.to !== 'all-enemies');
+  switch (mod) {
+    case 'nachhall': return canEcho(r, skillId);
+    case 'leicht': return canLighten(r, skillId);
+    case 'zuender': return hits;
+    case 'riss': return foe && hits;
+    case 'kennung': return foe && !def.effects.some((fx) => fx.type === 'status');
+    default: return true;
+  }
+}
+
 /** `taken` liegt schon als Karte aus. */
 function offerMods(r: RunState, n: number, taken: string[] = []): Engraving[] {
   const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h)).filter((s) => !r.mods?.[s.id] && !taken.includes(s.id)));
-  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => (m.id !== 'nachhall' || canEcho(r, s.id)) && (m.id !== 'leicht' || canLighten(r, s.id)))).id }));
+  return open.slice(0, n).map((s) => ({ skillId: s.id, mod: pick(r, allMods.filter((m) => findOpen(m.id, r.known ?? 0) && modFits(r, s.id, m.id))).id }));
 }
 
 /** Was ein Tausch bewirkt: `off` liegt gerade im Platz, `on` kommt hinein. `back` heißt zurück zur Starttechnik. */
@@ -519,12 +537,14 @@ function offerBoons(r: RunState, count: number, skill = false, master = false): 
 
 /** Füllt in der Expedition leere Plätze, wenn kaum noch etwas zu verbessern ist. Eliten haben schon einen Gegenstand dabei. */
 function spareBoons(r: RunState, elite: boolean): Boon[] {
-  const item = !elite && !bagFull(r) ? [pick(r, allItems.filter((x) => !r.items?.includes(x.id)))] : [];
+  const item = !elite && !bagFull(r) ? [pick(r, openItems(r).filter((x) => !r.items?.includes(x.id)))] : [];
   return shuffle<Boon>(r, [...item.map((x): Boon => ({ kind: 'item', id: x.id })), ...offerMods(r, 1).map((m): Boon => ({ kind: 'mod', ...m })), { kind: 'water', amount: expeditionLoot.spareWater }]);
 }
 
+const openItems = (r: RunState) => items.filter((x) => findOpen(x.id, r.known ?? 0));
+
 function offerRelics(r: RunState, n: number): string[] {
-  return shuffle(r, allRelics.map((x) => x.id).filter((id) => !r.relics.includes(id))).slice(0, n);
+  return shuffle(r, allRelics.map((x) => x.id).filter((id) => !r.relics.includes(id) && findOpen(id, r.known ?? 0))).slice(0, n);
 }
 
 function applyBoon(r: RunState, b: Boon): void {
@@ -567,7 +587,7 @@ export const equipped = (r: RunState, skillId: string): boolean => r.team.some((
 export const canUpgrade = (r: RunState, upgradeId: string): boolean => { const { skillId } = upgradeById[upgradeId]!; return equipped(r, skillId) && !r.upgrades[skillId]; };
 /** Wirkt diese Gravur? */
 export const canEngrave = (r: RunState, m: Engraving): boolean =>
-  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && (m.mod !== 'nachhall' || canEcho(r, m.skillId)) && (m.mod !== 'leicht' || canLighten(r, m.skillId));
+  !!modById[m.mod] && equipped(r, m.skillId) && !r.mods?.[m.skillId] && modFits(r, m.skillId, m.mod);
 
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
@@ -585,7 +605,8 @@ export function takeBoon(run: RunState, i: number): RunState {
   return r;
 }
 
-export const bagFull = (r: RunState): boolean => (r.items?.length ?? 0) >= BAG_SIZE;
+export const bagSize = (r: Pick<RunState, 'relics'>): number => BAG_SIZE + (r.relics.includes('schlaufe') ? 1 : 0);
+export const bagFull = (r: RunState): boolean => (r.items?.length ?? 0) >= bagSize(r);
 
 /** Nimmt den Gegenstand aus der Beute. Bei vollem Beutel nur im Tausch gegen `replace`. */
 export function takeItem(run: RunState, replace?: number): RunState {
@@ -693,7 +714,7 @@ export function chooseContract(run: RunState, id: string | null): RunState {
 
 // ---------- Lager ----------
 
-export const restPercent = (r: RunState): number => (isMaster(r, 9) ? masterSteps.rest : r.difficulty >= 2 ? stepsOf(r).rest : REST) - (r.contract === 'ozai' ? 0.05 : 0);
+export const restPercent = (r: RunState): number => (isMaster(r, 9) ? masterSteps.rest : r.difficulty >= 2 ? stepsOf(r).rest : REST) - (r.contract === 'ozai' ? 0.05 : 0) + (r.relics.includes('feldverband') ? 0.1 : 0);
 
 /** Mit dem Kursbuch führt jede der beiden Lageraktionen zurück ans Feuer, bis beide genutzt sind. */
 const afterCamp = (r: RunState): Screen => (r.relics.includes('kursbuch') && r.restUsed.length < 2 ? 'rest' : 'map');
@@ -740,7 +761,7 @@ export function leaveRest(run: RunState): RunState {
 // ---------- Karawane ----------
 
 function stockShop(r: RunState): ShopItem[] {
-  const factor = (r.difficulty >= 4 ? stepsOf(r).price : 1) * (r.contract === 'collas' ? 1.1 : 1);
+  const factor = (r.difficulty >= 4 ? stepsOf(r).price : 1) * (r.contract === 'collas' ? 1.1 : 1) * (r.relics.includes('haendlerring') ? 0.85 : 1);
   const price = (n: number) => Math.round((n + randInt(r, 9) - 4) * factor);
   const items: ShopItem[] = offerRelics(r, 2).map((id) => ({ kind: 'relic', id, price: price(75), sold: false }));
   const masters = offerMasters(r, 1)[0] ?? [];
@@ -750,7 +771,7 @@ function stockShop(r: RunState): ShopItem[] {
     for (const b of masters) if (b.kind === 'master') items.push({ ...b, price: cost, sold: false });
   }
   for (const id of shuffle(r, learnable(r)).slice(0, 1)) items.push({ kind: 'skill', id, price: price(50), sold: false });
-  for (const x of shuffle(r, allItems).slice(0, 2)) items.push({ kind: 'item', id: x.id, price: price(x.price), sold: false });
+  for (const x of shuffle(r, openItems(r)).slice(0, 2)) items.push({ kind: 'item', id: x.id, price: price(x.price), sold: false });
   items.push({ kind: 'heal', amount: 10, price: price(30), sold: false });
   return items;
 }
@@ -778,8 +799,11 @@ export function sellItem(run: RunState, i: number): RunState {
   return r;
 }
 
+/** Die Dritte Schlaufe geht erst, wenn ohne sie noch alles in den Beutel passt. */
+export const canSell = (r: RunState, id: string): boolean => r.relics.includes(id) && (id !== 'schlaufe' || (r.items?.length ?? 0) <= BAG_SIZE);
+
 export function sellRelic(run: RunState, id: string): RunState {
-  if (run.screen !== 'shop' || !run.relics.includes(id)) return run;
+  if (run.screen !== 'shop' || !canSell(run, id)) return run;
   const r = structuredClone(run);
   r.relics = r.relics.filter((x) => x !== id);
   if (id === 'grauer_stern') raiseMax(r, -4);

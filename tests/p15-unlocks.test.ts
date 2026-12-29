@@ -24,14 +24,14 @@ describe('Mit jedem gewonnenen Run kommt jemand dazu', () => {
     for (const mode of ['kurz', 'expedition'] as const) for (const difficulty of [0, R.maxDifficulty[mode]]) expect(settle(fresh, { ...R.newRun({ seed: 's', id: 'x', mode, difficulty }), screen: 'won' }).hero).toBe('ilyan');
   });
   test('verloren oder noch unterwegs: nichts ändert sich', () => {
-    expect(settle(fresh, ended('lost'))).toEqual({ meta: fresh, grade: null, hero: null });
-    expect(settle(fresh, R.newRun({ seed: 'los', id: 'y' }))).toEqual({ meta: fresh, grade: null, hero: null });
+    expect(settle(fresh, ended('lost'))).toEqual({ meta: fresh, grade: null, hero: null, find: null });
+    expect(settle(fresh, R.newRun({ seed: 'los', id: 'y' }))).toEqual({ meta: fresh, grade: null, hero: null, find: null });
   });
   test('derselbe Sieg zählt nur einmal, auch nach dem Neuladen', () => {
     const won = ended('won'), once = settle(fresh, won).meta;
     expect(once).toEqual({ wins: 1, unlocked: 1, best: 0, lastWin: 'run-1' });
     const again = settle(once, loadRun(serializeRun(won))!);
-    expect(again).toEqual({ meta: once, grade: null, hero: null });
+    expect(again).toEqual({ meta: once, grade: null, hero: null, find: null });
   });
   test('wer schon früher gewonnen hat, bekommt die Helden sofort', () => {
     expect([0, 1, 3, 4, 90].map((n) => openHeroes(n).length)).toEqual([4, 5, 7, 8, 12]);

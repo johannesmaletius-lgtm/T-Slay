@@ -11,6 +11,7 @@ import { enemies, enemyById } from '../content/enemies';
 import { altById } from '../content/alternatives';
 import { contractById, contracts, thanksFrom, type ContractDef } from '../content/contracts';
 import { BAG_SIZE, itemById, items } from '../content/items';
+import { findOrder, findWin, lastUnlock, type Find } from '../content/unlocks';
 import { masterName } from '../content/masteries';
 import { modById, mods } from '../content/mods';
 import { questById } from '../content/quests';
@@ -441,7 +442,7 @@ function sellShelf(r: RunState, go: Go, here: { selling: boolean }): HTMLElement
     }, 'data-name': name }, h('i', { html: icon(id) }), label, h('b', `+${price}`));
     return b;
   };
-  const chips = [...(r.items ?? []).map((id, i) => chip(id, itemById[id]!.name, R.SELL_ITEM, () => R.sellItem(r, i))), ...r.relics.map((id) => chip(id, relicById[id]!.name, R.SELL_RELIC, () => R.sellRelic(r, id)))];
+  const chips = [...(r.items ?? []).map((id, i) => chip(id, itemById[id]!.name, R.SELL_ITEM, () => R.sellItem(r, i))), ...r.relics.filter((id) => R.canSell(r, id)).map((id) => chip(id, relicById[id]!.name, R.SELL_RELIC, () => R.sellRelic(r, id)))];
   if (!chips.length) return null;
   const box = h('details.sell-box', { open: here.selling, ontoggle: () => { here.selling = (box as HTMLDetailsElement).open; } }, h('summary', h('b', 'Verkaufen'), h('small', `${chips.length} Stück, zweimal tippen`)), h('div.sells', ...chips));
   return box;
@@ -476,7 +477,11 @@ export function newcomerScreen(id: string, done: () => void): HTMLElement {
   return el;
 }
 
-export function endScreen(r: RunState, unlocked: number | null, hero: string | null, again: () => void, home: () => void): HTMLElement {
+const found = (f: Find) => (f.kind === 'relic' ? relicById : f.kind === 'mod' ? modById : itemById)[f.id]!;
+const foundText = (f: Find): string => found(f).text;
+const foundName = (f: Find): string => `${{ relic: 'Fundstück', mod: 'Gravur', item: 'Gegenstand' }[f.kind]} ${found(f).name}`;
+
+export function endScreen(r: RunState, unlocked: number | null, hero: string | null, find: Find | null, again: () => void, home: () => void): HTMLElement {
   const won = r.screen === 'won', st = r.stats;
   const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
   const recap = runRecap(r);
@@ -484,8 +489,9 @@ export function endScreen(r: RunState, unlocked: number | null, hero: string | n
   return h('section.end-screen', { class: won ? 'won' : 'lost' },
     h('h1.huge', won ? 'Befreit' : 'Niederlage'),
     h('p.story', won ? tell(worlds[2]!.outro, r.team) : defeatStory[r.act]!),
-    hero || unlocked ? h('div.end-unlocks',
+    hero || unlocked || find ? h('div.end-unlocks',
       hero ? h('p.rule', `${heroById[hero]!.displayName} ist frei und steht vor dem nächsten Aufbruch zur Wahl.`) : null,
+      find ? h('p.rule.find', h('i', { html: icon((find.kind === 'mod' ? 'mod_' : '') + find.id), 'aria-hidden': true }), h('span', `${foundName(find)} ist jetzt zu finden: ${foundText(find)}`)) : null,
       unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null) : null,
     h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Meisterungen', String(Object.keys(r.upgrades).filter((id) => R.isMastered(r, id)).length)), row('Fundstücke', String(r.relics.length))),
     h('section.run-recap', { 'aria-labelledby': 'recap-title' },
@@ -510,7 +516,7 @@ function about(d: (typeof enemies)[number]): HTMLElement[] {
   return b ? [h('p', b.line), h('ol.pattern', ...b.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...b.traits.map((t) => h('p.trait', h('b', t.name), ` ${t.text}`))] : [];
 }
 
-export function bookScreen(r: RunState | null, close: () => void, start = 0): HTMLElement {
+export function bookScreen(r: RunState | null, wins: number, close: () => void, start = 0): HTMLElement {
   const tabs: [string, () => HTMLElement][] = [
     ['Regeln', () => h('div.rules',
       h('p', h('b', 'Vier Energie, ein Team. '), 'Jede Runde habt ihr vier Energie zusammen. Wer handelt und in welcher Reihenfolge, ist frei. Jede Fähigkeit geht normalerweise einmal pro Runde. Nachhall ist eine Ausnahme.'),
@@ -522,11 +528,11 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 15 % seiner maximalen LP zurück (aufgerundet).'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere vom selben Platz. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
       h('p', h('b', 'Meisterungen '), 'sind die zweite Stufe einer schon verbesserten Fähigkeit. Es gibt sie ab der zweiten Welt bei Eliten, beim Boss und auf dem Markt. Zwei liegen aus, eine davon nehmt ihr, und jede Fähigkeit lässt sich nur einmal meistern.'),
-      h('p', h('b', 'Neue Helden '), `kommen mit jedem ganz gewonnenen Run dazu, in dieser Reihenfolge: ${unlockOrder.map((id) => heroById[id]!.displayName).join(', ')}. Vor dem Aufbruch wählt ihr vier und stellt sie auf.`),
+      h('p', h('b', 'Neue Helden '), `kommen mit jedem ganz gewonnenen Run dazu, in dieser Reihenfolge: ${unlockOrder.map((id) => heroById[id]!.displayName).join(', ')}. Vor dem Aufbruch wählt ihr vier und stellt sie auf. Danach öffnet jeder Sieg bis zum ${lastUnlock}. einen neuen Fund.`),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),
-      h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
+      h('p', h('b', 'Beutel '), `fasst ${r ? R.bagSize(r) : BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Segnungen '), 'geben euch vier Hüter. Vor jeder Welt bieten zwei von ihnen eine an. Sie gilt diese Welt lang, ist freiwillig und hat immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),
       h('dl.glossary', ...glossary().map(([id, s]) => h('div', h('dt', { html: icon(id) }, s.name), h('dd', statusText(id, r?.relics ?? []))))),
@@ -539,10 +545,15 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
     ['Gegner', () => h('div', h('p.small', 'Grundwerte. Härtegrad und Expedition kommen im Kampf dazu.'), h('div.roster.foes', ...[...enemies].sort((a, b) => Object.keys(factions).indexOf(factionId(a.id) ?? 'wildnis') - Object.keys(factions).indexOf(factionId(b.id) ?? 'wildnis')).map((e) => h('article', figureEl(e.id), h('div', h('h2', e.name), factionBadge(e.id, true), h('p.sub', `${enemyById[e.id]!.maxHp} LP${e.tier === 'elite' ? ' · Elite' : e.tier === 'boss' ? ' · Boss' : ''}`), ...about(e))))))],
     ['Fundstücke', () => {
       const own = r?.relics ?? [];
-      const list = (items: typeof relics) => h('dl.finds', ...items.map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text)))));
       const rest = relics.filter((x) => !own.includes(x.id));
-      const plain = (l: { id: string; name: string; text: string }[], sign = '') => h('dl.finds', ...l.map((x) => h('div', h('dt', { html: icon(sign + x.id) }), h('dd', h('b', x.name), h('span', x.text)))));
-      return h('div', ...(own.length ? [h('h2', 'Eure Fundstücke'), list(own.map((id) => relicById[id]!)), h('h2', 'Noch zu finden')] : []), h('div', { class: own.length ? 'dim' : '' }, list(rest)), h('h2', 'Beutel'), plain(items), h('h2', 'Gravuren'), plain(mods, 'mod_'), h('h2', 'Segnungen'), h('dl.finds.guides', ...contracts.map((c) => h('div', h('dt', guideEl(c.guide, 'guide-face')), h('dd', h('b', `${c.name}, ${c.title}`), bargain(c, blessingPrice(c, r)))))));
+      // Was noch zu ist, steht hinten und sagt, mit welchem Sieg es kommt.
+      const plain = (l: { id: string; name: string; text: string }[], sign = '') => h('dl.finds', ...[...l].sort((a, b) => Math.max(0, findWin(a.id) - wins) - Math.max(0, findWin(b.id) - wins)).map((x) => {
+        const win = findWin(x.id), shut = win > wins;
+        return h('div', { class: shut ? 'shut' : '' }, h('dt', { html: icon(shut ? 'lock' : sign + x.id) }), h('dd', h('b', x.name), h('span', x.text), shut ? h('small', `Öffnet sich mit Sieg ${win}`) : null));
+      }));
+      const missing = findOrder.filter((x) => findWin(x.id) > wins).length;
+      return h('div', missing ? h('p.small', `${wins} ${wins === 1 ? 'Sieg' : 'Siege'} bisher, noch ${missing} Funde verschlossen. Bis Sieg ${lastUnlock} bringt jeder gewonnene Run etwas Neues, erst Helden, dann Funde.`) : null,
+        ...(own.length ? [h('h2', 'Eure Fundstücke'), h('dl.finds', ...own.map((id) => relicById[id]!).map((x) => h('div', h('dt', { html: icon(x.id) }), h('dd', h('b', x.name), h('span', x.text))))), h('h2', 'Noch zu finden')] : []), h('div', { class: own.length ? 'dim' : '' }, plain(rest)), h('h2', 'Beutel'), plain(items), h('h2', 'Gravuren'), plain(mods, 'mod_'), h('h2', 'Segnungen'), h('dl.finds.guides', ...contracts.map((c) => h('div', h('dt', guideEl(c.guide, 'guide-face')), h('dd', h('b', `${c.name}, ${c.title}`), bargain(c, blessingPrice(c, r)))))));
     }],
   ];
   const body = h('div.book-body');

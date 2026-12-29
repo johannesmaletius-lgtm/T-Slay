@@ -9,6 +9,8 @@ import type { Move } from '../src/core/types';
 // Stellschrauben für Versuche: DMG=1.3,1.4,1.5 HP=1,1,0.9 npm run sim
 const knob = (name: string) => (process.env[name] ?? '1,1,1').split(',').map(Number);
 const DMG = knob('DMG'), HP = knob('HP');
+/** Siege vor dem Aufbruch, davon hängen die offenen Funde ab: KNOWN=20 npm run sim */
+const KNOWN = Number(process.env['KNOWN'] ?? 0);
 worlds.forEach((w, i) => {
   for (const id of new Set([...Object.values(w.encounters), w.expedition.mid, w.expedition.late].flat(2))) {
     const e = enemyById[id]!;

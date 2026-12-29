@@ -35,14 +35,14 @@ describe('Texte stimmen mit den Regeln überein', () => {
     }
   });
   test('Nahara sagt, dass Bosse gleich bleiben', () => expect(contractById['drakaren']!.price).toContain('Bosse unverändert'));
-  test('jeder Gegenstand sagt, für wen er gilt', () => expect(items.map((x) => /Held|Runde/.test(x.text))).toEqual([true, true, true]));
+  test('jeder Gegenstand sagt, für wen er gilt', () => expect(items.filter((x) => !/Held|Runde|Gegner|Team/.test(x.text))).toEqual([]));
   test('Nachhall sagt, dass der zweite Einsatz wieder Energie kostet', () => expect(mods.find((m) => m.id === 'nachhall')!.text).toMatch(/zweite Einsatz kostet/));
 });
 
 describe('Symbole und Namen', () => {
   test('jede Gravur und die Schleuse haben ein eigenes Zeichen', () => {
     const all = [...mods.map((m) => `mod_${m.id}`), 'sluice', 'modifier'].map((id) => icon(id));
-    expect(new Set(all).size).toBe(5);
+    expect(new Set(all).size).toBe(mods.length + 2);
     for (const x of all) { expect(x).not.toEqual(icon('unknown')); expect(x).toContain('var(--acc, currentColor)'); }
   });
   test('Bosse haben auf der Karte einen Namen', () => {
