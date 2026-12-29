@@ -9,7 +9,8 @@ Titel → „Zu zweit (Test)“ → „Mitspieler einladen“ → Link schicken.
 - **Neu geladen:** Unter „Zu zweit“ steht „Kampf fortsetzen“ oder „Zurück in den Kampf“. Der andere muss nichts tun, der Link bleibt derselbe. Weg ist der Kampf nur, wenn der Gastgeber das Fenster schließt.
 - **Gegangen:** Der andere wird gleich benachrichtigt. Über denselben Link geht es an derselben Stelle weiter.
 - **Dritter mit dem Link:** wird abgewiesen, solange beide da sind. Öffnet der Gast den Link zweimal, gilt das neuere Fenster.
-- **Selbes WLAN:** Der bisherige Weg bleibt als Ausweg, wenn der Dienst nicht erreichbar ist, und im Artifact, wo fremde Verbindungen gesperrt sind.
+- **Selbes WLAN:** Der bisherige Weg bleibt als Ausweg, wenn der Dienst nicht erreichbar ist.
+- **Artifact:** Zu zweit geht dort nach den Regeln von claude.ai gar nicht, weder über den Dienst noch direkt (WebSocket und WebRTC sind gesperrt). Gespielt wird zu zweit auf der Arcade-Seite.
 
 ## Technik
 - `src/core/relay.ts`: Der Dienst reicht nur weiter und merkt sich nichts. Der Raum zählt deshalb die Nachrichten, bestätigt sie und schickt Fehlendes nach. `core/coop.ts` ist unverändert.
