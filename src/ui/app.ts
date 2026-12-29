@@ -70,7 +70,7 @@ export class App {
 
   private applySettings(): void {
     setIllustrated(this.meta.illustrated);
-    setSound(this.meta.sound, this.meta.music);
+    setSound(this.meta.sound, this.meta.volume);
     this.back.setMotion(this.meta.motion);
     this.root.classList.toggle('still', !this.meta.motion);
     this.root.classList.toggle('compact-battle', this.meta.combatDetails !== true);

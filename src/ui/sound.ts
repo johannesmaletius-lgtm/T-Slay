@@ -5,6 +5,7 @@
  */
 import manifest from '../content/audio-manifest.json';
 import { titleScene, type Scene, type World } from './sound-scenes';
+import type { Volume } from './meta';
 import { connectSynth, synth } from './synth';
 
 /** `start` und `end` rahmen die Schleife in Sekunden. Davor und dahinter läuft sie kurz weiter, so schadet kein Versatz des Decoders. */
@@ -14,14 +15,18 @@ const loops = manifest.loops as Record<string, Loop>;
 const takes = manifest.sfx as Record<string, number[]>;
 
 type Channel = 'music' | 'ambience';
-const LEVEL: Record<Channel, number> = { music: 0.5, ambience: 0.4 };
+/** Die Mischung bei vollen Reglern. */
+const LEVEL: Record<Channel | 'effects', number> = { music: 0.5, ambience: 0.4, effects: 0.8 };
+/** Das Ohr hört Lautstärke nicht linear. Im Quadrat klingt der halbe Regler auch etwa halb so laut. */
+export const loudness = (percent: number): number => (percent / 100) ** 2;
 const FADE = 1.8;
 
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let hits: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
 let enabled = true;
-let musicOn = true;
+let volume: Volume = { master: 100, music: 100, effects: 100, ambience: 100 };
 let scene: Scene = titleScene;
 /** Bis dahin gehört die Bühne einem einmaligen Stück, etwa dem Sieg am Ende. */
 let sting: { stop(): void } | null = null;
@@ -40,11 +45,13 @@ function context(): AudioContext | null {
       const limit = ctx.createDynamicsCompressor();
       limit.threshold.value = -8;
       limit.ratio.value = 8;
-      limit.connect(ctx.destination);
-      const group = (level: number) => { const g = ctx!.createGain(); g.gain.value = level; g.connect(limit); return g; };
-      hits = group(0.8);
-      bus.music = group(musicOn ? LEVEL.music : 0);
-      bus.ambience = group(LEVEL.ambience);
+      master = ctx.createGain();
+      master.gain.value = loudness(volume.master);
+      limit.connect(master).connect(ctx.destination);
+      const group = (name: Channel | 'effects') => { const g = ctx!.createGain(); g.gain.value = LEVEL[name] * loudness(volume[name]); g.connect(limit); return g; };
+      hits = group('effects');
+      bus.music = group('music');
+      bus.ambience = group('ambience');
       connectSynth(ctx, hits);
       warm('tap', 'select', 'deny', 'gain');
       apply();
@@ -139,8 +146,8 @@ function change(channel: Channel, id: string | null): void {
 
 function apply(): void {
   if (!ctx || !enabled) return;
-  change('music', musicOn && !sting ? scene.music : null);
-  change('ambience', scene.ambience);
+  change('music', volume.music > 0 && !sting ? scene.music : null);
+  change('ambience', volume.ambience > 0 ? scene.ambience : null);
 }
 
 export function setScene(next: Scene): void {
@@ -153,7 +160,7 @@ export function setScene(next: Scene): void {
 /** Ein einmaliges Stück am Ende eines Runs. Danach beginnt, was zur Szene gehört. */
 function finale(id: 'won' | 'lost', fallback: () => void): void {
   if (!context()) return;
-  if (!musicOn) return fallback();
+  if (volume.music === 0) return fallback();
   const c = ctx!;
   let src: AudioBufferSourceNode | null = null, over = false;
   const gain = c.createGain();
@@ -251,14 +258,17 @@ export const sfx = {
   lost: () => finale('lost', synth.lose),
 };
 
-// ---------- Schalter ----------
+// ---------- Schalter und Regler ----------
 
-export function setSound(on: boolean, music = true): void {
+export function setSound(on: boolean, next: Volume): void {
   const back = on && !enabled;
   enabled = on;
-  musicOn = music;
+  volume = next;
   if (!ctx) return;
-  bus.music!.gain.setTargetAtTime(music ? LEVEL.music : 0, ctx.currentTime, 0.1);
+  const set = (g: GainNode, level: number) => g.gain.setTargetAtTime(level, ctx!.currentTime, 0.05);
+  set(master!, loudness(volume.master));
+  set(hits!, LEVEL.effects * loudness(volume.effects));
+  for (const c of ['music', 'ambience'] as const) set(bus[c]!, LEVEL[c] * loudness(volume[c]));
   if (!on) void ctx.suspend();
   else { if (back) wake(); apply(); }
 }

@@ -30,7 +30,7 @@ import { sfx } from './sound';
 import { openSwapComparison, swapComparison, swapHelp, swapLoss, swapMini } from './skill-compare';
 import { firstShelf, shelfOf, shelves, type ShelfId } from './shelves';
 import { blessingPrice, bookEntry, describeSkill, glossary, moveText, moveValue, nodeText, outcomeText, pushText, skillChanges, skillMeta, statusText, tell } from './text';
-import type { Meta } from './meta';
+import type { Meta, Volume } from './meta';
 import { runRecap } from './run-recap';
 import { defeatStory } from '../content/story';
 
@@ -531,13 +531,27 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
 // ---------- Einstellungen und Pause ----------
 
 export function settingsModal(meta: Meta, change: (m: Partial<Meta>) => void, close: () => void, extra: { label: string; run(): void }[] = []): HTMLElement {
-  const sw = (key: 'sound' | 'music' | 'fast' | 'motion' | 'illustrated' | 'combatDetails', name: string, text: string) => {
-    const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key] === true, onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
+  const sw = (key: 'sound' | 'fast' | 'motion' | 'illustrated' | 'combatDetails', name: string, text: string) => {
+    const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': meta[key] === true, onclick: () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); change({ [key]: on }); if (key === 'sound') mute(!on); sfx.tap(); } }, h('span', h('b', name), h('small', text)), h('i'));
     return b;
   };
+  const volume = { ...meta.volume };
+  const slider = (key: keyof Volume, name: string) => {
+    const value = h('output', `${volume[key]} %`);
+    const input = h('input', { type: 'range', min: 0, max: 100, step: 5, value: volume[key], 'aria-label': `Lautstärke ${name}`, 'aria-valuetext': `${volume[key]} Prozent` }) as HTMLInputElement;
+    const paint = () => { input.style.setProperty('--at', `${volume[key]}%`); value.textContent = `${volume[key]} %`; input.setAttribute('aria-valuetext', `${volume[key]} Prozent`); };
+    input.addEventListener('input', () => { volume[key] = Number(input.value); paint(); change({ volume: { ...volume } }); });
+    // Musik und Umgebung hört man beim Ziehen, Geräusche brauchen beim Loslassen eine Probe.
+    input.addEventListener('change', () => { if (key === 'master' || key === 'effects') sfx.select(); });
+    paint();
+    return h('label.volume', h('span', name), input, value);
+  };
+  const mixer = h('fieldset.mixer', { 'aria-label': 'Lautstärke' }, slider('master', 'Gesamt'), slider('music', 'Musik'), slider('effects', 'Geräusche'), slider('ambience', 'Umgebung')) as HTMLFieldSetElement;
+  const mute = (off: boolean) => { mixer.disabled = off; };
+  mute(!meta.sound);
   return h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Einstellungen', onclick: (e: Event) => { if (e.target === e.currentTarget) close(); } },
     h('div.sheet', h('header', h('h2', extra.length ? 'Pause' : 'Einstellungen'), h('button.x', { type: 'button', 'aria-label': 'Schließen', html: icon('close'), onclick: close })),
-      sw('sound', 'Ton', 'Geräusche, Umgebung und Musik'), sw('music', 'Musik', 'Eigene Musik für jede Welt und jeden Boss'), sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'), sw('combatDetails', 'Ausführliche Kampfdetails', 'Aus: ruhige Ansicht. Das Fragezeichen erklärt weiterhin alles.'),
+      sw('sound', 'Ton', 'Aus: alles stumm'), mixer, sw('fast', 'Schnelle Kämpfe', 'Animationen laufen doppelt so schnell'), sw('motion', 'Bewegung', 'Hintergrund und Treffer bewegen sich'), sw('illustrated', 'Illustrierte Figuren', 'Aus: Figuren als Scherenschnitt'), sw('combatDetails', 'Ausführliche Kampfdetails', 'Aus: ruhige Ansicht. Das Fragezeichen erklärt weiterhin alles.'),
       h('div.actions', ...extra.map((x) => btn(x.label, x.run, 'quiet'))),
       h('p.tiny', 'Musik und Klänge: Eleven Music und ElevenLabs')));
 }
