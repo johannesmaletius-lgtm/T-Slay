@@ -1,4 +1,4 @@
-/** Zeichen der Funde aus P31. Platzhalter von Claude im Stil der übrigen, James darf jedes ersetzen. */
+/** Zeichen der Funde aus P32. Platzhalter von Claude im Stil der übrigen, James darf jedes ersetzen. */
 const A = 'var(--acc, currentColor)';
 const p = (d: string, fill = 'currentColor') => `<path fill="${fill}" fill-rule="evenodd" d="${d}"/>`;
 const l = (d: string, w: number, stroke = 'currentColor') => `<path fill="none" stroke="${stroke}" stroke-width="${w}" d="${d}"/>`;
@@ -6,7 +6,7 @@ const o = (x: number, y: number, r: number, fill = 'currentColor') => `<circle c
 const drop = (x: number, y: number, k: number, fill = 'currentColor') => p(`M${x} ${y}c${4 * k} ${6 * k} ${8 * k} ${10 * k} ${8 * k} ${15 * k}a${8 * k} ${8 * k} 0 0 1 ${-16 * k} 0c0 ${-5 * k} ${4 * k} ${-9 * k} ${8 * k} ${-15 * k}Z`, fill);
 const shield = (x: number, y: number, k: number, fill = 'currentColor') => p(`M${x} ${y}l${11 * k} ${4 * k}v${9 * k}c0 ${7 * k} ${-5 * k} ${12 * k} ${-11 * k} ${15 * k}c${-6 * k} ${-3 * k} ${-11 * k} ${-8 * k} ${-11 * k} ${-15 * k}v${-9 * k}Z`, fill);
 
-export const p31Icons: Record<string, string> = {
+export const p32Icons: Record<string, string> = {
   // Fundstücke
   zielfaden: l('M22 22m-16 0a16 16 0 1 0 32 0a16 16 0 1 0 -32 0', 6) + o(22, 22, 5, A) + l('M27 27C40 32 28 46 42 48', 4, A) + shield(49, 34, 1),
   blendglas: p('M4 32C12 17 22 10 32 10S52 17 60 32C52 47 42 54 32 54S12 47 4 32ZM32 18A14 14 0 1 0 32 46A14 14 0 1 0 32 18Z') + p('M32 22L36 28L42 32L36 36L32 42L28 36L22 32L28 28Z', A),

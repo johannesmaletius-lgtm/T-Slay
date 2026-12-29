@@ -2,6 +2,7 @@ import { BURST, COMMAND, CORE_BLOCK, CRACK_BONUS, GAUGE_MAX, WAVE_HEROES, wounds
   HYPNOSIS, LOST, STAND, TRAIL, NEXT_BLOCK, CORRODE, RENEW, RALLY, SEED_HEAL, cloneSource, alive, bonusOf, chargedDamage, endRound, facedDamage, forecast, has, itemTargets, legalTargets, openSluice, previewAction, previewItem, reasonText, setFacing, shiftIsFire, skillInfo, skillsOf, sluiceInfo, stormIn, unitById, useItem, useSkill, validateAction,
   type Forecast, type Preview, type UseResult,
 } from '../core/battle';
+import type { Act } from '../core/coop';
 import type { BattleEvent, BattleState, EnemyUnit, HeroUnit, Intent, Flank, SkillDef } from '../core/types';
 import { ownerOf, skillById } from '../content/heroes';
 import { itemById } from '../content/items';
@@ -21,7 +22,7 @@ import { bonusNote, bookEntry, describeSkill, facedSentence, flankText, hasPartn
 export interface CoopSeat {
   /** Die Helden dieses Geräts. */
   mine: string[];
-  use(skillId: string, targetId?: string): void;
+  use(act: Act): void;
   toggleReady(): void;
   aim(skillId: string | null): void;
   status(): { ready: boolean; partnerReady: boolean; text: string };
@@ -175,7 +176,7 @@ export class BattleView {
     this.skip = false;
     this.o.onChange(state);
     // Der andere kann inzwischen die Energie oder das Ziel genommen haben.
-    if (this.skill && this.whyNot(this.skill)) this.drop();
+    if ((this.skill && this.whyNot(this.skill)) || (this.item !== null && this.whyNoItem(this.item))) this.drop();
     this.sync();
     this.trail = Promise.all([this.trail, this.play(events, true)]).then(() => {});
   }
@@ -467,6 +468,7 @@ export class BattleView {
   private turn(to: Flank): void {
     if (this.busy) return void this.queue.push(() => this.turn(to));
     const r = setFacing(this.s, to);
+    if (this.o.coop && r.ok && r.state !== this.s) { sfx.tap(); return this.o.coop.use({ k: 'face', to }); }
     if (!r.ok) { sfx.deny(); this.say('Der Blick folgt eurer letzten gezielten Aktion'); return; }
     if (r.state === this.s) return;
     sfx.tap();
@@ -483,6 +485,7 @@ export class BattleView {
     if (!r.ok) { sfx.deny(); this.say(reasonText[r.reason!]); return; }
     this.drop();
     this.inspect = null;
+    if (this.o.coop) return this.o.coop.use({ k: 'sluice' });
     void this.commit(r.state, r.events);
   }
 
@@ -517,10 +520,11 @@ export class BattleView {
 
   private async act(targetId?: string): Promise<void> {
     if (this.busy) return;
-    if (this.o.coop && this.skill) {
-      const skill = this.skill, before = this.s;
+    if (this.o.coop) {
+      const aim = targetId !== undefined ? { targetId } : {}, act: Act = this.skill ? { k: 'skill', skillId: this.skill, ...aim } : { k: 'item', index: this.item!, ...aim }, before = this.s;
+      if (act.k === 'item') this.bag = false;
       this.drop();
-      this.o.coop.use(skill, targetId);
+      this.o.coop.use(act);
       // Gab es keinen neuen Stand, ist die Auswahl trotzdem weg.
       if (this.s === before && !this.inbox.length) this.sync();
       return;

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { CoopGame, checksum, type CoopEvents, type Seat } from '../src/core/coop';
+import { CoopGame, checksum, type CoopEvents, type Seat, type Trip } from '../src/core/coop';
+import { delivered, duel } from './coop-helpers';
 import { RelayRoom, TIMES, parsePacket, type Packet } from '../src/core/relay';
 import type { Action } from '../src/core/types';
 import { newRoom, roomOf } from '../src/ui/online';
@@ -13,7 +14,7 @@ function service(lose: () => boolean = () => false) {
   const all: Packet[] = [];
   const open = (seat: Seat, who: string, game?: CoopGame) => {
     const i = windows.length, log: string[] = [];
-    const room = new RelayRoom(seat, `f${ids++}`, who, (p) => { all.push(p); air.push({ from: i, text: JSON.stringify(p) }); }, { joined: (link) => { log.push('joined'); game?.attach(link); }, full: () => log.push('full'), moved: () => log.push('moved') }, () => t);
+    const room = new RelayRoom(seat, `f${ids++}`, who, (p) => { all.push(p); air.push({ from: i, text: delivered(p) }); }, { joined: (link) => { log.push('joined'); game?.attach(link); }, full: () => log.push('full'), moved: () => log.push('moved') }, () => t);
     const w = { room, up: false, log, line: (up: boolean) => { w.up = up; room.line(up); } };
     windows.push(w);
     w.line(true);
@@ -30,10 +31,10 @@ function game(setup?: ConstructorParameters<typeof CoopGame>[1]) {
   return { g: new CoopGame(on, setup), log };
 }
 
-const setup = (seed = 7) => ({ seed, guest: ['veyr', 'sera'] });
-const own = (g: CoopGame) => actions(g.state).filter((m): m is Action => 'skillId' in m && g.mine.includes(m.actorId));
-const act = (g: CoopGame) => { const m = own(g)[0]!; g.use(m.skillId, m.targetId); };
-const same = (x: CoopGame, y: CoopGame) => expect(checksum(x.state)).toBe(checksum(y.state));
+const setup = (seed = 7) => duel(seed, ['veyr', 'sera']);
+const own = (g: CoopGame) => actions(g.state!).filter((m): m is Action => 'skillId' in m && g.mine.includes(m.actorId));
+const act = (g: CoopGame) => { const m = own(g)[0]!; g.use({ k: 'skill', skillId: m.skillId, ...(m.targetId !== undefined && { targetId: m.targetId }) }); };
+const same = (x: CoopGame, y: CoopGame) => expect(checksum(x.state!)).toBe(checksum(y.state!));
 
 function pair(lose?: () => boolean) {
   const s = service(lose), a = game(setup()), b = game();
@@ -66,13 +67,13 @@ describe('Raum über den Vermittlungsdienst', () => {
       s.open(0, 'anna', a.g); s.open(1, 'ben', b.g);
       s.wait(60_000);
       expect(b.log[0]).toBe('start');
-      for (let i = 0; a.g.state.phase === 'player' && i < 2000; i++) {
+      for (let i = 0; a.g.state!.phase === 'player' && i < 2000; i++) {
         const { g } = rnd() < 0.5 ? a : b, list = own(g);
-        if (list.length && rnd() < 0.85) { const m = list[Math.floor(rnd() * list.length)]!; g.use(m.skillId, m.targetId); } else if (!g.ready(g.seat)) g.toggleReady();
+        if (list.length && rnd() < 0.85) { const m = list[Math.floor(rnd() * list.length)]!; g.use({ k: 'skill', skillId: m.skillId, ...(m.targetId !== undefined && { targetId: m.targetId }) }); } else if (!g.ready(g.seat)) g.toggleReady();
         s.wait(500);
       }
       s.wait(60_000);
-      expect(a.g.state.phase).not.toBe('player');
+      expect(a.g.state!.phase).not.toBe('player');
       same(a.g, b.g);
       expect([...a.log, ...b.log]).not.toContain('broken');
       expect([...a.log, ...b.log]).not.toContain('lost');
@@ -89,7 +90,7 @@ describe('Raum über den Vermittlungsdienst', () => {
     guest.line(true);
     s.wait(3000);
     same(a.g, b.g);
-    expect(a.g.save().log.length).toBeGreaterThan(0);
+    expect((a.g.save() as Trip).log.length).toBeGreaterThan(0);
     expect(a.g.stalled || b.g.stalled).toBe(false);
     expect([host.log, guest.log]).toEqual([['joined'], ['joined']]);
   });
@@ -120,7 +121,7 @@ describe('Raum über den Vermittlungsdienst', () => {
       s.wait(polite ? 3000 : TIMES.silent + 6000);
       expect(b.log).toEqual(['start', 'start']);
       act(b.g); s.wait(1000);
-      expect(back.save().log.length).toBe(2);
+      expect((back.save() as Trip).log.length).toBe(2);
       same(back, b.g);
     }
   });

@@ -31,6 +31,14 @@ export const expeditionFoes: { foe: Push; boss: Push }[] = [
   { foe: { hp: 1.13, damage: 5 }, boss: { hp: 1.1, damage: 3 } },
   { foe: { hp: 1.24, damage: 7 }, boss: { hp: 1.15, damage: 6 } },
 ];
+/**
+ * Zuschlag auf alle Gegner, wenn ein Run zu zweit gespielt wird, je Welt. Kommt zu Expedition und Härtegrad dazu.
+ * Der kurze Weg ist allein viel leichter, deshalb ist der Zuschlag dort größer.
+ */
+export const coopFoes: Record<RunMode, Push[]> = {
+  kurz: [{ hp: 1.25, damage: 2 }, { hp: 1.25, damage: 3 }, { hp: 1.25, damage: 3 }],
+  expedition: [{ hp: 1.15, damage: 2 }, { hp: 1.1, damage: 1 }, { hp: 1.08, damage: 1 }],
+};
 /** Beute in der Expedition. Sie hat fast doppelt so viele Kämpfe, deshalb ist jeder einzelne sparsamer. */
 export const expeditionLoot = {
   /** Nur jeder wievielte normale Kampf bringt eine Verbesserung? */
@@ -86,6 +94,8 @@ export interface RunState {
   seed: string;
   /** Fehlt in Ständen vor P10, dann ist es ein kurzer Run. */
   mode?: RunMode;
+  /** Ein gemeinsamer Run auf zwei Geräten, mit stärkeren Gegnern. */
+  coop?: true;
   rng: number;
   difficulty: number;
   act: number;
@@ -177,7 +187,7 @@ export const unlockedBy = (r: RunState, unlocked: number): number | null => (r.s
 export const isTeam = (team: unknown, open: readonly string[] = heroes.map((h) => h.id)): team is string[] =>
   Array.isArray(team) && team.length === startTeam.length && new Set(team).size === team.length && team.every((id) => open.includes(id));
 
-export function newRun(opts: { seed: string; id?: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode; known?: number }): RunState {
+export function newRun(opts: { seed: string; id?: string; difficulty?: number; team?: string[]; contracts?: boolean; mode?: RunMode; known?: number; coop?: boolean }): RunState {
   const team = [...(opts.team ?? startTeam)];
   if (!isTeam(team)) throw new Error(`Kein gültiges Team: ${team}`);
   const r: RunState = {
@@ -191,6 +201,7 @@ export function newRun(opts: { seed: string; id?: string; difficulty?: number; t
   if (opts.mode) r.mode = opts.mode;
   if (opts.id) r.id = opts.id;
   if (opts.known) r.known = opts.known;
+  if (opts.coop) r.coop = true;
   drawMap(r);
   r.quest = { id: pick(r, questPool(r)).id, n: 0 };
   chooseBoss(r);
@@ -316,8 +327,9 @@ function sectionSet(r: RunState): string[] | undefined {
 /** Gegner, wie sie in diesem Run wirklich antreten. */
 function fightDefs(r: RunState, ids: string[], tier: Tier): EnemyDef[] {
   const push = r.mode === 'expedition' ? expeditionFoes[r.act]![tier === 'boss' ? 'boss' : 'foe'] : { hp: 1, damage: 0 };
+  const duo = r.coop ? coopFoes[r.mode ?? 'kurz'][r.act]! : { hp: 1, damage: 0 };
   return ids.map((id) => {
-    let d = scaleEnemy(id, r.difficulty, push.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage, stepsOf(r));
+    let d = scaleEnemy(id, r.difficulty, push.hp * duo.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage + duo.damage, stepsOf(r));
     if (tier === 'boss' && r.act === 0 && r.mode === 'expedition' && r.difficulty >= firstBoss.grade) d = eachMove(d, (m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: Math.round(m.damage * firstBoss.damage) } : m));
     if (tier === 'elite' && isMaster(r, 7)) return { ...d, startBlock: (d.startBlock ?? 0) + masterSteps.block };
     if (tier === 'boss' && r.relics.includes('jagdhorn')) d = { ...d, maxHp: Math.round(d.maxHp * 0.9) };

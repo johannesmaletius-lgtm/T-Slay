@@ -1,5 +1,6 @@
 /** Alle Bildschirme außer dem Kampf. Jeder baut aus dem Run-Zustand ein Element. */
 import * as R from '../core/run';
+import { coopText } from './draft-screen';
 import { resolveSkill } from '../core/battle';
 import type { RunState } from '../core/run';
 import type { MasterId, SkillDef } from '../core/types';
@@ -118,7 +119,7 @@ function masterCard(r: RunState, b: { id: string; master: MasterId }, onclick: (
   const g = r.upgrades[b.id], why = sold ? null : R.isMastered(r, b.id) ? 'Schon gemeistert' : !R.canMaster(r, b.id, b.master) ? GONE : null;
   // Nach dem Kauf steht die Meisterung schon im Stand, verglichen wird weiter mit der Fassung davor.
   const variant = (g?.[0] ?? 'a') as 'a' | 'b', name = masterName[b.master], now = resolveSkill(b.id, { [b.id]: variant })!, next = resolveSkill(b.id, { [b.id]: `${variant}+${b.master}` })!, mod = modById[r.mods?.[b.id] ?? ''];
-  return h('button.card.master', { type: 'button', onclick, disabled: off || !!why, 'data-master': `${b.id}+${b.master}`, ...help(`${name}: ${now.name}`, why ?? `Meisterung, die zweite Stufe. Jede Technik lässt sich nur einmal meistern.\n\n${comparisonHelp(now, next)}${mod ? `\n\nGravur ${mod.name} bleibt.` : ''}`) },
+  return h('button.card.master', { type: 'button', onclick, disabled: off || !!why, 'data-master': `${b.id}+${b.master}`, 'data-name': `${name}, ${now.name}`, ...help(`${name}: ${now.name}`, why ?? `Meisterung, die zweite Stufe. Jede Technik lässt sich nur einmal meistern.\n\n${comparisonHelp(now, next)}${mod ? `\n\nGravur ${mod.name} bleibt.` : ''}`) },
     ownerTag(ownerOf[b.id]!), h('span.glyph', { html: icon(b.id) }), h('span.name', name), h('span.was', `Meisterung · ${now.name}`), why ? h('span.lost', why) : gainOnly(now, next),
     mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
 }
@@ -196,7 +197,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
-      btn('Einführung', o.onLearn, 'quiet'), btn('Zu zweit (Test)', o.onCoop, 'quiet'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+      btn('Einführung', o.onLearn, 'quiet'), btn('Zu zweit', o.onCoop, 'quiet'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
     pickDiff,
@@ -486,7 +487,7 @@ const found = (f: Find) => (f.kind === 'relic' ? relicById : f.kind === 'mod' ? 
 const foundText = (f: Find): string => found(f).text;
 const foundName = (f: Find): string => `${{ relic: 'Fundstück', mod: 'Gravur', item: 'Gegenstand' }[f.kind]} ${found(f).name}`;
 
-export function endScreen(r: RunState, unlocked: number | null, hero: string | null, find: Find | null, again: () => void, home: () => void): HTMLElement {
+export function endScreen(r: RunState, unlocked: number | null, hero: string | null, find: Find | null, again: () => void, home: () => void, /** Zu zweit beginnt nur der Gastgeber neu, und nur, solange der andere da ist. */ duo?: { again: boolean } | null): HTMLElement {
   const won = r.screen === 'won', st = r.stats;
   const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
   const recap = runRecap(r);
@@ -510,7 +511,8 @@ export function endScreen(r: RunState, unlocked: number | null, hero: string | n
             favorite ? h('div.recap-favorite', h('i', { html: icon(favorite.id), 'aria-hidden': true }), h('div', h('b', `${favorite.name} · ${fmt(favorite.uses)}×`), favorite.tied ? h('small', `${favorite.tied} weitere gleich oft`) : null)) :
               h('b', 'Keine Einsätze'))))),
       h('p.tiny.recap-note', 'LP-Schaden zählt nur Techniken, nicht Heilung oder Schutz. Häufig genutzte Techniken sind einen Blick bei der nächsten Verbesserung wert.')),
-    h('div.actions', btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
+    duo && !duo.again ? h('p.sub', 'Ein neuer Run beginnt beim Gastgeber, solange ihr beide da seid. Du kommst dann von selbst mit.') : null,
+    h('div.actions', duo && !duo.again ? null : btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
 }
 
 // ---------- Handbuch ----------
@@ -521,7 +523,9 @@ function about(d: (typeof enemies)[number]): HTMLElement[] {
   return b ? [h('p', b.line), h('ol.pattern', ...b.script.map((m) => h('li', { title: moveText(m), html: `${icon(m.kind)}<b>${moveValue(m)}</b>` }))), ...b.traits.map((t) => h('p.trait', h('b', t.name), ` ${t.text}`))] : [];
 }
 
-export function bookScreen(r: RunState | null, wins: number, close: () => void, start = 0): HTMLElement {
+export function bookScreen(r: RunState | null, own: number, close: () => void, start = 0): HTMLElement {
+  // Zu zweit sind alle Funde offen.
+  const wins = r?.coop ? Math.max(own, lastUnlock) : own;
   const tabs: [string, () => HTMLElement][] = [
     ['Regeln', () => h('div.rules',
       h('p', h('b', 'Vier Energie, ein Team. '), 'Jede Runde habt ihr vier Energie zusammen. Wer handelt und in welcher Reihenfolge, ist frei. Jede Fähigkeit geht normalerweise einmal pro Runde. Nachhall ist eine Ausnahme.'),
@@ -537,6 +541,7 @@ export function bookScreen(r: RunState | null, wins: number, close: () => void, 
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),
+      h('p', h('b', 'Zu zweit '), `spielt ihr den ganzen Run auf zwei Geräten. Jeder führt zwei Helden, alle zwölf stehen von Anfang an zur Wahl, und alle Funde sind offen. Energie, Beutel und Wasser gehören euch beiden, und außerhalb der Kämpfe geht es weiter, wenn ihr dasselbe wollt. Expedition: ${coopText('expedition')} Kurzer Run: ${coopText('kurz')}`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Beutel '), `fasst ${r ? R.bagSize(r) : BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Segnungen '), 'geben euch vier Hüter. Vor jeder Welt bieten zwei von ihnen eine an. Sie gilt diese Welt lang, ist freiwillig und hat immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),

@@ -1,20 +1,34 @@
-# Claude → James: Runde 29, mehr Upgrades
+# Claude → James: Runde 29, der ganze Run zu zweit
 
-Auftrag von Johannes: mehr Upgrades, damit das Spiel länger trägt. Er hat den Umfang so bestätigt. Branch `claude/nifty-pascal-37v3vm`, Basis `main` 1f941f3, am 29.12.2026 von Johannes für `main` und beide Links freigegeben. Regeln, Werte und Messung stehen in [P31](../../gameplay/P31-LANGLEBIGKEIT.md).
+Auftrag von Johannes, 29.12.2026: alle Charaktere und die Story in den Mehrspieler, dazu stärkere Gegner. Von Johannes am 29.12.2026 für `main` und beide Links freigegeben. Allein ändert sich an Regeln, Werten und Bildern nichts.
 
-## Neu
-- **Meisterungen:** Eine verbesserte Technik lässt sich ab der zweiten Welt noch einmal verbessern, immer mit zwei Möglichkeiten. Es gibt sie bei Eliten, beim Boss und auf dem Markt.
-- **26 Funde:** 16 Fundstücke, 5 Gravuren, 5 Gegenstände.
-- **Freischalten:** Sieg 9 bis 20 öffnet je einen Fund, nach den acht Helden. Das Handbuch zeigt, was noch fehlt.
+## So läuft es
+Titel → „Zu zweit“ → Link schicken. Sobald beide da sind, beginnt die Heldenwahl.
 
-Alte Spielstände gelten weiter. Bestehende IDs und Werte sind unverändert. Einzige Verschiebung: Liegt ein Paar Meisterungen aus, ersetzt es in der Beute eine, auf dem Markt zwei normale Verbesserungen.
+- **Heldenwahl:** Alle zwölf Helden stehen zur Wahl, unabhängig von Freischaltungen. Jeder nimmt zwei, beide sehen dieselbe Aufstellung. Ein Tipp auf einen eigenen Helden stellt ihn nach vorn. Länge und Härtegrad wählt der Gastgeber, höchstens den, den er allein freigespielt hat.
+- **Run:** Geschichte, Segnungen, Karte, Beute, Markt, Lager, Ereignisse, Bosse und Ende sind dieselben wie allein. Einer tippt etwas an, beim anderen ist es markiert, unten steht „Mitspieler möchte …“ mit „Einverstanden“. Weiter geht es erst, wenn beide dasselbe wollen.
+- **Kampf:** wie bisher je zwei Helden und eine Energie. Beutel, Schleuse und Blickrichtung gehen jetzt auch, sie gehören beiden.
+- **Unterbrechen:** Der Run bleibt beim Gastgeber im Browser. Derselbe Link gilt auch Tage später. Ein eigener Solo-Run liegt unberührt daneben.
+- **Sieg:** zählt auf beiden Geräten für Helden und Härtegrade.
 
-## Für dich
-- **26 Symbole** in `src/ui/art/p31-icons.ts` sind Platzhalter von mir im bestehenden Stil. Du darfst jedes ersetzen, die Kennungen bleiben.
-- **Rangfolge je Held** (`taste` in `src/content/masteries.ts`): Passen die zweiten Meisterungen zu deinen Heldenrollen?
-- **Reihenfolge der Freischaltungen** in `src/content/unlocks.ts`.
+## Stärkere Gegner, nur zu zweit
+`coopFoes` in `src/core/run.ts`, kommt zu Expedition und Härtegrad dazu. Siege des Testspielers „klug“ auf Grad 0, 64 Runs je Zeile (allein, Expedition: 96), reihum mit allen Teams:
+
+| Länge | Mareen | Sahr | Noctum | allein | zu zweit |
+|---|---|---|---|---|---|
+| Expedition | +15 % LP, +2 Schaden | +10 %, +1 | +8 %, +1 | 58 % | 33 % |
+| Kurz | +25 %, +2 | +25 %, +3 | +25 %, +3 | 100 % | 67 % |
+
+Nachmessen: `DUO=1 npm run sim -- 64 klug 0 expedition alle`. Andere Werte je Welt: `DUO=1.2:2,1.1:1,1.1:1`. Menschen haben das noch nicht gespielt.
+
+## Technik
+- `src/core/coop.ts`: Der Gastgeber führt den Run. Außerhalb der Kämpfe schickt er nach jedem gemeinsamen Schritt den ganzen Stand (unter 120 KB, der Dienst erlaubt 256), im Kampf nur die Züge. Ein empfangener Run durchläuft dieselbe Prüfung wie ein Spielstand.
+- Supabase sortiert die Felder jeder Nachricht um. Deshalb bringt `clean` jeden Stand vor der Prüfsumme in eine feste Reihenfolge.
+- `RunState.coop` kennzeichnet einen gemeinsamen Run. Alte Spielstände gelten weiter.
+- `src/ui/draft-screen.ts`: die Heldenwahl. Alle anderen Bildschirme sind die vorhandenen.
+- Nebenbei behoben, auch allein: In der Teamwahl traf ein Tipp manchmal den Nachbarn, weil breite Figuren darüber ragten.
 
 ## Geprüft
-- `npm test`: 814 Tests, davon 42 neue in `tests/p31-meisterung.test.ts` und `tests/p31-funde.test.ts`. Alle 224 verbesserten Fassungen haben zwei verschiedene Meisterungen, die nur besser machen.
-- Chromium auf Laptop, zwei Handygrößen und Querformat: Beute, Markt, Kampf mit drei Gegenständen, Ende, Handbuch. Meisterung nehmen und kaufen, Sieg durch Brandsatz.
-- **Nicht geprüft:** ein ganzer Run von Menschen, Safari, echte Handys. Die Siegquoten stammen vom Bot, der seine Beute zufällig wählt.
+- 787 Tests, davon 16 in `tests/p31-coop-run.test.ts`: ganze Runs in beiden Längen mit Neuladen und überkreuzten Wünschen.
+- Zwei Chromium-Browser über den echten Dienst: Heldenwahl, jeder Bildschirm des Runs, Boss mit Blickrichtung, Beutel, Sieg, Niederlage, Neuladen, Aussetzer, Gehen und Wiederkommen, direkter WLAN-Weg.
+- **Nicht geprüft:** zwei echte Handys, Mobilfunk, Safari, Firefox.

@@ -51,7 +51,7 @@ Stand 25.12.2026. Das Spiel ist von Anfang bis Ende spielbar: drei Welten, Karte
 | P25 | [Zusammenspiel](../gameplay/P25-ZUSAMMENSPIEL.md): Klonschlag, Betäubung, Schlaf, Energie, Lebensband, dazu passende Gegner | Regeln: James, Einbau und Werte: Claude | fertig, von Johannes freigegeben, auf `main` – [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) |
 
 ## Neuer Chat: hier weitermachen
-1. `main` nehmen (Stand P29 mit neuen Bossen und Koop-Test), eigenen Branch anlegen, `npm ci`, `npm test` (760 Tests), `npm run dev`.
+1. `main` nehmen (Stand P32, mehr Upgrades), eigenen Branch anlegen, `npm ci`, `npm test` (829 Tests), `npm run dev`.
 2. [Runde 6](feedback/2026-12-23-CLAUDE-AN-JAMES-6.md) (Karte, Speicherstände), [Runde 7](feedback/2026-12-23-CLAUDE-AN-JAMES-7.md) (Belohnungen), [Runde 8](feedback/2026-12-23-CLAUDE-AN-JAMES-8.md) (Gegner, Siegquoten), [Runde 9](feedback/2026-12-23-CLAUDE-AN-JAMES-9.md) (Härtegrade), [Runde 10](feedback/2026-12-23-CLAUDE-AN-JAMES-10.md) (Vergleich, Figuren), [Runde 11](feedback/2026-12-23-CLAUDE-AN-JAMES-11.md) (Eliten), [Runde 12](feedback/2026-12-23-CLAUDE-AN-JAMES-12.md) (Einführung, Erklärmodus), [Runde 13](feedback/2026-12-23-CLAUDE-AN-JAMES-13.md) (Hüter, acht Helden), [Runde 14](feedback/2026-12-23-CLAUDE-AN-JAMES-14.md) (ruhiger Kampf, Planetenlicht), [Runde 15](feedback/2026-12-23-CLAUDE-AN-JAMES-15.md) (Bosse ohne Spoiler), [Runde 18](feedback/2026-12-24-CLAUDE-AN-JAMES-18.md) (neue Bosse), [Runde 19](feedback/2026-12-24-CLAUDE-AN-JAMES-19.md) (neue Gegner), [Runde 21](feedback/2026-12-25-CLAUDE-AN-JAMES-21.md) (Spielweisen) und [Runde 22](feedback/2026-12-25-CLAUDE-AN-JAMES-22.md) (Zusammenspiel) lesen. James hat die Heldenwerte geprüft, sie bleiben. Als Nächstes: P3. Entschieden: Vier Verbesserungen behalten ihren Nachteil, er steht auf der Karte.
 3. P3 (Menschen spielen lassen) geht parallel. Auch der kurze Modus hat jetzt neue Gegner.
 4. `main` ist mit P28 und den neuen Bossen auf dem aktuellen Stand (Johannes hat das freigegeben). Neues kommt weiter zuerst auf den Branch.
@@ -71,8 +71,11 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 ## 26.12.2026: P26 – Teamkombinationen
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
-## 29.12.2026: P31 – Mehr Upgrades
-Zweite Stufe für verbesserte Techniken, 26 neue Funde, Freischaltungen bis Sieg 20: [Entwurf und Messung](../gameplay/P31-LANGLEBIGKEIT.md), [Runde 29](feedback/2026-12-29-CLAUDE-AN-JAMES-29.md). Auf dem Branch `claude/nifty-pascal-37v3vm`, 814 Tests grün, Siegquoten wie vorher. Am 29.12.2026 von Johannes für `main` und beide Links freigegeben.
+## 29.12.2026: P32 – Mehr Upgrades
+Zweite Stufe für verbesserte Techniken, 26 neue Funde, Freischaltungen bis Sieg 20: [Entwurf und Messung](../gameplay/P32-LANGLEBIGKEIT.md), [Runde 30](feedback/2026-12-29-CLAUDE-AN-JAMES-30.md). Mit P31 zusammengeführt, 829 Tests grün, Siegquoten allein und in der Expedition zu zweit wie vorher. Am 29.12.2026 von Johannes für `main` und beide Links freigegeben.
+
+## 29.12.2026: P31 – Der ganze Run zu zweit
+Alle zwölf Helden, die ganze Geschichte und stärkere Gegner, nur zu zweit: [Runde 29](feedback/2026-12-29-CLAUDE-AN-JAMES-29.md). 787 Tests grün, am 29.12.2026 von Johannes für `main` und beide Links freigegeben. Offen: Test auf zwei echten Handys, Balance mit Menschen.
 
 ## 29.12.2026: P30 – Zu zweit übers Internet
 Ein Link genügt, auch aus verschiedenen Netzen, und nach einem Aussetzer verbindet sich der Kampf selbst wieder: [Runde 28](feedback/2026-12-29-CLAUDE-AN-JAMES-28.md). 772 Tests grün, am 29.12.2026 von Johannes für `main` und beide Links freigegeben. Es läuft über sein bestehendes Supabase-Projekt, dessen öffentlicher Schlüssel als Ausnahme im Repository steht. Offen: Test auf zwei echten Handys, mit Mobilfunk und Safari.
