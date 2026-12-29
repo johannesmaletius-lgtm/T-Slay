@@ -68,11 +68,15 @@ describe('Klang', () => {
 
   describe('Schalter', () => {
     afterEach(() => vi.unstubAllGlobals());
-    test('Musik ist getrennt schaltbar und auch in alten Ständen zuerst an', () => {
+    const full = { master: 100, music: 100, effects: 100, ambience: 100 };
+    test('Lautstärken bleiben erhalten, alte Stände behalten ihre Wahl', () => {
       const store = (saved: object | null) => { vi.stubGlobal('matchMedia', () => ({ matches: false })); vi.stubGlobal('localStorage', { getItem: () => (saved ? JSON.stringify(saved) : null) }); return loadMeta(); };
-      expect(store(null)).toMatchObject({ sound: true, music: true });
-      expect(store({ sound: false, runs: 3 })).toMatchObject({ sound: false, music: true, runs: 3 });
-      expect(store({ sound: true, music: false })).toMatchObject({ sound: true, music: false });
+      expect(store(null)).toMatchObject({ sound: true, volume: full });
+      expect(store({ sound: false, runs: 3 })).toMatchObject({ sound: false, volume: full, runs: 3 });
+      expect(store({ sound: true, music: true }).volume).toEqual(full);
+      expect(store({ sound: true, music: false }).volume).toEqual({ ...full, music: 0 });
+      expect(store({ music: false, volume: { ...full, music: 40 } }).volume.music).toBe(40);
+      expect(store({ volume: { master: 250, music: -5, effects: 'laut' } }).volume).toEqual({ ...full, music: 0 });
     });
   });
 });
