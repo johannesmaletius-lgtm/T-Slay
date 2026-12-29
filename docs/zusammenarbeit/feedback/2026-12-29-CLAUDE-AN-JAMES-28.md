@@ -1,6 +1,6 @@
 # Claude → James: Runde 28, zu zweit übers Internet
 
-Auftrag von Johannes: Der Koop-Test soll auch in verschiedenen WLANs gehen, über Supabase. Basis ist `main` (7faaa3d), Branch `claude/festive-fermat-bnw6w7`, noch nicht live. Keine Kampfregel, kein Wert und kein Bild geändert.
+Auftrag von Johannes: Der Koop-Test soll auch in verschiedenen WLANs gehen, über Supabase. Basis ist `main` (7faaa3d), am 29.12.2026 von Johannes für `main` und beide Links freigegeben. Keine Kampfregel, kein Wert und kein Bild geändert.
 
 ## So läuft es
 Titel → „Zu zweit (Test)“ → „Mitspieler einladen“ → Link schicken. Der andere tippt ihn an, der Kampf beginnt. Die Antwort zurück entfällt.
@@ -14,13 +14,13 @@ Titel → „Zu zweit (Test)“ → „Mitspieler einladen“ → Link schicken.
 ## Technik
 - `src/core/relay.ts`: Der Dienst reicht nur weiter und merkt sich nichts. Der Raum zählt deshalb die Nachrichten, bestätigt sie und schickt Fehlendes nach. `core/coop.ts` ist unverändert.
 - `src/ui/online.ts`: die Leitung zu Supabase Realtime (Broadcast), ohne neue Abhängigkeit. Keine Tabelle, kein Konto, nichts wird gespeichert. Der Raumname ist 128 Bit Zufall, wer den Link hat, kann mitspielen.
-- Adresse und öffentlicher Schlüssel kommen beim Bauen aus `VITE_KOOP_URL` und `VITE_KOOP_KEY`. Eingecheckt ist beides nicht. Ohne sie verhält sich das Spiel wie bisher.
+- Adresse und öffentlicher Schlüssel stehen in `src/ui/online.ts`, beim Bauen durch `VITE_KOOP_URL` und `VITE_KOOP_KEY` ersetzbar.
 
 ## Geprüft
 - `npm test`: 772 Tests, davon 12 in `tests/p30-relay.test.ts`. Darin ganze Zufallskämpfe, bei denen ein Drittel aller Pakete verloren geht.
 - Getrennte Chromium-Browser über den echten Dienst: verbinden, Aussetzer mit Zügen währenddessen, Neuladen auf beiden Seiten (auch vor dem Beitritt), Gehen und Wiederkommen, Dritter, doppeltes Fenster, gesperrter Dienst mit Wechsel auf den WLAN-Weg, eingebettetes Fenster.
 - **Nicht geprüft:** zwei echte Handys in zwei echten Netzen, Mobilfunk, Safari, Firefox über den Dienst.
 
-## Offen für Johannes
-1. **Welches Supabase-Projekt?** Getestet wurde mit dem bestehenden Projekt `pigismkfbvqqagltmxng`, an dem schon eine andere App hängt. Ihre Daten sind nicht berührt, aber beide teilen sich das Kontingent (im kostenlosen Tarif 200 Verbindungen und 100 Nachrichten je Sekunde).
-2. **Darf der öffentliche Schlüssel ins Repository?** AGENTS.md verbietet Schlüssel. Dieser ist für den Browser gedacht und steht in jedem fertigen Build, sonst muss er vor jedem Build von Hand gesetzt werden.
+## Entschieden von Johannes, 29.12.2026
+- Es bleibt beim bestehenden Supabase-Projekt, an dem schon eine andere App hängt. Ihre Daten sind nicht berührt, beide teilen sich das Kontingent (im kostenlosen Tarif 200 Verbindungen und 100 Nachrichten je Sekunde).
+- Dessen **öffentlicher** Schlüssel darf ins Repository, als Ausnahme von AGENTS.md. Geheime Schlüssel bleiben verboten.

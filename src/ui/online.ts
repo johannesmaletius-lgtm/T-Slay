@@ -8,10 +8,13 @@ import { linkable } from './rtc';
 
 export interface Service { url: string; key: string }
 
-/** Beides kommt beim Bauen aus der Umgebung, siehe README. Fehlt es, bleibt es beim Spiel im selben WLAN. */
-const service: Service | null = import.meta.env.VITE_KOOP_URL && import.meta.env.VITE_KOOP_KEY ? { url: import.meta.env.VITE_KOOP_URL, key: import.meta.env.VITE_KOOP_KEY } : null;
+/**
+ * Das Supabase-Projekt von Johannes. Der Schlüssel ist der öffentliche für Browser und kein Geheimnis, Johannes hat ihn am 29.12.2026 fürs Repository freigegeben.
+ * Ein anderes Projekt lässt sich beim Bauen über die Umgebung setzen, mit leerer Adresse bleibt es beim Spiel im selben WLAN.
+ */
+const service: Service = { url: import.meta.env.VITE_KOOP_URL ?? 'https://pigismkfbvqqagltmxng.supabase.co', key: import.meta.env.VITE_KOOP_KEY ?? 'sb_publishable_XYIAk_SoFkxBC_VYK-qqUg_2DqiFZAL' };
 /** Eingebettet sind fremde Verbindungen gesperrt, dort geht nur der direkte Weg. */
-export const onlineAvailable = (): boolean => !!service && linkable();
+export const onlineAvailable = (): boolean => !!service.url && linkable();
 
 const RETRY = [500, 1000, 2000, 5000, 10_000], BEAT = 20_000, PATIENCE = 8000, QUICK = 3000;
 
@@ -47,7 +50,7 @@ export class OnlineRoom {
   private topic: string;
   private abort = new AbortController();
 
-  constructor(code: string, seat: Seat, private on: OnlineEvents, private to: Service = service!) {
+  constructor(code: string, seat: Seat, private on: OnlineEvents, private to: Service = service) {
     this.topic = `realtime:tslay-${code}`;
     this.room = new RelayRoom(seat, random(9), browserId(), (p) => this.push('broadcast', { type: 'broadcast', event: 'p', payload: p }), on);
     const { signal } = this.abort, wake = () => { if (document.visibilityState === 'visible') this.check(); };
