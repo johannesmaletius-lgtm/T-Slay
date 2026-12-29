@@ -20,7 +20,7 @@ Jede Technik ließ sich nur einmal verbessern. Gewonnene Bot-Runs endeten mit 11
 ## 1. Meisterung: die zweite Stufe
 - Nur eine schon verbesserte Technik kann gemeistert werden, jede genau einmal. Beim Techniktausch verfällt beides.
 - Jede Technik hat genau zwei Meisterungen. Sie liegen immer zusammen aus, eine davon nehmt ihr.
-- Es gibt sie ab der zweiten Welt: bei Eliten, beim Boss und auf dem Markt. Sie ersetzen dort eine normale Verbesserung im Angebot, statt dazuzukommen. Die Wahl heißt also: Lieblingstechnik ausbauen oder eine neue verbessern.
+- Es gibt sie ab der zweiten Welt: bei Eliten, beim Boss und auf dem Markt. In der Beute ersetzt das Paar eine normale Verbesserung, auf dem Markt zwei, damit das Regal weiter ohne Scrollen passt. Die Wahl heißt also: Lieblingstechnik ausbauen oder eine neue verbessern.
 - Die erste ist, wo es geht, **Steigerung** (mehr vom Hauptwert). Die zweite kommt aus der Rangfolge des Helden: Deckung, Eile, Leichtigkeit, Reserve, Fährte, Schildbruch, Klärung, Vorsorge, Nachstoß.
 - Ausnahmen: Der Gegenimpuls kostet immer 4. Schlaf, Betäubung und Tarnung bekommen keine weiteren Einsätze. Energietechniken werden nicht billiger.
 - Gespeichert als `a+kern`, also im selben Feld wie bisher. Die Regeln stehen in `src/content/masteries.ts`.
@@ -38,7 +38,7 @@ Jede Technik ließ sich nur einmal verbessern. Gewonnene Bot-Runs endeten mit 11
 | Tempo und schwere Kämpfe | Zweite Feder, Wellenbrecher, Jagdhorn |
 | Vorrat | Händlerring, Dritte Schlaufe |
 
-Gravuren: Tropfen, Zünder, Kennung, Schirm, Riss. Gegenstände: Brandsatz, Blendpulver, Rauchkapsel, Klarsalz, Saatkapsel. Nichts davon heilt unbegrenzt, damit sich Aussitzen weiter nicht lohnt.
+Gravuren: Tropfen, Zünder, Kennung, Schirm, Riss. Gegenstände: Brandsatz, Blendpulver, Rauchkapsel, Klarsalz, Saatkapsel. Nichts davon heilt unbegrenzt, damit sich Aussitzen weiter nicht lohnt. Grünspan liegt nur aus, wenn das Team ätzen kann.
 
 ## 3. Freischalten bis Sieg 20
 Sieg 1 bis 8 öffnet wie bisher je einen Helden, Sieg 9 bis 20 je einen Fund (`src/content/unlocks.ts`). 14 der 26 Neuen sind sofort dabei. Was offen ist, steht beim Aufbruch fest und gilt für den ganzen Run. Das Handbuch zeigt, was noch fehlt und mit welchem Sieg es kommt, der Endbildschirm, was gerade dazukam.
@@ -49,9 +49,20 @@ Sieg 1 bis 8 öffnet wie bisher je einen Helden, Sieg 9 bis 20 je einen Fund (`s
 3. Freischaltung, Handbuch, Endbildschirm.
 4. Siegquoten vorher und nachher, Sichtprüfung auf Handy und Laptop.
 
-## Worauf besonders zu achten ist
+## Siegquoten (Expedition, kluger Bot, Startteam, je 160 Läufe mit denselben Seeds)
+| Grad | vorher | nachher, alle Funde offen |
+|---|---|---|
+| 0 | 75 % | 76 % |
+| 3 | 46 % | 43 % |
+| 7 | 12 % | 13 % |
+
+Die ersten Werte waren zu schwach: Mit allen Funden offen fiel Grad 3 auf 31 % (80 Läufe), Freischalten hätte also geschadet. Deshalb angehoben, alt → neu: Zielfaden 2 → 3 Block, Prellstein 2 → 3 LP, Mauerkrone ab 12 → 10 Block, Säurephiole 2 → 3 Ätzung, Quellstein 4 → 6 LP, Jagdhorn 8 → 10 %, Wellenbrecher 3 → 4 Block, Händlerring 15 → 20 %, Blendglas bei jedem besiegten statt nur bei markierten Gegnern. Tropfen 3 → 4 LP, Zünder +4 → +5, Schirm 2 → 3 Block, Riss 3 → 4 Block.
+
+Nachmessen: `KNOWN=20 npm run sim -- 80 klug 3 expedition - 100`. `KNOWN` ist die Zahl der Siege vor dem Aufbruch.
+
+## Worauf besonders zu achten ist (alles durch Tests abgedeckt)
 - Ein Spielstand von vorher, mitten in Beute, Markt oder Kampf.
 - Die zweite Karte eines Paars, nachdem die erste genommen wurde, auch bei Veshas zwei Verbesserungen und beim Neuauslegen.
-- Die Dritte Schlaufe verkaufen, während der Beutel voll ist.
+- Die Dritte Schlaufe verkaufen, während der Beutel voll ist: geht erst, wenn höchstens zwei Gegenstände darin sind.
 - Ein Gegenstand, der den letzten Gegner besiegt.
 - Ätzung im Kampf ohne Rask.

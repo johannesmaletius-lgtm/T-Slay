@@ -143,7 +143,7 @@ function interrupt(s: BattleState, ev: BattleEvent[], e: EnemyUnit): void {
   if (broken && e.foreseen) comesTrue(s, ev);
   if (charging && has(s, 'wellenbrecher')) {
     relicEvent(ev, 'wellenbrecher');
-    for (const h of alive(s.heroes)) gainBlock(ev, h, 3);
+    for (const h of alive(s.heroes)) gainBlock(ev, h, 4);
   }
 }
 
@@ -322,12 +322,12 @@ export function createBattle(cfg: BattleConfig): StepResult {
   }
   if (has(s, 'saeurephiole')) {
     relicEvent(ev, 'saeurephiole');
-    for (const e of alive(s.enemies)) addCorrode(s, ev, e, 2);
+    for (const e of alive(s.enemies)) addCorrode(s, ev, e, 3);
   }
   const sore = has(s, 'quellstein') ? weakest(alive(s.heroes).filter((h) => h.hp < h.maxHp)) : undefined;
   if (sore) {
     relicEvent(ev, 'quellstein');
-    mend(ev, sore, 4);
+    mend(ev, sore, 6);
   }
   if (cfg.start?.block) for (const h of alive(s.heroes)) gainBlock(ev, h, cfg.start.block);
   beginRound(s, ev, cfg.start?.energy ?? 0);
@@ -734,7 +734,7 @@ export const DRAIN_CAP = 8;
 export const SALVAGE_CAP = 3;
 export const CORRODE_CAP = 5;
 /** Mauerkrone: So viel Block muss ein Held beim Beenden der Runde haben. */
-const CROWN_BLOCK = 12;
+const CROWN_BLOCK = 10;
 /** Hammerkopf: ab so viel Energie zählt eine Technik als schwer. */
 const HAMMER_COST = 2;
 /** Energiesaat: so viel wartet höchstens auf die nächste Runde. */
@@ -1111,7 +1111,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           delete actor.counter;
           ev.push({ type: 'statusRemoved', targetId: actor.uid, statusId: 'counter' });
         }
-        const marked = !!fx.direct && e.marked, seen = e.marked;
+        const marked = !!fx.direct && e.marked;
         if (marked) {
           raw += has(s, 'klingenoel') ? MARK_BONUS_OIL : MARK_BONUS;
           if (!fx.keepMark) {
@@ -1127,7 +1127,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
             const low = has(s, 'zielfaden') ? lowestHero(s) : undefined;
             if (low) {
               relicEvent(ev, 'zielfaden');
-              gainBlock(ev, low, 2);
+              gainBlock(ev, low, 3);
             }
           }
         }
@@ -1159,7 +1159,7 @@ function applyEffect(s: BattleState, ev: BattleEvent[], actor: HeroUnit, fx: Eff
           hurt(s, ev, actor.uid, e, 4, 'relic');
         }
         if (e.hp <= 0 && s.phase === 'player') {
-          const next = seen && has(s, 'blendglas') ? toughest(s) : undefined;
+          const next = has(s, 'blendglas') ? toughest(s) : undefined;
           if (next) {
             relicEvent(ev, 'blendglas');
             setMark(ev, next);
@@ -1384,8 +1384,8 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   const from = ev.length;
   const mod = s.mods?.[a.skillId], first = st.uses === 0;
   // Zuschläge zählen einmal je Einsatz, beim ersten Treffer der Technik.
-  let more = (has(s, 'hammerkopf') && info.def.cost >= HAMMER_COST ? 3 : 0) + (has(s, 'wetzstein') && info.def.cost === 1 ? 1 : 0) + (mod === 'zuender' && first ? 4 : 0);
-  if (mod === 'riss' && target) applyEffect(s, ev, actor, { type: 'removeBlock', amount: 3 }, target, group, shields);
+  let more = (has(s, 'hammerkopf') && info.def.cost >= HAMMER_COST ? 3 : 0) + (has(s, 'wetzstein') && info.def.cost === 1 ? 1 : 0) + (mod === 'zuender' && first ? 5 : 0);
+  if (mod === 'riss' && target) applyEffect(s, ev, actor, { type: 'removeBlock', amount: 4 }, target, group, shields);
   for (const fx of info.def.effects) {
     if (s.phase !== 'player') break;
     const boosted = more && fx.type === 'damage' ? { ...fx, amount: fx.amount + more } : fx;
@@ -1418,8 +1418,8 @@ export function useSkill(state: BattleState, a: Action): UseResult {
   if (s.phase === 'player') {
     const low = lowestHero(s);
     if (mod === 'rand') gainBlock(ev, actor, 2);
-    if (mod === 'schirm' && low) gainBlock(ev, low, 2);
-    if (mod === 'tropfen' && first && low) mend(ev, low, 3);
+    if (mod === 'schirm' && low) gainBlock(ev, low, 3);
+    if (mod === 'tropfen' && first && low) mend(ev, low, 4);
     if (mod === 'kennung' && first && target?.side === 'enemy') setMark(ev, target, actor.uid);
     enemiesNotice(s, ev, actor, a.skillId);
   }
@@ -1672,7 +1672,7 @@ function enemyTurn(s: BattleState, ev: BattleEvent[], e: EnemyUnit, it: Intent):
     if (bounce && target.side === 'hero' && lost === 0 && e.hp > 0 && s.phase === 'player' && ev.slice(from).some((x) => x.type === 'damage' && x.targetId === target.uid && x.blocked > 0)) {
       bounce = false;
       relicEvent(ev, 'prellstein');
-      hurt(s, ev, 'team', e, 2, 'relic');
+      hurt(s, ev, 'team', e, 3, 'relic');
     }
     if ((lost > 0 || rider === 'sleep') && target.side === 'hero' && target.hp > 0 && rider) {
       if (rider === 'stun' || rider === 'sleep') return controlUnit(s, ev, target, rider);

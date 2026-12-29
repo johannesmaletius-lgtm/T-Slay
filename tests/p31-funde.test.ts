@@ -27,25 +27,24 @@ describe('Fundstücke', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain(icon('unbekannt'));
   });
-  test('Zielfaden: verbrauchte Marke gibt dem Schwächsten 2 Block', () => {
+  test('Zielfaden: verbrauchte Marke gibt dem Schwächsten 3 Block', () => {
     const s = rel('zielfaden');
     s.enemies[0]!.marked = true;
     hero(s, 'veyr').hp = 5;
-    expect(hero(use(s, 'nyra_cut'), 'veyr').block).toBe(2);
+    expect(hero(use(s, 'nyra_cut'), 'veyr').block).toBe(3);
     expect(hero(use(rel('zielfaden'), 'nyra_cut'), 'nyra').block).toBe(0);
   });
-  test('Blendglas: die Marke springt auf den Zähesten', () => {
+  test('Blendglas: nach einem Sieg über einen Gegner ist der Zäheste markiert', () => {
     const s = rel('blendglas', [dummy({ maxHp: 3 }), dummy({ maxHp: 20 }), dummy()]);
-    expect(use(s, 'nyra_cut').enemies.map((e) => e.marked)).toEqual([false, false, false]);
-    s.enemies[0]!.marked = true;
+    expect(use(s, 'nyra_cut', 'e1').enemies.map((e) => e.marked)).toEqual([false, false, false]);
     expect(use(s, 'nyra_cut').enemies.map((e) => e.marked)).toEqual([false, false, true]);
   });
   test('Prellstein: nur wenn Block den Angriff ganz aufhält, einmal je Angriff', () => {
     const hit = (block: number, it: Intent) => { const s = plan(rel('prellstein'), 0, it); s.heroes.forEach((h) => (h.block = block)); return endRound(s).state.enemies[0]!.hp; };
-    expect(hit(9, { kind: 'attack', targetId: 'kael', damage: 6 })).toBe(38);
+    expect(hit(9, { kind: 'attack', targetId: 'kael', damage: 6 })).toBe(37);
     expect(hit(2, { kind: 'attack', targetId: 'kael', damage: 6 })).toBe(40);
     expect(hit(0, { kind: 'attack', targetId: 'kael', damage: 0 })).toBe(40);
-    expect(hit(9, { kind: 'sweep', damage: 4 })).toBe(38);
+    expect(hit(9, { kind: 'sweep', damage: 4 })).toBe(37);
   });
   test('Prellstein: fällt der letzte Angreifer dabei, ist der Kampf gewonnen', () => {
     const s = plan(rel('prellstein', [dummy({ maxHp: 2 })]), 0, { kind: 'sweep', damage: 4 });
@@ -54,25 +53,29 @@ describe('Fundstücke', () => {
     expect(r.state.phase).toBe('won');
     expect(r.events.filter((e) => e.type === 'battleWon')).toHaveLength(1);
   });
-  test('Mauerkrone: 12 Block bringen nächste Runde Energie', () => {
+  test('Mauerkrone: 10 Block bringen nächste Runde Energie', () => {
     const s = rel('mauerkrone');
     expect(endRound(s).state.energy).toBe(4);
-    hero(s, 'kael').block = 12;
+    hero(s, 'kael').block = 9;
+    expect(endRound(s).state.energy).toBe(4);
+    hero(s, 'kael').block = 10;
     expect(endRound(s).state.energy).toBe(5);
   });
   test('Säurephiole ätzt ohne Rask und schreibt niemandem Schaden gut', () => {
     const s = rel('saeurephiole', [dummy(), dummy()]);
-    expect(s.flags[`${CORRODE}e1`]).toBe(2);
+    expect(s.flags[`${CORRODE}e1`]).toBe(3);
     const n = endRound(s).state;
-    expect(n.enemies.map((e) => e.hp)).toEqual([38, 38]);
+    expect(n.enemies.map((e) => e.hp)).toEqual([37, 37]);
     expect(n.stats.damageByHero).toEqual({});
   });
   test('Grünspan: 1 LP mehr je Rundenende', () => {
     const s = battle([dummy()], { relics: ['saeurephiole', 'gruenspan'] });
-    expect(endRound(s).state.enemies[0]!.hp).toBe(37);
+    expect(endRound(s).state.enemies[0]!.hp).toBe(36);
+    const offered = (team?: string[]) => Array.from({ length: 60 }, (_, i) => { const r = R.newRun({ seed: `gr${i}`, known: 20, ...(team && { team }) }), n = r.map.nodes.find((x) => x.type === 'shop')!, p = r.map.nodes.find((x) => x.next.includes(n.id)); return R.enterNode({ ...r, pos: p?.id ?? null }, n.id).shop!; }).flat().some((x) => x.kind === 'relic' && x.id === 'gruenspan');
+    expect([offered(), offered(['kael', 'nyra', 'rask', 'sera'])]).toEqual([false, true]);
   });
   test('Quellstein heilt nur Verletzte, nie über das Maximum', () => {
-    expect(hero(rel('quellstein', undefined, { hp: { sera: 5 } }), 'sera').hp).toBe(9);
+    expect(hero(rel('quellstein', undefined, { hp: { sera: 5 } }), 'sera').hp).toBe(11);
     const full = rel('quellstein');
     expect(full.heroes.every((h) => h.hp === h.maxHp)).toBe(true);
   });
@@ -99,9 +102,9 @@ describe('Fundstücke', () => {
     expect(lost('nyra_cut', ['wetzstein']) - lost('nyra_cut', [])).toBe(1);
     expect(lost('nyra_flurry', ['wetzstein']) - lost('nyra_flurry', [])).toBe(0);
   });
-  test('Wellenbrecher: gebrochene Aufladung gibt allen 3 Block', () => {
+  test('Wellenbrecher: gebrochene Aufladung gibt allen 4 Block', () => {
     const s = plan(rel('wellenbrecher'), 0, { kind: 'charge', threshold: 3, next: { kind: 'sweep', damage: 9 } });
-    expect(use(s, 'nyra_cut').heroes.map((h) => h.block)).toEqual([3, 3, 3, 3]);
+    expect(use(s, 'nyra_cut').heroes.map((h) => h.block)).toEqual([4, 4, 4, 4]);
   });
   test('alle Fundstücke zusammen überstehen ganze Kämpfe', () => {
     let s = battle([dummy({ script: [{ kind: 'attack', damage: 5 }, { kind: 'charge', threshold: 5 }, { kind: 'sweep', damage: 9 }] }), dummy()], { relics: relics.map((x) => x.id) });
@@ -115,16 +118,16 @@ describe('Gravuren', () => {
   const next = (s: BattleState) => endRound(s).state;
   test('Tropfen und Zünder wirken nur beim ersten Einsatz', () => {
     const a = mod('tropfen', 'nyra_cut', { hp: { sera: 5 } }), one = use(a, 'nyra_cut');
-    expect([hero(one, 'sera').hp, hero(use(next(one), 'nyra_cut'), 'sera').hp]).toEqual([8, 8]);
+    expect([hero(one, 'sera').hp, hero(use(next(one), 'nyra_cut'), 'sera').hp]).toEqual([9, 9]);
     const plain = use(mod('rand'), 'nyra_cut'), hot = use(mod('zuender'), 'nyra_cut');
-    expect(plain.enemies[0]!.hp - hot.enemies[0]!.hp).toBe(4);
+    expect(plain.enemies[0]!.hp - hot.enemies[0]!.hp).toBe(5);
     const drop = (s: BattleState) => s.enemies[0]!.hp - use(s, 'nyra_cut').enemies[0]!.hp;
     expect(drop(next(hot))).toBe(drop(next(plain)));
   });
   test('Kennung markiert danach, Schirm deckt den Schwächsten, Riss kommt vor dem Treffer', () => {
     expect(use(mod('kennung'), 'nyra_cut').enemies[0]!.marked).toBe(true);
-    expect(hero(use(mod('schirm', 'nyra_cut', { hp: { sera: 5 } }), 'nyra_cut'), 'sera').block).toBe(2);
-    expect(use(mod('rand'), 'nyra_cut').enemies[0]!.hp - use(mod('riss'), 'nyra_cut').enemies[0]!.hp).toBe(3);
+    expect(hero(use(mod('schirm', 'nyra_cut', { hp: { sera: 5 } }), 'nyra_cut'), 'sera').block).toBe(3);
+    expect(use(mod('rand'), 'nyra_cut').enemies[0]!.hp - use(mod('riss'), 'nyra_cut').enemies[0]!.hp).toBe(4);
   });
   test('nur passende Techniken lassen sich so gravieren', () => {
     const r = R.newRun({ seed: 'g' });
@@ -179,10 +182,10 @@ describe('Im Run', () => {
     expect(R.restPercent({ ...r, relics: ['feldverband'] }) - R.restPercent(r)).toBeCloseTo(0.1);
     const sum = (x: RunState) => x.shop!.reduce((n, i) => n + i.price, 0);
     const plain = at('shop', {}), cheap = at('shop', { relics: ['haendlerring'] });
-    expect(sum(cheap) / sum(plain)).toBeGreaterThan(0.78);
-    expect(sum(cheap) / sum(plain)).toBeLessThan(0.92);
+    expect(sum(cheap) / sum(plain)).toBeGreaterThan(0.72);
+    expect(sum(cheap) / sum(plain)).toBeLessThan(0.88);
     const hp = (x: RunState) => x.battle!.enemies[0]!.maxHp;
-    expect(hp(at('boss', { relics: ['jagdhorn'] }))).toBe(Math.round(hp(at('boss', {})) * 0.92));
+    expect(hp(at('boss', { relics: ['jagdhorn'] }))).toBe(Math.round(hp(at('boss', {})) * 0.9));
     expect(hp(at('elite', { relics: ['jagdhorn'] }))).toBe(hp(at('elite', {})));
   });
   test('Dritte Schlaufe: drei Plätze, speicherbar, voll nicht verkäuflich', () => {

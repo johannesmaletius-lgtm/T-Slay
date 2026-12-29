@@ -67,7 +67,7 @@ export function teamStrip(r: RunState): HTMLElement {
     const state = `${n} von 3 Fähigkeiten verbessert${m ? `, ${m} gemeistert` : ''}`;
     el.append(h('div.mate', { ...help(heroById[id]!.displayName, `${heroById[id]!.role}. ${hp} von ${max} Lebenspunkten (LP). ${state}.
 
-${R.skillsOfHero(r, id).map((s) => { const d = resolveSkill(s.id, r.upgrades)!; return d.name + ': ' + describeSkill(d) + ' ' + skillMeta(d); }).join('\n\n')}`, true), role: 'button', tabindex: 0, class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: state, 'aria-label': state, role: 'img' }, h('b', '◆'.repeat(m)), '◆'.repeat(n - m)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
+${R.skillsOfHero(r, id).map((s) => { const d = resolveSkill(s.id, r.upgrades)!; return d.name + ': ' + describeSkill(d) + ' ' + skillMeta(d); }).join('\n\n')}`, true), role: 'button', tabindex: 0, class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: state, 'aria-label': state, role: 'img' }, m ? h('u', '◆'.repeat(m)) : null, '◆'.repeat(n - m)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
   }
   return el;
 }
@@ -108,13 +108,18 @@ function upgradeCard(r: RunState, id: string, onclick: () => void, extra?: Node,
     mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
 }
 
+/** Bei einer Meisterung kommt nur dazu. Der Unterschied steht zuerst, die ganze Technik darunter. */
+const gainOnly = (now: SkillDef, next: SkillDef): HTMLElement => h('span.versus.brief',
+  h('span.changes', ...skillChanges(now, next).map((c) => h('i.gain', c.text))),
+  h('span.vs', describeSkill(next), h('small', skillMeta(next))));
+
 /** Eine Meisterung, verglichen mit der verbesserten Fassung. */
 function masterCard(r: RunState, b: { id: string; master: MasterId }, onclick: () => void, extra?: Node, off = false, sold = false): HTMLElement {
   const g = r.upgrades[b.id], why = sold ? null : R.isMastered(r, b.id) ? 'Schon gemeistert' : !R.canMaster(r, b.id, b.master) ? GONE : null;
   // Nach dem Kauf steht die Meisterung schon im Stand, verglichen wird weiter mit der Fassung davor.
   const variant = (g?.[0] ?? 'a') as 'a' | 'b', name = masterName[b.master], now = resolveSkill(b.id, { [b.id]: variant })!, next = resolveSkill(b.id, { [b.id]: `${variant}+${b.master}` })!, mod = modById[r.mods?.[b.id] ?? ''];
   return h('button.card.master', { type: 'button', onclick, disabled: off || !!why, 'data-master': `${b.id}+${b.master}`, ...help(`${name}: ${now.name}`, why ?? `Meisterung, die zweite Stufe. Jede Technik lässt sich nur einmal meistern.\n\n${comparisonHelp(now, next)}${mod ? `\n\nGravur ${mod.name} bleibt.` : ''}`) },
-    ownerTag(ownerOf[b.id]!), h('span.glyph', { html: icon(b.id) }), h('span.name', name), h('span.was', `Meisterung · ${now.name}`), why ? h('span.lost', why) : versus(now, next),
+    ownerTag(ownerOf[b.id]!), h('span.glyph', { html: icon(b.id) }), h('span.name', name), h('span.was', `Meisterung · ${now.name}`), why ? h('span.lost', why) : gainOnly(now, next),
     mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
 }
 

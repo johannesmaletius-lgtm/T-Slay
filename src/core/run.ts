@@ -320,7 +320,7 @@ function fightDefs(r: RunState, ids: string[], tier: Tier): EnemyDef[] {
     let d = scaleEnemy(id, r.difficulty, push.hp * (r.contract === 'varr' ? 1.08 : 1), push.damage, stepsOf(r));
     if (tier === 'boss' && r.act === 0 && r.mode === 'expedition' && r.difficulty >= firstBoss.grade) d = eachMove(d, (m) => (m.kind === 'attack' || m.kind === 'sweep' ? { ...m, damage: Math.round(m.damage * firstBoss.damage) } : m));
     if (tier === 'elite' && isMaster(r, 7)) return { ...d, startBlock: (d.startBlock ?? 0) + masterSteps.block };
-    if (tier === 'boss' && r.relics.includes('jagdhorn')) d = { ...d, maxHp: Math.round(d.maxHp * 0.92) };
+    if (tier === 'boss' && r.relics.includes('jagdhorn')) d = { ...d, maxHp: Math.round(d.maxHp * 0.9) };
     return tier === 'boss' && isMaster(r, 10) ? eachMove(d, (m) => (m.kind === 'charge' ? { ...m, threshold: m.threshold + masterSteps.threshold } : m)) : d;
   });
 }
@@ -543,8 +543,11 @@ function spareBoons(r: RunState, elite: boolean): Boon[] {
 
 const openItems = (r: RunState) => items.filter((x) => findOpen(x.id, r.known ?? 0));
 
+/** Grünspan nützt nur einem Team, das ätzt. */
+const canCorrode = (r: RunState): boolean => r.relics.includes('saeurephiole') || r.team.some((h) => skillsOfHero(r, h).some((x) => resolveSkill(x.id, r.upgrades)!.effects.some((fx) => fx.type === 'corrode')));
+
 function offerRelics(r: RunState, n: number): string[] {
-  return shuffle(r, allRelics.map((x) => x.id).filter((id) => !r.relics.includes(id) && findOpen(id, r.known ?? 0))).slice(0, n);
+  return shuffle(r, allRelics.map((x) => x.id).filter((id) => !r.relics.includes(id) && findOpen(id, r.known ?? 0) && (id !== 'gruenspan' || canCorrode(r)))).slice(0, n);
 }
 
 function applyBoon(r: RunState, b: Boon): void {
@@ -761,15 +764,16 @@ export function leaveRest(run: RunState): RunState {
 // ---------- Karawane ----------
 
 function stockShop(r: RunState): ShopItem[] {
-  const factor = (r.difficulty >= 4 ? stepsOf(r).price : 1) * (r.contract === 'collas' ? 1.1 : 1) * (r.relics.includes('haendlerring') ? 0.85 : 1);
+  const factor = (r.difficulty >= 4 ? stepsOf(r).price : 1) * (r.contract === 'collas' ? 1.1 : 1) * (r.relics.includes('haendlerring') ? 0.8 : 1);
   const price = (n: number) => Math.round((n + randInt(r, 9) - 4) * factor);
   const items: ShopItem[] = offerRelics(r, 2).map((id) => ({ kind: 'relic', id, price: price(75), sold: false }));
   const masters = offerMasters(r, 1)[0] ?? [];
-  for (const b of offerBoons(r, 3).slice(0, masters.length ? 2 : 3)) if (b.kind === 'upgrade') items.push({ kind: 'upgrade', id: b.id, price: price(45), sold: false });
   if (masters.length) {
     const cost = price(60);
     for (const b of masters) if (b.kind === 'master') items.push({ ...b, price: cost, sold: false });
   }
+  // Ein Paar nimmt den Platz von zwei Verbesserungen, sonst passt das Regal nicht mehr ohne Scrollen auf einen Laptop.
+  for (const b of offerBoons(r, 3).slice(0, masters.length ? 1 : 3)) if (b.kind === 'upgrade') items.push({ kind: 'upgrade', id: b.id, price: price(45), sold: false });
   for (const id of shuffle(r, learnable(r)).slice(0, 1)) items.push({ kind: 'skill', id, price: price(50), sold: false });
   for (const x of shuffle(r, openItems(r)).slice(0, 2)) items.push({ kind: 'item', id: x.id, price: price(x.price), sold: false });
   items.push({ kind: 'heal', amount: 10, price: price(30), sold: false });

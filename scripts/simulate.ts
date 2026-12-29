@@ -36,7 +36,7 @@ for (let i = from; i < from + runs; i++) {
     const e = (enc[k] ??= { n: 0, lost: 0, rounds: 0, hp: 0 });
     e.n++; e.rounds += end.round; e.hp += end.stats.hpLost;
     if (end.phase === 'lost') { e.lost++; deaths[k] = (deaths[k] ?? 0) + 1; }
-  }, undefined, true, mode, teamOf(i));
+  }, undefined, true, mode, teamOf(i), KNOWN);
   for (let a = 0; a <= r.act; a++) reached[a]!++;
   if (r.screen === 'won') won++;
   for (const id of r.team) { const h = (byHero[id] ??= [0, 0]); h[1]++; if (r.screen === 'won') h[0]++; }

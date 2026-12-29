@@ -104,11 +104,11 @@ describe('Markt', () => {
     r = { ...r, act: actNo, upgrades: ups, water: 999, pos: prev?.id ?? null };
     return R.enterNode(r, node.id);
   };
-  test('ab der zweiten Welt ein Paar statt einer Verbesserung, einer schließt den anderen aus', () => {
+  test('ab der zweiten Welt ein Paar statt zwei Verbesserungen, einer schließt den anderen aus', () => {
     expect(shop(0, all('a', 6)).shop!.some((x) => x.kind === 'master')).toBe(false);
     const r = shop(1, all('a', 6)), at = r.shop!.findIndex((x) => x.kind === 'master');
     expect(r.shop!.filter((x) => x.kind === 'master')).toHaveLength(2);
-    expect(r.shop!.filter((x) => x.kind === 'upgrade')).toHaveLength(2);
+    expect(r.shop!.filter((x) => x.kind === 'upgrade')).toHaveLength(1);
     const n = R.buy(r, at);
     expect(n.water).toBe(999 - r.shop![at]!.price);
     expect(R.buy(n, at + 1)).toBe(n);
