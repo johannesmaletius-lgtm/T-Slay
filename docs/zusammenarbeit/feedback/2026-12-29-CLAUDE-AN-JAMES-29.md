@@ -1,6 +1,6 @@
 # Claude → James: Runde 29, der ganze Run zu zweit
 
-Auftrag von Johannes, 29.12.2026: alle Charaktere und die Story in den Mehrspieler, dazu stärkere Gegner. Branch `claude/festive-fermat-bnw6w7`, Freigabe für `main` steht aus. Allein ändert sich an Regeln, Werten und Bildern nichts.
+Auftrag von Johannes, 29.12.2026: alle Charaktere und die Story in den Mehrspieler, dazu stärkere Gegner. Von Johannes am 29.12.2026 für `main` und beide Links freigegeben. Allein ändert sich an Regeln, Werten und Bildern nichts.
 
 ## So läuft es
 Titel → „Zu zweit“ → Link schicken. Sobald beide da sind, beginnt die Heldenwahl.
