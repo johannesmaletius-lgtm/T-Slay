@@ -75,6 +75,11 @@ export interface HeroDef {
   skills: SkillDef[];
 }
 
+/** Art der Meisterung, siehe `content/masteries.ts`. */
+export type MasterId = 'kern' | 'deckung' | 'eile' | 'leicht' | 'reserve' | 'faehrte' | 'bruch' | 'klaerung' | 'vorsorge' | 'hieb';
+/** Stand einer Technik: die gewählte Verbesserung, dahinter nach einem Plus die Meisterung. */
+export type Grade = 'a' | 'b' | `${'a' | 'b'}+${MasterId}`;
+
 export interface UpgradeDef {
   id: string;
   skillId: string;
@@ -311,7 +316,7 @@ export interface BattleState {
   heroes: HeroUnit[];
   enemies: EnemyUnit[];
   skills: Record<string, SkillState>;
-  upgrades: Record<string, 'a' | 'b'>;
+  upgrades: Record<string, Grade>;
   relics: string[];
   hazard: HazardDef | null;
   /** Einmal-Schalter der Fundstücke und Kampfhelfer. */

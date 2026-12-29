@@ -2,7 +2,7 @@
 import * as R from '../core/run';
 import { resolveSkill } from '../core/battle';
 import type { RunState } from '../core/run';
-import type { SkillDef } from '../core/types';
+import type { MasterId, SkillDef } from '../core/types';
 import type { MapNode } from '../core/map';
 import { heroById, heroes, ownerOf, unlockOrder } from '../content/heroes';
 import { upgradeById } from '../content/upgrades';
@@ -11,6 +11,7 @@ import { enemies, enemyById } from '../content/enemies';
 import { altById } from '../content/alternatives';
 import { contractById, contracts, thanksFrom, type ContractDef } from '../content/contracts';
 import { BAG_SIZE, itemById, items } from '../content/items';
+import { masterName } from '../content/masteries';
 import { modById, mods } from '../content/mods';
 import { questById } from '../content/quests';
 import { factionBadge } from './faction';
@@ -61,10 +62,11 @@ export function teamStrip(r: RunState): HTMLElement {
   const el = h('div.team-strip');
   for (const id of [...r.team].reverse()) {
     const hp = r.hp[id]!, max = r.maxHp[id]!;
-    const n = R.skillsOfHero(r, id).filter((s) => r.upgrades[s.id]).length;
-    el.append(h('div.mate', { ...help(heroById[id]!.displayName, `${heroById[id]!.role}. ${hp} von ${max} Lebenspunkten (LP). ${n} von 3 Fähigkeiten verbessert.
+    const own = R.skillsOfHero(r, id), n = own.filter((s) => r.upgrades[s.id]).length, m = own.filter((s) => R.isMastered(r, s.id)).length;
+    const state = `${n} von 3 Fähigkeiten verbessert${m ? `, ${m} gemeistert` : ''}`;
+    el.append(h('div.mate', { ...help(heroById[id]!.displayName, `${heroById[id]!.role}. ${hp} von ${max} Lebenspunkten (LP). ${state}.
 
-${R.skillsOfHero(r, id).map((s) => { const d = resolveSkill(s.id, r.upgrades)!; return d.name + ': ' + describeSkill(d) + ' ' + skillMeta(d); }).join('\n\n')}`, true), role: 'button', tabindex: 0, class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: `${n} von 3 Fähigkeiten verbessert`, 'aria-label': `${n} von 3 Fähigkeiten verbessert`, role: 'img' }, '◆'.repeat(n)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
+${R.skillsOfHero(r, id).map((s) => { const d = resolveSkill(s.id, r.upgrades)!; return d.name + ': ' + describeSkill(d) + ' ' + skillMeta(d); }).join('\n\n')}`, true), role: 'button', tabindex: 0, class: hp / max < 0.35 ? 'low' : '' }, portraitEl(id), h('div', h('b', heroById[id]!.displayName), h('span', `${hp}/${max} LP`, n ? h('i.up', { title: state, 'aria-label': state, role: 'img' }, h('b', '◆'.repeat(m)), '◆'.repeat(n - m)) : null), h('div.bar', h('i.fill', { style: `width:${(100 * hp) / max}%` })))));
   }
   return el;
 }
@@ -102,6 +104,16 @@ function upgradeCard(r: RunState, id: string, onclick: () => void, extra?: Node,
   return h('button.card', { type: 'button', onclick, disabled: off || !!why, 'data-boon': id, ...help(name, why ?? comparisonHelp(resolveSkill(skillId, sold ? {} : r.upgrades)!, resolveSkill(skillId, { [skillId]: variant })!) + (mod ? '\n\nGravur ' + mod.name + ' bleibt.' : '')) },
     ownerTag(ownerOf[skillId]!), h('span.glyph', { html: icon(skillId) }), h('span.name', name), why ? h('span.lost', why) : null,
     why ? null : versus(resolveSkill(skillId, sold ? {} : r.upgrades)!, resolveSkill(skillId, { [skillId]: variant })!),
+    mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
+}
+
+/** Eine Meisterung, verglichen mit der verbesserten Fassung. */
+function masterCard(r: RunState, b: { id: string; master: MasterId }, onclick: () => void, extra?: Node, off = false, sold = false): HTMLElement {
+  const g = r.upgrades[b.id], why = sold ? null : R.isMastered(r, b.id) ? 'Schon gemeistert' : !R.canMaster(r, b.id, b.master) ? GONE : null;
+  // Nach dem Kauf steht die Meisterung schon im Stand, verglichen wird weiter mit der Fassung davor.
+  const variant = (g?.[0] ?? 'a') as 'a' | 'b', name = masterName[b.master], now = resolveSkill(b.id, { [b.id]: variant })!, next = resolveSkill(b.id, { [b.id]: `${variant}+${b.master}` })!, mod = modById[r.mods?.[b.id] ?? ''];
+  return h('button.card.master', { type: 'button', onclick, disabled: off || !!why, 'data-master': `${b.id}+${b.master}`, ...help(`${name}: ${now.name}`, why ?? `Meisterung, die zweite Stufe. Jede Technik lässt sich nur einmal meistern.\n\n${comparisonHelp(now, next)}${mod ? `\n\nGravur ${mod.name} bleibt.` : ''}`) },
+    ownerTag(ownerOf[b.id]!), h('span.glyph', { html: icon(b.id) }), h('span.name', name), h('span.was', `Meisterung · ${now.name}`), why ? h('span.lost', why) : versus(now, next),
     mod && !why ? h('span.was', `Gravur ${mod.name} bleibt`) : null, extra ?? null);
 }
 
@@ -296,6 +308,17 @@ export function thanksScreen(act: number, contract: string | null | undefined, d
 
 // ---------- Beute ----------
 
+function boonTitle(w: R.Reward): string {
+  const lies = (...kinds: R.Boon['kind'][]) => w.boons.some((b) => kinds.includes(b.kind));
+  if (w.practiceSwap) return 'Neue Technik? (freiwillig)';
+  if (lies('item', 'water')) return w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit';
+  if (lies('skill', 'master')) {
+    const ways = [lies('upgrade') && 'verbessern', lies('master') && 'meistern', lies('skill') && 'tauschen'].filter(Boolean) as string[];
+    return `${w.extra ? 'Zwei Techniken' : 'Eine Technik'}: ${ways.length > 1 ? `${ways.slice(0, -1).join(', ')} oder ` : ''}${ways.at(-1)}`;
+  }
+  return w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs';
+}
+
 export function rewardScreen(r: RunState, go: Go): HTMLElement {
   const w = r.reward!;
   const body: HTMLElement[] = [];
@@ -307,16 +330,16 @@ export function rewardScreen(r: RunState, go: Go): HTMLElement {
     ? r.items!.map((id, i) => itemCard(id, () => { sfx.gain(); go(R.takeItem(r, i)); }, undefined, false, `gebt ihr für ${itemById[w.item!]!.name}`))
     : [itemCard(w.item!, () => { sfx.gain(); go(R.takeItem(r)); })]))));
   else if (step === 'mods') body.push(h('div.group', h('h2', 'Nebenaufgabe erledigt: eine Gravur'), h('p.sub', 'Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'), h('div.cards', ...w.mods!.map((m, i) => modCard(r, m, () => { sfx.gain(); go(R.takeMod(r, i)); })))));
-  else if (step === 'boons') body.push(h('div.group', h('h2', w.practiceSwap ? 'Neue Technik? (freiwillig)' : w.boons.some((b) => b.kind === 'item' || b.kind === 'water') ? (w.extra ? 'Nehmt zwei davon mit' : 'Nehmt eins davon mit') : w.boons.some((b) => b.kind === 'skill') ? (w.extra ? 'Zwei Techniken: verbessern oder tauschen' : 'Eine Technik: verbessern oder tauschen') : w.extra ? 'Zwei Verbesserungen für den Rest des Runs' : 'Eine Verbesserung für den Rest des Runs'), h('div.cards', ...w.boons.map((b, i) => {
+  else if (step === 'boons') body.push(h('div.group', h('h2', boonTitle(w)), h('div.cards', ...w.boons.map((b, i) => {
     const take = () => { sfx.gain(); go(R.takeBoon(r, i)); };
-    return b.kind === 'upgrade' ? upgradeCard(r, b.id, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(r, b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `Höchste LP ${r.maxHp[b.heroId]} → ${r.maxHp[b.heroId]! + b.amount}. Die aktuellen LP steigen mit.`));
+    return b.kind === 'upgrade' ? upgradeCard(r, b.id, take) : b.kind === 'master' ? masterCard(r, b, take) : b.kind === 'skill' ? skillCard(r, b.id, take) : b.kind === 'item' ? itemCard(b.id, take, undefined, full, full ? 'Der Beutel ist voll' : undefined) : b.kind === 'mod' ? modCard(r, b, take) : b.kind === 'water' ? waterCard(b.amount, take) : h('button.card', { type: 'button', onclick: take }, h('span.owner', portraitEl(b.heroId), h('span', heroById[b.heroId]!.displayName)), h('span.glyph', { html: icon('heart') }), h('span.name', 'Zäher werden'), h('span.text', `Höchste LP ${r.maxHp[b.heroId]} → ${r.maxHp[b.heroId]! + b.amount}. Die aktuellen LP steigen mit.`));
   }))));
   if (step === 'done' && (w.practiceSwap || !w.boons.length) && !w.camp && !w.boss && r.wins && R.upgradeNext(r)) body.push(h('p.story', 'Nach dem nächsten Kampf gibt es wieder eine Verbesserung.'));
   const skipWater = R.skipBoonWater(w);
   const label = { relic: 'Liegen lassen', item: 'Liegen lassen', mods: 'Ohne Gravur weiter', boons: w.practiceSwap ? 'Beibehalten' : skipWater ? `Ablehnen, +${skipWater} Wasser` : 'Ohne zweite Verbesserung weiter', done: 'Weiter' }[step];
   const more = boonOpen || !!w.item || !!w.mods;
   const leave = () => go(step === 'relic' && more ? { ...r, reward: { ...w, relicTaken: true } } : step === 'item' && (boonOpen || w.mods) ? R.skipItem(r) : step === 'mods' && boonOpen ? R.takeMod(r) : R.leaveReward(r));
-  const cost = R.rerollCost(r), canRoll = step === 'boons' && w.boons.some((b) => b.kind === 'upgrade');
+  const cost = R.rerollCost(r), canRoll = step === 'boons' && R.canReroll(w);
   return shell('reward', r, R.rewardTitle(r), w.water ? `+${w.water} Wasser` : '', body, [
     ...(canRoll ? [btn(`Neu auslegen, −${cost} Wasser`, () => { sfx.select(); go(R.reroll(r)); }, 'quiet', r.water < cost)] : []),
     btn(label, leave, step === 'done' ? 'main' : 'quiet')]);
@@ -381,6 +404,7 @@ export function shopScreen(r: RunState, go: Go): HTMLElement {
     const buy = () => { sfx.gain(); go(R.buy(r, i)); };
     if (it.kind === 'relic') return relicCard(it.id, buy, price, off);
     if (it.kind === 'upgrade') return upgradeCard(r, it.id, buy, price, off, it.sold);
+    if (it.kind === 'master') return masterCard(r, it, buy, price, off, it.sold);
     // Verkauftes bleibt liegen, wie es angeboten war, auch wenn ihr es inzwischen könnt.
     if (it.kind === 'skill') return skillCard(r, it.id, buy, price, off, it.sold);
     if (it.kind === 'item') return itemCard(it.id, buy, price, off, !it.sold && R.bagFull(r) ? 'Der Beutel ist voll' : undefined);
@@ -463,7 +487,7 @@ export function endScreen(r: RunState, unlocked: number | null, hero: string | n
     hero || unlocked ? h('div.end-unlocks',
       hero ? h('p.rule', `${heroById[hero]!.displayName} ist frei und steht vor dem nächsten Aufbruch zur Wahl.`) : null,
       unlocked ? h('p.rule', `Härtegrad ${unlocked} ist frei: ${R.difficultyText(r.mode ?? 'kurz')[unlocked]}.`) : null) : null,
-    h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Fundstücke', String(r.relics.length))),
+    h('dl.stats', row('Kämpfe', String(st.battles)), row('Runden', String(st.rounds)), row('Verlorene LP', String(st.hpLost)), row('Verbesserungen', `${Object.keys(r.upgrades).length} von 12`), row('Meisterungen', String(Object.keys(r.upgrades).filter((id) => R.isMastered(r, id)).length)), row('Fundstücke', String(r.relics.length))),
     h('section.run-recap', { 'aria-labelledby': 'recap-title' },
       h('h2', { id: 'recap-title' }, 'Euer Run im Rückblick'),
       h('div.recap-grid', ...recap.map(({id, damage, energyPercent, leader, favorite}) =>
@@ -497,6 +521,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Blick '), 'lässt sich in manchen Kämpfen mit den Pfeilen drehen. Beobachtet dabei die Zahlen über euren Helden.'),
       h('p', h('b', 'Ausgefallen '), 'heißt nicht verloren. Gewinnt der Rest, kommt der Held mit 15 % seiner maximalen LP zurück (aufgerundet).'),
       h('p', h('b', 'Umlernen '), 'tauscht eine Fähigkeit gegen eine andere vom selben Platz. Es bleiben immer drei. Eliten, Markt und Lager bieten neue an.'),
+      h('p', h('b', 'Meisterungen '), 'sind die zweite Stufe einer schon verbesserten Fähigkeit. Es gibt sie ab der zweiten Welt bei Eliten, beim Boss und auf dem Markt. Zwei liegen aus, eine davon nehmt ihr, und jede Fähigkeit lässt sich nur einmal meistern.'),
       h('p', h('b', 'Neue Helden '), `kommen mit jedem ganz gewonnenen Run dazu, in dieser Reihenfolge: ${unlockOrder.map((id) => heroById[id]!.displayName).join(', ')}. Vor dem Aufbruch wählt ihr vier und stellt sie auf.`),
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),

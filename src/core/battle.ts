@@ -4,10 +4,11 @@
  */
 import { heroById, loadout, ownerOf, skillById, teamEnergy } from '../content/heroes';
 import { itemById } from '../content/items';
+import { mastered } from '../content/masteries';
 import { upgradeById } from '../content/upgrades';
 import { pick, type HasRng } from './rng';
 import type {
-  Action, BattleEvent, BattleState, Core, Effect, EnemyDef, EnemyUnit, Flank, HazardDef, HeroUnit, Intent, Move, Reaction, SkillDef, StepResult, TargetPick, Unit,
+  Action, BattleEvent, BattleState, Core, Effect, EnemyDef, EnemyUnit, Flank, Grade, HazardDef, HeroUnit, Intent, MasterId, Move, Reaction, SkillDef, StepResult, TargetPick, Unit,
 } from './types';
 
 export const MARK_BONUS = 4;
@@ -32,7 +33,7 @@ export interface BattleConfig {
   enemies: EnemyDef[];
   hp?: Record<string, number>;
   maxHp?: Record<string, number>;
-  upgrades?: Record<string, 'a' | 'b'>;
+  upgrades?: Record<string, Grade>;
   relics?: string[];
   hazard?: HazardDef | null;
   learned?: string[];
@@ -69,12 +70,20 @@ export const unitById = (s: BattleState, uid: string | undefined): HeroUnit | En
 /** Die drei Fähigkeiten, die dieser Held in diesem Kampf hat. */
 export const skillsOf = (s: BattleState, heroId: string): SkillDef[] => loadout(heroId, s.learned);
 
-export function resolveSkill(skillId: string, upgrades: Record<string, 'a' | 'b'>): SkillDef | undefined {
+/** Fertig gerechnete Fassungen. Sie ändern sich nie, und die Vorschau fragt sehr oft danach. */
+const graded = new Map<string, SkillDef>();
+
+export function resolveSkill(skillId: string, upgrades: Record<string, Grade>): SkillDef | undefined {
   const base = skillById[skillId];
-  const variant = upgrades[skillId];
-  if (!base || !variant) return base;
-  const up = upgradeById[`${skillId}_${variant}`]!;
-  return { ...base, ...up.patch, name: up.name };
+  const grade = upgrades[skillId];
+  if (!base || !grade) return base;
+  const key = `${skillId}_${grade}`, known = graded.get(key);
+  if (known) return known;
+  const [variant, master] = grade.split('+') as ['a' | 'b', MasterId?];
+  const up = upgradeById[`${skillId}_${variant}`]!, better: SkillDef = { ...base, ...up.patch, name: up.name };
+  const def = master ? { ...(mastered(base, better, master) ?? better), name: `${up.name} II` } : better;
+  graded.set(key, def);
+  return def;
 }
 
 export interface SkillInfo {

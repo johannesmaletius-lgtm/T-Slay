@@ -1,11 +1,12 @@
 /** Run-Logik: Karte, Belohnungen, Lager, Karawane, Ereignisse. Rein und seriell speicherbar. */
-import { heroById, heroes, loadout, startTeam } from '../content/heroes';
+import { heroById, heroes, loadout, ownerOf, skillById, startTeam } from '../content/heroes';
 import { altById, alternatives } from '../content/alternatives';
 import { contracts } from '../content/contracts';
 import { BAG_SIZE, items as allItems } from '../content/items';
 import { modById, mods as allMods } from '../content/mods';
 import { questById, quests, type QuestDef } from '../content/quests';
 import { upgrades as allUpgrades, upgradeById } from '../content/upgrades';
+import { mastersFor } from '../content/masteries';
 import { relics as allRelics } from '../content/relics';
 import { enemyById } from '../content/enemies';
 import { sectionNames, worlds, type Tier } from '../content/worlds';
@@ -13,7 +14,7 @@ import { eventById, events, type Outcome } from '../content/events';
 import { createBattle, echoes, resolveSkill } from './battle';
 import { generateExpedition, generateMap, sectionAt, type RunMap } from './map';
 import { hashSeed, pick, randInt, shuffle } from './rng';
-import type { BattleState, EnemyDef, Move } from './types';
+import type { BattleState, EnemyDef, Grade, MasterId, Move } from './types';
 
 export const SAVE_VERSION = 1;
 export const SKIP_WATER = 10;
@@ -39,7 +40,8 @@ export const expeditionLoot = {
   water: 0.6,
 };
 
-export type Boon = { kind: 'upgrade'; id: string } | { kind: 'skill'; id: string } | { kind: 'vigor'; heroId: string; amount: number }
+/** Bei `master` ist `id` die Technik. */
+export type Boon = { kind: 'upgrade'; id: string } | { kind: 'master'; id: string; master: MasterId } | { kind: 'skill'; id: string } | { kind: 'vigor'; heroId: string; amount: number }
   | { kind: 'item'; id: string } | ({ kind: 'mod' } & Engraving) | { kind: 'water'; amount: number };
 export interface Engraving { skillId: string; mod: string }
 
@@ -66,7 +68,7 @@ export interface Reward {
   mods?: Engraving[];
 }
 
-export type ShopItem = { price: number; sold: boolean } & ({ kind: 'relic'; id: string } | { kind: 'upgrade'; id: string } | { kind: 'skill'; id: string } | { kind: 'item'; id: string } | { kind: 'heal'; amount: number });
+export type ShopItem = { price: number; sold: boolean } & ({ kind: 'relic'; id: string } | { kind: 'upgrade'; id: string } | { kind: 'master'; id: string; master: MasterId } | { kind: 'skill'; id: string } | { kind: 'item'; id: string } | { kind: 'heal'; amount: number });
 
 export type Screen = 'map' | 'battle' | 'reward' | 'rest' | 'event' | 'shop' | 'interlude' | 'contract' | 'learn' | 'won' | 'lost';
 
@@ -94,7 +96,7 @@ export interface RunState {
   team: string[];
   hp: Record<string, number>;
   maxHp: Record<string, number>;
-  upgrades: Record<string, 'a' | 'b'>;
+  upgrades: Record<string, Grade>;
   relics: string[];
   /** Gelernte Fähigkeiten, je Platz höchstens eine. Fehlt in älteren Ständen. */
   learned?: string[];
@@ -379,7 +381,7 @@ export function finishBattle(run: RunState): RunState {
   const relicCount = tier === 'boss' ? 3 : tier === 'elite' ? 2 : promised?.relic ? 1 : 0;
   const normal = tier !== 'elite' && tier !== 'boss';
   const practiceSwap = normal && long && !upgradeNext(r);
-  const boons = practiceSwap ? offerPracticeSwaps(r) : !normal || upgradeNext(r) ? offerBoons(r, 3, tier === 'elite') : [];
+  const boons = practiceSwap ? offerPracticeSwaps(r) : !normal || upgradeNext(r) ? offerBoons(r, 3, tier === 'elite', !normal) : [];
   if (long && normal) r.wins = (r.wins ?? 0) + 1;
   r.reward = { title: tier === 'boss' ? `${world(r).name} liegt hinter euch` : tier === 'elite' ? 'Schwerer Sieg' : 'Sieg', water, boons, ...(practiceSwap ? { practiceSwap: true } : {}), relics: offerRelics(r, relicCount), boonTaken: false, relicTaken: false, boss: tier === 'boss' };
   if (tier === 'elite') {
@@ -474,18 +476,45 @@ function offerPracticeSwaps(r: RunState): Boon[] {
   return result;
 }
 
-/** Drei Verbesserungen für drei verschiedene Fähigkeiten, möglichst von verschiedenen Helden. `skill` legt zuletzt eine lernbare Fähigkeit dazu. */
-function offerBoons(r: RunState, count: number, skill = false): Boon[] {
+// ---------- Meisterungen ----------
+
+/** Meisterungen gibt es ab der zweiten Welt. */
+const MASTER_ACT = 1;
+/** Die zwei Meisterungen dieser verbesserten Fassung. */
+export const masterOptions = (skillId: string, variant: 'a' | 'b'): MasterId[] => mastersFor(skillById[skillId]!, resolveSkill(skillId, { [skillId]: variant })!, ownerOf[skillId]!);
+export const isMastered = (r: RunState, skillId: string): boolean => !!r.upgrades[skillId]?.includes('+');
+/** Nur Verbessertes lässt sich meistern, und jede Technik nur einmal. */
+export const canMaster = (r: RunState, skillId: string, id: MasterId): boolean => {
+  const g = r.upgrades[skillId];
+  return (g === 'a' || g === 'b') && equipped(r, skillId) && masterOptions(skillId, g).includes(id);
+};
+
+/** Paare zur Wahl: je Technik beide Meisterungen. Ein eigener Würfel lässt die übrige Beute, wie sie ist. */
+function offerMasters(r: RunState, n: number): Boon[][] {
+  if (r.act < MASTER_ACT) return [];
+  const open = r.team.flatMap((h) => skillsOfHero(r, h).map((s) => s.id)).filter((id) => r.upgrades[id] && !isMastered(r, id));
+  return shuffle({ rng: hashSeed(`${r.seed}/meister/${r.act}/${r.pos}/${r.rng}`) }, open).slice(0, n)
+    .map((id) => masterOptions(id, r.upgrades[id] as 'a' | 'b').map((master): Boon => ({ kind: 'master', id, master })));
+}
+
+/**
+ * Drei Verbesserungen für drei verschiedene Fähigkeiten, möglichst von verschiedenen Helden. `skill` legt zuletzt eine lernbare Fähigkeit dazu,
+ * `master` tauscht eine Verbesserung gegen ein Paar Meisterungen, und noch eine, wenn sonst Plätze leer blieben.
+ */
+function offerBoons(r: RunState, count: number, skill = false, master = false): Boon[] {
+  const pairs = master ? offerMasters(r, 2) : [];
   const fresh = skill ? shuffle(r, learnable(r)).slice(0, 1) : [];
-  const n = count - fresh.length;
+  let n = count - fresh.length - Math.min(1, pairs.length);
   const open = shuffle(r, r.team.flatMap((h) => skillsOfHero(r, h).map((s) => ({ hero: h, skill: s.id }))).filter((x) => !r.upgrades[x.skill] && upgradeById[`${x.skill}_a`]));
   const picked: typeof open = [];
   for (const x of open) if (picked.length < n && !picked.some((p) => p.hero === x.hero)) picked.push(x);
   for (const x of open) if (picked.length < n && !picked.includes(x)) picked.push(x);
+  const second = pairs.length > 1 && picked.length < n;
+  if (second) n -= 1;
   const boons: Boon[] = picked.map((x) => ({ kind: 'upgrade', id: pick(r, allUpgrades.filter((u) => u.skillId === x.skill)).id }));
   if (r.mode === 'expedition') boons.push(...spareBoons(r, skill).slice(0, n - boons.length));
   else for (const heroId of shuffle(r, r.team)) if (boons.length < n) boons.push({ kind: 'vigor', heroId, amount: 5 });
-  return [...boons, ...fresh.map((id): Boon => ({ kind: 'skill', id }))];
+  return [...boons, ...pairs.slice(0, second ? 2 : 1).flat(), ...fresh.map((id): Boon => ({ kind: 'skill', id }))];
 }
 
 /** Füllt in der Expedition leere Plätze, wenn kaum noch etwas zu verbessern ist. Eliten haben schon einen Gegenstand dabei. */
@@ -502,7 +531,8 @@ function applyBoon(r: RunState, b: Boon): void {
   if (b.kind === 'upgrade') {
     const u = upgradeById[b.id]!;
     r.upgrades[u.skillId] = u.variant;
-  } else if (b.kind === 'skill') swapSkill(r, b.id);
+  } else if (b.kind === 'master') r.upgrades[b.id] = `${r.upgrades[b.id] as 'a' | 'b'}+${b.master}`;
+  else if (b.kind === 'skill') swapSkill(r, b.id);
   else if (b.kind === 'item') (r.items ??= []).push(b.id);
   else if (b.kind === 'mod') (r.mods ??= {})[b.skillId] = b.mod;
   else if (b.kind === 'water') r.water += b.amount;
@@ -542,13 +572,15 @@ export const canEngrave = (r: RunState, m: Engraving): boolean =>
 export function takeBoon(run: RunState, i: number): RunState {
   const b = run.reward?.boons[i];
   if (run.screen !== 'reward' || !b || run.reward!.boonTaken || (b.kind === 'item' && bagFull(run))) return run;
-  if ((b.kind === 'upgrade' && !canUpgrade(run, b.id)) || (b.kind === 'mod' && !canEngrave(run, b)) || (b.kind === 'skill' && !canLearn(run, b.id))) return run;
+  if ((b.kind === 'upgrade' && !canUpgrade(run, b.id)) || (b.kind === 'master' && !canMaster(run, b.id, b.master)) || (b.kind === 'mod' && !canEngrave(run, b)) || (b.kind === 'skill' && !canLearn(run, b.id))) return run;
   const r = structuredClone(run);
   applyBoon(r, b);
   const w = r.reward!;
-  if (w.extra && w.boons.length > 1) {
+  // Mit einer Meisterung ist auch ihr Gegenstück vergeben.
+  const left = w.boons.filter((x, j) => j !== i && !(b.kind === 'master' && x.kind === 'master' && x.id === b.id));
+  if (w.extra && left.length) {
     w.extra -= 1;
-    w.boons.splice(i, 1);
+    w.boons = left;
   } else w.boonTaken = true;
   return r;
 }
@@ -586,15 +618,19 @@ export function takeMod(run: RunState, i?: number): RunState {
 /** Neu auslegen kostet Wasser und wird bei derselben Beute jedes Mal teurer. */
 export const rerollCost = (r: RunState): number => 15 + 10 * (r.reward?.rerolls ?? 0);
 
+export const canReroll = (w: Reward): boolean => w.boons.some((b) => b.kind === 'upgrade' || b.kind === 'master');
+
 export function reroll(run: RunState): RunState {
   const w = run.reward;
-  if (run.screen !== 'reward' || !w || w.boonTaken || !w.boons.some((b) => b.kind === 'upgrade') || run.water < rerollCost(run)) return run;
+  if (run.screen !== 'reward' || !w || w.boonTaken || !canReroll(w) || run.water < rerollCost(run)) return run;
   const key = (l: Boon[]) => l.map((b) => JSON.stringify(b)).sort().join();
   const r = structuredClone(run), old = key(w.boons);
   r.water -= rerollCost(run);
   // Ein paar Versuche, damit nie genau dasselbe noch einmal liegt.
-  const skill = w.boons.some((b) => b.kind === 'skill');
-  for (let i = 0; i < 12 && key(r.reward!.boons) === old; i++) r.reward!.boons = offerBoons(r, w.boons.length, skill);
+  const skill = w.boons.some((b) => b.kind === 'skill'), master = w.boons.some((b) => b.kind === 'master');
+  // Ein Paar Meisterungen belegt einen Platz.
+  const count = new Set(w.boons.map((b, i) => (b.kind === 'master' ? b.id : i))).size;
+  for (let i = 0; i < 12 && key(r.reward!.boons) === old; i++) r.reward!.boons = offerBoons(r, count, skill, master);
   if (key(r.reward!.boons) === old) return run;
   r.reward!.rerolls = (w.rerolls ?? 0) + 1;
   return r;
@@ -707,7 +743,12 @@ function stockShop(r: RunState): ShopItem[] {
   const factor = (r.difficulty >= 4 ? stepsOf(r).price : 1) * (r.contract === 'collas' ? 1.1 : 1);
   const price = (n: number) => Math.round((n + randInt(r, 9) - 4) * factor);
   const items: ShopItem[] = offerRelics(r, 2).map((id) => ({ kind: 'relic', id, price: price(75), sold: false }));
-  for (const b of offerBoons(r, 3)) if (b.kind === 'upgrade') items.push({ kind: 'upgrade', id: b.id, price: price(45), sold: false });
+  const masters = offerMasters(r, 1)[0] ?? [];
+  for (const b of offerBoons(r, 3).slice(0, masters.length ? 2 : 3)) if (b.kind === 'upgrade') items.push({ kind: 'upgrade', id: b.id, price: price(45), sold: false });
+  if (masters.length) {
+    const cost = price(60);
+    for (const b of masters) if (b.kind === 'master') items.push({ ...b, price: cost, sold: false });
+  }
   for (const id of shuffle(r, learnable(r)).slice(0, 1)) items.push({ kind: 'skill', id, price: price(50), sold: false });
   for (const x of shuffle(r, allItems).slice(0, 2)) items.push({ kind: 'item', id: x.id, price: price(x.price), sold: false });
   items.push({ kind: 'heal', amount: 10, price: price(30), sold: false });
@@ -716,12 +757,13 @@ function stockShop(r: RunState): ShopItem[] {
 
 export function buy(run: RunState, i: number): RunState {
   const item = run.shop?.[i];
-  if (run.screen !== 'shop' || !item || item.sold || run.water < item.price || (item.kind === 'item' && bagFull(run)) || (item.kind === 'upgrade' && !canUpgrade(run, item.id)) || (item.kind === 'skill' && !canLearn(run, item.id))) return run;
+  if (run.screen !== 'shop' || !item || item.sold || run.water < item.price || (item.kind === 'item' && bagFull(run)) || (item.kind === 'upgrade' && !canUpgrade(run, item.id)) || (item.kind === 'master' && !canMaster(run, item.id, item.master)) || (item.kind === 'skill' && !canLearn(run, item.id))) return run;
   const r = structuredClone(run);
   const it = r.shop![i]!;
   r.water -= it.price;
   it.sold = true;
   if (it.kind === 'relic') addRelic(r, it.id);
+  else if (it.kind === 'master') applyBoon(r, { kind: 'master', id: it.id, master: it.master });
   else if (it.kind === 'upgrade' || it.kind === 'skill') applyBoon(r, { kind: it.kind, id: it.id });
   else if (it.kind === 'item') (r.items ??= []).push(it.id);
   else healAll(r, it.amount);

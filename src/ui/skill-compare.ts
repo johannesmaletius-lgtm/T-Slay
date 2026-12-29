@@ -19,6 +19,7 @@ export interface SwapComparison {
   slot: number;
   back: boolean;
   improved: boolean;
+  mastered: boolean;
   engraving?: ModDef;
 }
 
@@ -29,7 +30,7 @@ export function swapComparison(r: RunState, id: string): SwapComparison | null {
     old: resolveSkill(p.off, r.upgrades)!,
     next: resolveSkill(p.on, {})!,
     hero: a.hero, slot: heroById[a.hero]!.skills.findIndex((s) => s.id === a.replaces) + 1,
-    back: p.back, improved: !!r.upgrades[p.off], engraving: modById[r.mods?.[p.off] ?? ''],
+    back: p.back, improved: !!r.upgrades[p.off], mastered: R.isMastered(r, p.off), engraving: modById[r.mods?.[p.off] ?? ''],
   };
 }
 
@@ -54,8 +55,8 @@ export function comparisonRows(old: SkillDef, next: SkillDef): { label: string; 
   ];
 }
 
-const stateLabel = (x: SwapComparison) => [x.improved ? 'Verbessert' : '', x.engraving ? `Gravur: ${x.engraving.name}` : ''].filter(Boolean).join(' · ');
-export const swapLoss = (x: SwapComparison): string => [x.improved ? 'Verbesserung' : '', x.engraving ? `Gravur ${x.engraving.name}` : ''].filter(Boolean).join(' und ');
+const stateLabel = (x: SwapComparison) => [x.mastered ? 'Gemeistert' : x.improved ? 'Verbessert' : '', x.engraving ? `Gravur: ${x.engraving.name}` : ''].filter(Boolean).join(' · ');
+export const swapLoss = (x: SwapComparison): string => [x.improved ? `Verbesserung${x.mastered ? ' samt Meisterung' : ''}` : '', x.engraving ? `Gravur ${x.engraving.name}` : ''].filter(Boolean).join(' und ');
 
 export function swapHelp(x: SwapComparison): string {
   const rows = comparisonRows(x.old, x.next);

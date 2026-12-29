@@ -10,7 +10,9 @@ import { relics } from '../content/relics';
 import { upgradeById } from '../content/upgrades';
 import { sectionNames, worlds } from '../content/worlds';
 import { GAUGE_MAX, BANK_CAP, NEXT_BLOCK, CORRODE, CORRODE_CAP, RALLY, RALLY_BY, SEED_HEAL, RENEW, STAND, TRAIL, TRAIL_BY, LOST, DRAIN_CAP, SALVAGE_CAP, resolveSkill } from './battle';
-import { SALVAGE_WORLD, SAVE_VERSION, isTeam, maxDifficulty, type RunMode, type RunState } from './run';
+import { isMaster } from '../content/masteries';
+import { SALVAGE_WORLD, SAVE_VERSION, isTeam, masterOptions, maxDifficulty, type RunMode, type RunState } from './run';
+import type { Grade, MasterId } from './types';
 
 export function serializeRun(r: RunState): string {
   return JSON.stringify(r);
@@ -24,7 +26,11 @@ const dict = (v: unknown, ok: (x: unknown, key: string) => boolean): v is Obj =>
 const known = (table: Obj) => (v: unknown): boolean => typeof v === 'string' && Object.hasOwn(table, v);
 
 const isRelic = (v: unknown): boolean => relics.some((x) => x.id === v);
-const isUpgradeMap = (v: unknown): boolean => dict(v, (x, k) => Object.hasOwn(upgradeById, `${k}_${String(x)}`));
+/** `a`, `b` oder mit Meisterung `a+kern`. Nur was diese Fassung wirklich anbietet, zählt. */
+const isUpgradeMap = (v: unknown): boolean => dict(v, (x, k) => {
+  const [variant, master, more] = String(x).split('+');
+  return Object.hasOwn(upgradeById, `${k}_${variant}`) && more === undefined && (master === undefined || masterOptions(k, variant as 'a' | 'b').includes(master as MasterId));
+});
 const isOpt = (v: unknown, ok: (x: unknown) => boolean): boolean => v === undefined || ok(v);
 /** Je Platz höchstens eine gelernte Fähigkeit. */
 const isLearned = (v: unknown): boolean => list(v, known(altById)) && new Set((v as string[]).map((id) => altById[id]!.replaces)).size === v.length;
@@ -64,7 +70,7 @@ function isBattle(b: unknown, team: unknown[]): boolean {
   const round = b['round'] as number;
   const control = (u: Obj): boolean => isOpt(u['controlWard'], (v) => int(v, 1, round + 3)) && isOpt(u['control'], (v) => isObj(v) && ['stun', 'sleep'].includes(String(v['kind'])) && int(v['round'], round, round + 1));
   /** Es zählt die verbesserte Fassung: Manche Technik macht erst mit ihr Schaden. */
-  const hits = (id: string): boolean => isUpgradeMap(b['upgrades']) && resolveSkill(id, b['upgrades'] as Record<string, 'a' | 'b'>)!.effects.some((fx) => fx.type === 'damage');
+  const hits = (id: string): boolean => isUpgradeMap(b['upgrades']) && resolveSkill(id, b['upgrades'] as Record<string, Grade>)!.effects.some((fx) => fx.type === 'damage');
   const heroStrike = (u: Obj): boolean => isOpt(u['lastStrike'], (v) => isObj(v) && int(v['round'], 1, round) && int(v['order'], 1) && typeof v['skillId'] === 'string' && ownerOf[v['skillId']] === u['uid'] && hits(v['skillId']));
   const enemyStrike = (u: Obj): boolean => isOpt(u['lastStrike'], (v) => isObj(v) && int(v['round'], 1, round) && int(v['damage'])) && isOpt(u['storedEnergy'], (v) => int(v, 1, 6));
   const heroes = list(b['heroes'], (u) => unit(u) && control(u) && heroStrike(u) && team.includes(u['defId']) && int(u['wound']) && typeof u['jam'] === 'boolean' && isOpt(u['cloaked'], (v) => v === true) && (u['cloaked'] !== true || (u['hp'] as number)>0));
@@ -108,8 +114,8 @@ function isBattle(b: unknown, team: unknown[]): boolean {
 
 const isReward = (w: unknown): boolean => isObj(w) && typeof w['title'] === 'string' && int(w['water']) && typeof w['boonTaken'] === 'boolean' && typeof w['relicTaken'] === 'boolean' && typeof w['boss'] === 'boolean' && isOpt(w['rerolls'], (x) => int(x)) && isOpt(w['extra'], (x) => int(x)) && isOpt(w['practiceSwap'], (v) => typeof v === 'boolean') && (!w['practiceSwap'] || (w['boss'] === false && !w['camp'] && w['extra'] === undefined && list(w['boons'], (x) => isObj(x) && x['kind'] === 'skill') && (w['boons'] as unknown[]).length <= 2)) && isOpt(w['item'], known(itemById))
   && isOpt(w['mods'], (l) => list(l, (x) => isObj(x) && known(skillById)(x['skillId']) && known(modById)(x['mod'])))
-  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'mod' ? known(skillById)(x['skillId']) && known(modById)(x['mod']) : x['kind'] === 'water' ? int(x['amount']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
-const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price']) && typeof x['sold'] === 'boolean' && (x['kind'] === 'relic' ? isRelic(x['id']) : x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'heal' && int(x['amount'])));
+  && list(w['relics'], isRelic) && list(w['boons'], (x) => isObj(x) && (x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'master' ? known(skillById)(x['id']) && isMaster(x['master']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'mod' ? known(skillById)(x['skillId']) && known(modById)(x['mod']) : x['kind'] === 'water' ? int(x['amount']) : x['kind'] === 'vigor' && known(heroById)(x['heroId']) && int(x['amount'])));
+const isShop = (v: unknown): boolean => list(v, (x) => isObj(x) && int(x['price']) && typeof x['sold'] === 'boolean' && (x['kind'] === 'relic' ? isRelic(x['id']) : x['kind'] === 'upgrade' ? known(upgradeById)(x['id']) : x['kind'] === 'master' ? known(skillById)(x['id']) && isMaster(x['master']) : x['kind'] === 'skill' ? known(altById)(x['id']) : x['kind'] === 'item' ? known(itemById)(x['id']) : x['kind'] === 'heal' && int(x['amount'])));
 
 function isRun(r: unknown): r is RunState {
   if (!isObj(r) || r['version'] !== SAVE_VERSION || typeof r['seed'] !== 'string' || typeof r['rng'] !== 'number') return false;

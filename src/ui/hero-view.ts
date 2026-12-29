@@ -2,6 +2,7 @@
 import { alternatives } from '../content/alternatives';
 import { heroById, heroIdentity, skillById } from '../content/heroes';
 import { heroLore } from '../content/story';
+import { masterName } from '../content/masteries';
 import { modById } from '../content/mods';
 import { upgrades } from '../content/upgrades';
 import { resolveSkill } from '../core/battle';
@@ -30,8 +31,9 @@ export function heroPage(id: string, r: R.RunState | null): HTMLElement {
   const detail = (skillId: string, equippedId?: string) => {
     const s = (run && resolveSkill(skillId, run.upgrades)) ?? skillById[skillId]!, on = run && R.equipped(run, skillId), mod = modById[run?.mods?.[skillId] ?? ''];
     const ups = run?.upgrades[skillId] ? [] : upgrades.filter((u) => u.skillId === skillId).map((u) => `${u.name.split(' · ').at(-1)}: ${u.text}`);
+    const g = run?.upgrades[skillId], options = on && (g === 'a' || g === 'b') ? R.masterOptions(skillId, g) : [];
     const note = on ? 'VORHER · Ausgerüstet' : equippedId ? `Ersetzt: ${resolveSkill(equippedId, run!.upgrades)!.name}` : null;
-    const row = skillRow(s, note, [...ups, mod ? `Gravur ${mod.name}: ${mod.text}` : null]);
+    const row = skillRow(s, note, [...ups, options.length ? `Meisterung ab der zweiten Welt: ${options.map((m) => masterName[m]).join(' oder ')}` : null, mod ? `Gravur ${mod.name}: ${mod.text}` : null]);
     if (on) row.classList.add('on');
     return row;
   };

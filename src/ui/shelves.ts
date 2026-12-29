@@ -4,7 +4,7 @@ export type ShelfId = 'finds' | 'skills' | 'supplies';
 /** Die drei Reiter im Markt. */
 export const shelves: { id: ShelfId; name: string; kinds: ShopItem['kind'][] }[] = [
   { id: 'finds', name: 'Fundstücke', kinds: ['relic'] },
-  { id: 'skills', name: 'Techniken', kinds: ['upgrade', 'skill'] },
+  { id: 'skills', name: 'Techniken', kinds: ['upgrade', 'master', 'skill'] },
   { id: 'supplies', name: 'Versorgung', kinds: ['item', 'heal'] },
 ];
 export const shelfOf = (x: ShopItem) => shelves.find((s) => s.kinds.includes(x.kind))!;
