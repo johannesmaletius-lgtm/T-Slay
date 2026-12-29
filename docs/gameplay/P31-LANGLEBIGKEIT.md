@@ -56,6 +56,8 @@ Sieg 1 bis 8 öffnet wie bisher je einen Helden, Sieg 9 bis 20 je einen Fund (`s
 | 3 | 46 % | 43 % |
 | 7 | 12 % | 13 % |
 
+Ohne jede Freischaltung (nur 80 Läufe): 84, 49 und 21 %, vorher mit denselben Seeds 75, 46 und 15 %. Das ist etwas leichter, liegt aber noch im Bereich des Zufalls.
+
 Die ersten Werte waren zu schwach: Mit allen Funden offen fiel Grad 3 auf 31 % (80 Läufe), Freischalten hätte also geschadet. Deshalb angehoben, alt → neu: Zielfaden 2 → 3 Block, Prellstein 2 → 3 LP, Mauerkrone ab 12 → 10 Block, Säurephiole 2 → 3 Ätzung, Quellstein 4 → 6 LP, Jagdhorn 8 → 10 %, Wellenbrecher 3 → 4 Block, Händlerring 15 → 20 %, Blendglas bei jedem besiegten statt nur bei markierten Gegnern. Tropfen 3 → 4 LP, Zünder +4 → +5, Schirm 2 → 3 Block, Riss 3 → 4 Block.
 
 Nachmessen: `KNOWN=20 npm run sim -- 80 klug 3 expedition - 100`. `KNOWN` ist die Zahl der Siege vor dem Aufbruch.
