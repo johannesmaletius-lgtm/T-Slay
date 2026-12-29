@@ -1,6 +1,6 @@
 # Claude → James: Runde 29, mehr Upgrades
 
-Auftrag von Johannes: mehr Upgrades, damit das Spiel länger trägt. Er hat den Umfang so bestätigt. Branch `claude/nifty-pascal-37v3vm`, Basis `main` 1f941f3, noch nicht live. Regeln, Werte und Messung stehen in [P31](../../gameplay/P31-LANGLEBIGKEIT.md).
+Auftrag von Johannes: mehr Upgrades, damit das Spiel länger trägt. Er hat den Umfang so bestätigt. Branch `claude/nifty-pascal-37v3vm`, Basis `main` 1f941f3, am 29.12.2026 von Johannes für `main` und beide Links freigegeben. Regeln, Werte und Messung stehen in [P31](../../gameplay/P31-LANGLEBIGKEIT.md).
 
 ## Neu
 - **Meisterungen:** Eine verbesserte Technik lässt sich ab der zweiten Welt noch einmal verbessern, immer mit zwei Möglichkeiten. Es gibt sie bei Eliten, beim Boss und auf dem Markt.

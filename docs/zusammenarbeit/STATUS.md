@@ -72,7 +72,7 @@ James hat [Design-Risikocheck](../gameplay/DESIGN-RISIKOCHECK.md) mit mathematis
 Basis `main` ad72572d7b5dc93e5d239929b7a57f3fd1e6bd28 (P24/P25 und Gegenimpuls 4 Energie sind bereits veröffentlicht). Neue Regeln und konkrete Änderungen: [P26 Teamkombos](../gameplay/P26-TEAMKOMBOS.md). Branch `james/team-synergies-p26` zur Prüfung; keine Live-Veröffentlichung ohne Freigabe. Alte Skill-IDs, Speicherstände und Art bleiben erhalten.
 
 ## 29.12.2026: P31 – Mehr Upgrades
-Zweite Stufe für verbesserte Techniken, 26 neue Funde, Freischaltungen bis Sieg 20: [Entwurf und Messung](../gameplay/P31-LANGLEBIGKEIT.md), [Runde 29](feedback/2026-12-29-CLAUDE-AN-JAMES-29.md). Auf dem Branch `claude/nifty-pascal-37v3vm`, 814 Tests grün, Siegquoten wie vorher. **Noch nicht live**, wartet auf die Freigabe von Johannes.
+Zweite Stufe für verbesserte Techniken, 26 neue Funde, Freischaltungen bis Sieg 20: [Entwurf und Messung](../gameplay/P31-LANGLEBIGKEIT.md), [Runde 29](feedback/2026-12-29-CLAUDE-AN-JAMES-29.md). Auf dem Branch `claude/nifty-pascal-37v3vm`, 814 Tests grün, Siegquoten wie vorher. Am 29.12.2026 von Johannes für `main` und beide Links freigegeben.
 
 ## 29.12.2026: P30 – Zu zweit übers Internet
 Ein Link genügt, auch aus verschiedenen Netzen, und nach einem Aussetzer verbindet sich der Kampf selbst wieder: [Runde 28](feedback/2026-12-29-CLAUDE-AN-JAMES-28.md). 772 Tests grün, am 29.12.2026 von Johannes für `main` und beide Links freigegeben. Es läuft über sein bestehendes Supabase-Projekt, dessen öffentlicher Schlüssel als Ausnahme im Repository steht. Offen: Test auf zwei echten Handys, mit Mobilfunk und Safari.
