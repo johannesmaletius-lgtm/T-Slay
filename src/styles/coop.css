@@ -20,3 +20,30 @@
   .mate-state { padding: 5px 9px; font-size: 12px; white-space: normal; text-align: center; }
   .battle:has(.mate-state) .end .cta { min-width: 132px; padding-inline: 8px; }
 }
+
+/* ---------- Zu zweit: gemeinsam entscheiden ---------- */
+.mate-bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; min-height: 60px; padding: 8px var(--pad) max(8px, env(safe-area-inset-bottom)); background: var(--ink); border-top: 1px solid var(--line); }
+.mate-bar p { min-width: 0; font-size: 14px; line-height: 1.35; color: var(--ash); }
+.mate-bar b { color: var(--bone); font-weight: 800; }
+.mate-bar:has(.main) { border-top-color: var(--acc); }
+.mate-bar .cta { flex: none; min-height: 44px; padding-block: 8px; }
+.duo main { bottom: calc(60px + env(safe-area-inset-bottom)); }
+/* Der eigene Wunsch trägt einen Rahmen, der des anderen die Akzentfarbe. */
+.pick-own { outline: 2px solid var(--bone); outline-offset: 3px; }
+.pick-mate { outline: 3px solid var(--acc); outline-offset: 3px; }
+.node.pick-own, .node.pick-mate { outline: none; }
+.node.pick-own > span { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--bone); }
+.node.pick-mate > span { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--acc); }
+
+/* ---------- Zu zweit: Helden wählen ---------- */
+.draft-screen .stand.on .stand-name small { color: var(--acc); }
+.bench .face-tab.theirs .portrait { opacity: 0.4; }
+.bench .face-tab.in:not(.theirs) span { color: var(--acc); }
+.trip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.trip .grades { flex: none; }
+.trip .grades button { width: 40px; height: 40px; text-align: center; font-weight: 800; background: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.trip .grades .on { background: var(--bone); color: var(--ink); }
+.trip .tiny { flex: 1 0 100%; max-width: 70ch; }
+.draft-screen .mate-state { margin-inline: 0; }
+@media (max-width: 620px) { .draft-screen .foot .mate-state { justify-self: stretch; width: 100%; } }
+@media (max-height: 520px) { .mate-bar { min-height: 48px; padding-block: 4px; } .mate-bar .cta { min-height: 40px; } .duo main { bottom: 48px; } }

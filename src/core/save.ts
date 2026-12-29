@@ -117,6 +117,7 @@ function isRun(r: unknown): r is RunState {
   if (!isTeam(team) || !isMap(map) || !isOpt(r['id'], (x) => typeof x === 'string' && x !== '')) return false;
   if (!isOpt(r['wins'], (x) => int(x)) || !isOpt(r['salvaged'], (x) => int(x, 0, SALVAGE_WORLD))) return false;
   if (!isOpt(r['mode'], (x) => x === 'kurz' || x === 'expedition') || (r['mode'] === 'expedition') !== ((map as Obj)['sections'] !== undefined)) return false;
+  if (!isOpt(r['coop'], (x) => x === true)) return false;
   const nodes = (map as unknown as RunState['map']).nodes.map((n) => n.id);
   if (!isObj(maxHp) || !isObj(hp) || !team.every((id) => int(maxHp[id as string], 1) && int(hp[id as string], 0, maxHp[id as string] as number))) return false;
   if (!int(r['difficulty'], 0, maxDifficulty[(r['mode'] as RunMode | undefined) ?? 'kurz']) || !int(r['act'], 0, worlds.length - 1) || !int(r['water']) || !int(r['fights'])) return false;

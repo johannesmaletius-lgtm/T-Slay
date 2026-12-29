@@ -17,6 +17,8 @@
 .stand .figure { position: relative; flex: 1; min-height: 0; width: 100%; height: auto; }
 .stand .figure img, .stand .figure svg { position: absolute; bottom: 0; left: -50%; right: -50%; margin-inline: auto; height: 100%; width: auto; max-width: none; filter: brightness(0.72); transition: filter 0.2s; }
 .stand .figure .pose { display: none; }
+/* Breite Figuren ragen über den Nachbarn. Ein Tipp gilt trotzdem dem Platz, auf dem er landet. */
+.stand .figure { pointer-events: none; }
 .stand-name { position: relative; z-index: 1; display: grid; width: 100%; flex: none; height: 48px; padding-top: 7px; text-align: center; line-height: 1.2; background: var(--ink); border-top: 3px solid var(--stone); }
 .stand-name b { font-weight: 900; font-stretch: 118%; font-size: clamp(14px, 1.3vw, 18px); }
 .stand-name small { font-size: 11.5px; color: var(--ash); }

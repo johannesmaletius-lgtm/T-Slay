@@ -1,5 +1,6 @@
 /** Alle Bildschirme außer dem Kampf. Jeder baut aus dem Run-Zustand ein Element. */
 import * as R from '../core/run';
+import { coopText } from './draft-screen';
 import { resolveSkill } from '../core/battle';
 import type { RunState } from '../core/run';
 import type { SkillDef } from '../core/types';
@@ -178,7 +179,7 @@ export function titleScreen(o: { meta: Meta; saved: RunState | null; broken: boo
     h('nav',
       o.saved ? btn(`Weiterspielen: ${worlds[o.saved.act]!.name}`, o.onContinue, 'main') : null,
       btn(o.saved ? 'Neuer Run' : 'Aufbrechen', () => o.onNew(diff(), mode), o.saved ? 'quiet' : 'main'),
-      btn('Einführung', o.onLearn, 'quiet'), btn('Zu zweit (Test)', o.onCoop, 'quiet'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
+      btn('Einführung', o.onLearn, 'quiet'), btn('Zu zweit', o.onCoop, 'quiet'), btn('Handbuch', o.onBook, 'text'), btn('Einstellungen', o.onSettings, 'text')),
     o.broken ? h('p.tiny', 'Der letzte Spielstand passt nicht mehr zu dieser Version. Bitte beginne einen neuen Run.') : null,
     pickMode,
     pickDiff,
@@ -452,7 +453,7 @@ export function newcomerScreen(id: string, done: () => void): HTMLElement {
   return el;
 }
 
-export function endScreen(r: RunState, unlocked: number | null, hero: string | null, again: () => void, home: () => void): HTMLElement {
+export function endScreen(r: RunState, unlocked: number | null, hero: string | null, again: () => void, home: () => void, /** Zu zweit beginnt nur der Gastgeber neu, und nur, solange der andere da ist. */ duo?: { again: boolean } | null): HTMLElement {
   const won = r.screen === 'won', st = r.stats;
   const row = (k: string, v: string) => h('div', h('dt', k), h('dd', v));
   const recap = runRecap(r);
@@ -475,7 +476,8 @@ export function endScreen(r: RunState, unlocked: number | null, hero: string | n
             favorite ? h('div.recap-favorite', h('i', { html: icon(favorite.id), 'aria-hidden': true }), h('div', h('b', `${favorite.name} · ${fmt(favorite.uses)}×`), favorite.tied ? h('small', `${favorite.tied} weitere gleich oft`) : null)) :
               h('b', 'Keine Einsätze'))))),
       h('p.tiny.recap-note', 'LP-Schaden zählt nur Techniken, nicht Heilung oder Schutz. Häufig genutzte Techniken sind einen Blick bei der nächsten Verbesserung wert.')),
-    h('div.actions', btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
+    duo && !duo.again ? h('p.sub', 'Ein neuer Run beginnt beim Gastgeber, solange ihr beide da seid. Du kommst dann von selbst mit.') : null,
+    h('div.actions', duo && !duo.again ? null : btn('Noch ein Run', again, 'main'), btn('Zum Titel', home, 'quiet')), h('p.tiny', `Seed ${r.seed}`));
 }
 
 // ---------- Handbuch ----------
@@ -501,6 +503,7 @@ export function bookScreen(r: RunState | null, close: () => void, start = 0): HT
       h('p', h('b', 'Expedition '), 'heißt: jede Welt hat drei Abschnitte. Hinter dem ersten liegt immer ein Markt, hinter dem zweiten und vor dem Boss ein Lager. Eliten könnt ihr immer umgehen. Normale Kämpfe bringen nur jedes zweite Mal eine Verbesserung, Eliten und Bosse immer.'),
       h('p', h('b', 'Stärkere Gegner '), `gibt es in der Expedition mit jeder Welt. ${pushText().join(' ')} Dafür sind die Schritte der Härtegrade kleiner.`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Meistergrade '), 'sind die Härtegrade 6 bis 10. Es gibt sie nur in der Expedition, und Grad 6 öffnet ein Sieg dort auf Grad 5. Jeder bringt eine eigene Regel statt mehr LP oder Schaden.'),
+      h('p', h('b', 'Zu zweit '), `spielt ihr den ganzen Run auf zwei Geräten. Jeder führt zwei Helden, alle zwölf stehen von Anfang an zur Wahl. Energie, Beutel und Wasser gehören euch beiden, und außerhalb der Kämpfe geht es weiter, wenn ihr dasselbe wollt. Expedition: ${coopText('expedition')} Kurzer Run: ${coopText('kurz')}`.replaceAll(' %', '\u00a0%')),
       h('p', h('b', 'Beutel '), `fasst ${BAG_SIZE} Gegenstände für das ganze Team. Im Kampf könnt ihr pro Runde einen benutzen. Er kostet keine Energie und ist danach verbraucht.`),
       h('p', h('b', 'Segnungen '), 'geben euch vier Hüter. Vor jeder Welt bieten zwei von ihnen eine an. Sie gilt diese Welt lang, ist freiwillig und hat immer einen Preis.'),
       h('p', h('b', 'Nebenaufgaben '), 'sind optional. Erfüllt sie, um eine ausgerüstete Fähigkeit zu gravieren. Eine Gravur verstärkt genau eine Fähigkeit bis zum Tausch oder Run-Ende.'),

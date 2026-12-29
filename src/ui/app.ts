@@ -11,6 +11,7 @@ import { icon } from './art/icons';
 import { BattleView } from './battle-view';
 import { h } from './dom';
 import { CoopRoom } from './coop-room';
+import type { Mark } from '../core/coop';
 import { unpack } from './rtc';
 import { ContextHelp } from './context-help';
 import { Training, way } from './training-view';
@@ -22,11 +23,24 @@ import * as S from './screens';
 import { setScene, setSound, sfx, unlockSound } from './sound';
 import { sceneFor, titleScene } from './sound-scenes';
 
+const MARKS = ['data-node', 'data-contract', 'data-boon', 'data-skill-card', 'data-item-card', 'data-relic', 'data-mod', 'data-sell', 'data-shop-kind', 'data-help-title'];
+/** Ein Knopf, so benannt, dass ihn der andere auf seinem Bildschirm wiederfindet. */
+function tapped(b: HTMLElement): { label: string; mark?: Mark } {
+  const by = MARKS.find((x) => b.hasAttribute(x)), name = b.dataset.name ?? (['.name', '.deal-name', 'b', 'small'].map((x) => b.querySelector(x)).find((x) => x) ?? b).textContent ?? '';
+  return { label: `${b.dataset.sell ? 'Verkaufen: ' : b.querySelector('.price') ? 'Kaufen: ' : ''}${name}`, ...(by && { mark: { by, value: b.getAttribute(by)! } }) };
+}
+
 export class App {
   private meta: Meta = loadMeta();
   private run: RunState | null = loadSavedRun();
   private main = h('main');
   private layer = h('div.layer');
+  /** Zu zweit: was der andere möchte. Steht unter dem Bildschirm, solange ihr gemeinsam entscheidet. */
+  private mateBar = h('div.mate-bar', { hidden: true });
+  /** Zu zweit: der zuletzt angetippte Knopf. Daran erkennt der andere, was gemeint ist. */
+  private tap: { label: string; mark?: Mark } = { label: '' };
+  /** Der gemeinsame Run, der schon in der Statistik steht. */
+  private counted = '';
   private back: Backdrop;
   private battle: BattleView | null = null;
   private contextHelp: ContextHelp;
@@ -39,7 +53,7 @@ export class App {
 
   constructor(private root: HTMLElement) {
     const bg = h('div.backdrop');
-    root.append(bg, h('div.grain', { 'aria-hidden': 'true' }), this.main, this.layer);
+    root.append(bg, h('div.grain', { 'aria-hidden': 'true' }), this.main, this.mateBar, this.layer);
     this.back = createBackdrop(bg);
     this.contextHelp = new ContextHelp(this.main, (el, on, asked) => { this.open(el); if (asked) this.training?.signal('help'); else if (on.closest('.unit.enemy')) this.training?.signal('inspect'); }, this.close);
     this.applySettings();
@@ -47,7 +61,7 @@ export class App {
     addEventListener('resize', () => {
       this.back.resize();
       if (this.main.querySelector<HTMLElement>('.map .plot')?.dataset.portrait !== String(!S.isPortrait())) return;
-      if (this.training) this.training.redraw(); else if (this.run?.screen === 'map') this.show(this.withMenu(S.mapScreen(this.run, this.go)), false);
+      if (this.training) this.training.redraw(); else if (this.run?.screen === 'map') this.show(this.withMenu(S.mapScreen(this.run, this.go)), false, true);
     });
     addEventListener('pointerdown', () => unlockSound(), { once: true });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layer.firstChild) { e.stopImmediatePropagation(); this.close(); } }, { capture: true });
@@ -58,6 +72,7 @@ export class App {
       const again = e.timeStamp - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30;
       if (again && this.shownAt >= last.t) { e.stopPropagation(); e.preventDefault(); } else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }, { capture: true });
+    this.main.addEventListener('click', (e) => { const b = this.room && (e.target as Element).closest<HTMLElement>('button'); if (b && !b.closest('dialog')) this.tap = tapped(b); }, { capture: true });
     this.root.addEventListener('tslay:relics', () => { if (this.run) this.open(S.bookScreen(this.run, this.close, 3)); });
     addEventListener('hashchange', () => void this.fromLink());
     if (this.fromLink()) return;
@@ -85,7 +100,8 @@ export class App {
     else if ('illustrated' in m && this.run && !this.main.querySelector('.title-screen')) this.repaint();
   };
 
-  private show(el: HTMLElement, fade = true): void {
+  /** `joint`: Zu zweit geht es von hier nur gemeinsam weiter. */
+  private show(el: HTMLElement, fade = true, joint = false): void {
     this.contextHelp.reset();
     this.battle?.destroy();
     this.battle = null;
@@ -93,6 +109,9 @@ export class App {
     this.main.replaceChildren(el);
     if (fade) el.classList.add('enter');
     this.main.scrollTop = 0;
+    this.mateBar.hidden = !(joint && this.room);
+    this.root.classList.toggle('duo', !this.mateBar.hidden);
+    this.paintMate();
     S.centerMap(el);
     this.shownAt = performance.now();
     if (this.layer.firstChild) return;
@@ -115,8 +134,8 @@ export class App {
   // ---------- Titel ----------
 
   private title = (): void => {
-    const hadRun = !!this.run;
     this.leaveRoom();
+    const hadRun = !!this.run;
     this.close();
     // Endete der Run gerade unter dem offenen Menü, bleibt das Ergebnis stehen.
     if (hadRun && !this.run) return;
@@ -200,7 +219,7 @@ export class App {
     preload([...r.team, ...worldFoes(r.act, r.mode === 'expedition' ? 'expedition' : 'kurz'), `boss/${worlds[r.act]!.id}/body`, `boss/${worlds[r.act]!.id}/arena`, `boss/${R.bossOf(r)[0]}/arena`, ...R.bossOf(r).flatMap((id) => enemyById[id]!.rebirth?.cores?.map((c) => c.id) ?? []), stationArtId('rest', worlds[r.act]!.id), stationArtId('shop', worlds[r.act]!.id)]);
     setScene(sceneFor('interlude', worlds[r.act]!.id));
     sfx.land(worlds[r.act]!.id);
-    this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }));
+    this.show(S.interludeScreen(r, first, () => { sfx.select(); this.go(first ? r : R.leaveInterlude(r)); }), true, !first);
   }
 
   /** Der Dank eines Hüters nach dem Boss. Er steht nur auf dem Bildschirm, im Run ändert sich nichts. */
@@ -213,6 +232,7 @@ export class App {
   // ---------- Run ----------
 
   private go = (next: RunState): void => {
+    if (this.room) { if (next === this.run) this.render(); else this.room.propose(next, this.tap); return; }
     const before = this.run?.screen;
     this.run = next;
     saveRun(next);
@@ -232,23 +252,29 @@ export class App {
       case 'interlude': return this.thanks(r.act - 1, r.contract, () => this.enterWorld(false));
       case 'won':
       case 'lost': return this.finish();
-      default: return this.show(this.withMenu(S.screenFor(r, this.go)), fade);
+      default: return this.show(this.withMenu(S.screenFor(r, this.go)), fade, true);
     }
   }
 
   private playBattle(): void {
-    const r = this.run!;
+    const r = this.run!, room = this.room;
+    // Der letzte Schlag war noch zu sehen, der Run ist aber schon weiter.
+    if (room && room.run !== r) return this.follow(room.run!, false);
+    const state = room ? room.battle : r.battle!;
     sfx.arm();
-    if (r.battle!.phase !== 'player') return this.afterBattle(r.battle!);
-    const news = this.meta.tutorialDone && r.battle!.round === 1 ? introduce(Object.values(r.battle!.defs), this.meta.met) : null;
+    if (state.phase !== 'player') return this.afterBattle(state);
+    const lead = room && r.fights === 1 && state.round === 1 ? room.lead() : undefined;
+    const news = !lead && (room || this.meta.tutorialDone) && state.round === 1 ? introduce(Object.values(state.defs), this.meta.met) : null;
     if (news) this.change({ met: [...this.meta.met, news.id] });
-    const view = new BattleView({
-      state: r.battle!, act: r.act, intro: news?.text, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id, r.battle!.enemies[0]!.defId) : null,
+    const then = (battle: BattleState) => () => { if (!room) this.afterBattle(battle); else if (this.battle === view) this.follow(room.run!, false); };
+    const view: BattleView = new BattleView({
+      state, act: r.act, intro: lead ?? news?.text, tier: r.battleTier ?? 'normal', arena: r.battleTier === 'boss' ? arenaUrl(worlds[r.act]!.id, state.enemies[0]!.defId) : null,
       speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
-      tutorial: !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r, true), this.menuButton()),
-      onChange: (battle) => { this.run = { ...this.run!, battle }; saveRun(this.run); },
-      onEnd: (battle) => { if (this.layer.firstChild) this.pending = () => this.afterBattle(battle); else this.afterBattle(battle); },
+      tutorial: !room && !this.meta.tutorialDone, topRight: h('div.right', S.relicRow(r, true), this.menuButton()),
+      onChange: (battle) => { if (room) return; this.run = { ...this.run!, battle }; saveRun(this.run); },
+      onEnd: (battle) => { if (this.layer.firstChild) this.pending = then(battle); else then(battle)(); },
       onTutorialDone: () => { if (!this.meta.tutorialDone) this.change({ tutorialDone: true }); },
+      ...(room && { coop: room.seat() }),
     });
     this.show(view.el);
     this.battle = view;
@@ -268,12 +294,21 @@ export class App {
     if (r.screen === 'lost') sfx.lost(); else sfx.won();
     // Erst der Sieg samt Kennung, dann der Run: Bricht es dazwischen ab, zählt er trotzdem nur einmal.
     if (meta !== this.meta) this.change(meta);
-    saveRun(null);
+    const room = this.room;
+    if (room) { if (this.counted !== r.id) this.change({ runs: this.meta.runs + 1 }); this.counted = r.id ?? ''; } else saveRun(null);
     this.run = null;
-    const end = () => this.show(S.endScreen(r, grade, hero, () => this.teach({ d: r.difficulty, mode: r.mode ?? 'kurz' }), this.title));
+    const end = () => {
+      let able = room?.canRepeat ?? true;
+      const draw = () => this.show(S.endScreen(r, grade, hero, room ? () => { sfx.select(); room.again(); } : () => this.teach({ d: r.difficulty, mode: r.mode ?? 'kurz' }), this.title, room && { again: able }), false);
+      this.ending = room ? () => { if (able !== room.canRepeat) { able = room.canRepeat; draw(); } } : null;
+      draw();
+    };
     const newcomer = () => (hero ? this.show(S.newcomerScreen(hero, () => { sfx.select(); end(); })) : end());
     if (r.screen === 'won') this.thanks(r.act, r.contract, newcomer); else end();
   }
+
+  /** Zeichnet das Ergebnis neu, wenn der andere nach dem Ende geht. */
+  private ending: (() => void) | null = null;
 
   /** Einzelkampf aus der Testmatrix, ohne Run und ohne Speicherstand. */
   private playScenario(state: BattleState): void {
@@ -291,19 +326,33 @@ export class App {
 
   // ---------- Zu zweit ----------
 
-  /** Koop-Prototyp: ein Kampf, ohne Run und ohne Speicherstand. Ein laufender Run liegt unberührt im Speicher. */
+  /** Der gemeinsame Run liegt beim Gastgeber. Ein eigener Run bleibt unberührt im Speicher. */
   private playTogether(link?: string): void {
     this.leaveRoom();
     this.run = null;
     this.room = new CoopRoom({
-      show: (el) => { this.close(); el.append(h('div.corner', this.contextHelp.button())); this.show(el); },
-      fight: (view) => { this.close(); this.show(view.el); this.battle = view; },
-      scene: (id) => { this.back.setScene(id === 'title' ? 'title' : 'maren'); setScene(id === 'title' ? titleScene : sceneFor('battle', 'maren', 'boss')); },
-      open: (el) => this.open(el), title: this.title, tools: () => h('div.right', this.menuButton()),
-      speed: () => (this.meta.fast ? 2.2 : 1), motion: () => this.meta.motion,
-      whenClear: (then) => { if (this.layer.firstChild) this.pending = then; else then(); },
+      show: (el) => { this.run = null; this.close(); this.back.setScene('title'); setScene(titleScene); el.append(h('div.corner', this.contextHelp.button())); this.show(el); },
+      follow: this.follow, view: () => this.battle, mate: () => { if (this.main.querySelector('.end-screen')) this.ending?.(); else this.paintMate(); },
+      open: (el) => this.open(el), close: this.close, title: this.title, unlocked: () => this.meta.unlocked,
     });
     if (link) this.room.arrive(unpack(link), link.replace(/^#koop=/, '')); else this.room.lobby();
+  }
+
+  /** Der gemeinsame Run ist einen Schritt weiter, oder ihr seid wieder verbunden. */
+  private follow = (run: RunState, first: boolean): void => {
+    const before = this.run?.screen;
+    this.run = run;
+    if (run.screen === 'battle' && before !== 'battle') sfx.battle(worlds[run.act]!.id, run.battleTier === 'boss');
+    if (run.screen === 'reward' && before === 'battle') sfx.win();
+    if (!first) return this.render(before !== run.screen);
+    this.close();
+    this.enterWorld(true);
+  };
+
+  private paintMate(): void {
+    if (this.mateBar.hidden || !this.room) return this.mateBar.replaceChildren();
+    this.mateBar.replaceChildren(...this.room.bar());
+    this.room.highlight(this.main);
   }
 
   /** Einladung oder Antwort aus einem Link. Die Adresse wird gleich wieder sauber, sonst käme sie beim Neuladen noch einmal. */
@@ -319,8 +368,7 @@ export class App {
   private leaveRoom(): void {
     if (!this.room) return;
     this.room.leave();
-    this.room = null;
-    this.pending = null;
+    this.room = this.run = this.pending = this.ending = null;
   }
 
   // ---------- Überlagerungen ----------
